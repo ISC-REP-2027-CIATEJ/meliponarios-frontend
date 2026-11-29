@@ -87,5 +87,8 @@ async function imagenGrafica(grafica) {
 
 export async function crearImagenesGraficas(reporte) {
   if (!reporte.incluirGraficas) return [];
-  return Promise.all(graficasParaExportar(reporte.resumen, reporte.graficas).map(imagenGrafica));
+  return crearImagenesDeGraficas(graficasParaExportar(reporte.resumen, reporte.graficas));
+}
+export async function crearImagenesDeGraficas(definiciones) {
+  return Promise.all(definiciones.map(imagenGrafica));
 }

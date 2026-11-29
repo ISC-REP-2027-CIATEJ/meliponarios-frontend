@@ -66,7 +66,7 @@ export default function ResearchChart({ grafica, elegido, elegir, cambiarTipo, m
                 <title>{etiqueta(fila)}</title>
               </circle>;
             })}
-            {tipo === 'dona' && <><text x="100" y="100" textAnchor="middle" className="research-donut-number">{totalVisible}</text><text x="100" y="119" textAnchor="middle" className="research-donut-label">{grafica.id === 'especies' ? 'presencias' : grafica.id === 'inventario' ? medida : 'meliponarios'}</text></>}
+            {tipo === 'dona' && <><text x="100" y="100" textAnchor="middle" className="research-donut-number">{totalVisible}</text><text x="100" y="119" textAnchor="middle" className="research-donut-label">{grafica.etiquetaCentro || (grafica.id === 'especies' ? 'presencias' : grafica.id === 'inventario' ? medida : 'meliponarios')}</text></>}
           </svg>
           <ul className="research-legend">{filas.map((fila, indice) => <li key={fila.id}><button type="button" aria-pressed={elegido === fila.id} onClick={() => seleccionar(fila)}>
             <span className="research-swatch" style={{ backgroundColor: COLORES_GRAFICA[indice % COLORES_GRAFICA.length] }}/><span>{fila.nombre}</span><strong>{numero(fila.total)}</strong><small>{fila.total !== null && suma ? (fila.total / suma * 100).toFixed(1) + '%' : '—'}</small>
