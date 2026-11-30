@@ -97,10 +97,11 @@ export async function crearPdfCoordinador(reporte, imagenes = [], fuenteBase64) 
   cabecera();
   parrafo(fuenteReporte(reporte) + ' · ' + (reporte.alcance === 'seleccionados' ? 'Solo visitas seleccionadas' : 'Todos los resultados filtrados'));
   parrafo('Generado: ' + instanteVisible(reporte.generado) + ' · CDMX  |  Consulta: ' + instanteVisible(reporte.fechaConsulta));
-  indicadoresVisitas(reporte.resumen).forEach(([nombre, total], i) => {
+  const indicadores = indicadoresVisitas(reporte.resumen);
+  indicadores.forEach(([nombre, total], i) => {
     const x = margen + i % 4 * 68, arriba = y + Math.floor(i / 4) * 26; doc.setFillColor('#EDF4E8'); doc.roundedRect(x, arriba, 64, 22, 2, 2, 'F');
     texto(nombre.toUpperCase(), x + 3, arriba + 6, 7, '#58775B'); texto(total ?? 'Sin dato', x + 3, arriba + 17, 18, verde);
-  }); y += 55;
+  }); y += Math.ceil(indicadores.length / 4) * 26 + 3;
   parrafo(reporte.criterios.map(([nombre, valor]) => nombre + ': ' + valor).join(' · '), 7.5);
   parrafo(reporte.nota, 7.5);
   const columnas = columnasReporteVisitas(reporte.fuente, reporte.rol);
@@ -131,17 +132,28 @@ export async function crearPdfCoordinador(reporte, imagenes = [], fuenteBase64) 
   });
   y += 5; parrafo(`TOTAL DEL ALCANCE · ${reporte.filas.length} visitas · ${reporte.resumen.meliponarios} meliponarios`, 10);
   for (const tabla of tablasActividad(reporte, etiquetaVisita)) {
-    nueva(tabla.titulo);
+    // Continuar en el espacio disponible. Mantener título, nota, encabezado y
+    // al menos una línea de datos juntos; repetir encabezado al cambiar de página.
+    doc.setFontSize(8);
+    const altoNota = tabla.nota ? doc.splitTextToSize(tabla.nota, ancho).length * 4.7 + 2 : 0;
+    const titulosExtra = tabla.encabezados.map((t, i) => doc.splitTextToSize(t, tabla.anchos[i] - 4));
+    const altoCabecera = Math.max(1, ...titulosExtra.map(t => t.length)) * 4 + 7;
+    const primera = tabla.filas[0] || [];
+    const altoPrimera = Math.max(1, ...primera.map((v, i) => doc.splitTextToSize(String(v ?? 'Sin dato'), tabla.anchos[i] - 4).length)) * 4 + 5;
+    const altoInicio = 17 + altoNota + altoCabecera + (altoPrimera <= limite - 34 - altoNota - altoCabecera ? altoPrimera : 9);
+    if (y + altoInicio > limite) nueva(tabla.titulo);
+    else { y += 9; texto(tabla.titulo, margen, y, 12, verde); y += 8; }
     if (tabla.nota) parrafo(tabla.nota, 8);
     const cabeceraExtra = () => {
-      doc.setFillColor('#DFEDD8'); doc.rect(margen, y - 4, ancho, 12, 'F'); let x = margen;
-      tabla.encabezados.forEach((t, i) => { doc.setFontSize(8); texto(doc.splitTextToSize(t, tabla.anchos[i] - 4), x + 2, y, 8); x += tabla.anchos[i]; }); y += 15;
+      doc.setFillColor('#DFEDD8'); doc.rect(margen, y - 4, ancho, altoCabecera - 2, 'F'); let x = margen;
+      titulosExtra.forEach((t, i) => { texto(t, x + 2, y, 8); x += tabla.anchos[i]; }); y += altoCabecera;
     };
     cabeceraExtra();
     tabla.filas.forEach((fila, indice) => {
       doc.setFontSize(8); const celdas = fila.map((v, i) => doc.splitTextToSize(String(v ?? 'Sin dato'), tabla.anchos[i] - 4));
       const lineas = Math.max(...celdas.map(c => c.length)); let cursor = 0;
-      if (y + lineas * 4 + 5 > limite && lineas * 4 + 5 < 140) { nueva(tabla.titulo + ' · continuación'); cabeceraExtra(); }
+      const altoFila = lineas * 4 + 5;
+      if (y + altoFila > limite && altoFila <= limite - 34 - altoCabecera) { nueva(tabla.titulo + ' · continuación'); cabeceraExtra(); }
       while (cursor < lineas) {
         if (y + 9 > limite) { nueva(tabla.titulo + ' · continuación'); cabeceraExtra(); }
         const cantidad = Math.min(lineas - cursor, Math.max(1, Math.floor((limite - y - 5) / 4))), alto = cantidad * 4 + 5;
@@ -150,6 +162,7 @@ export async function crearPdfCoordinador(reporte, imagenes = [], fuenteBase64) 
         y += alto; cursor += cantidad;
       }
     });
+    y += 4;
   }
   for (let inicio = 0; inicio < imagenes.length; inicio += 4) {
     nueva('Gráficas de las visitas consultadas');

@@ -87,6 +87,17 @@
 .activity-detail { border-top: 1px solid #dce6d7; padding-top: 16px; margin-top: 16px; }
 .activity-detail summary { cursor: pointer; font-weight: 600; font-size: 1rem; padding-bottom: 15px; }
 .activity-context .coordinator-table-scroll table { min-width: 680px; }
+.activity-context .activity-table { table-layout: fixed; }
+.activity-context .activity-table--teams col:nth-child(1) { width: 32%; }
+.activity-context .activity-table--teams col:nth-child(2) { width: 24%; }
+.activity-context .activity-table--teams col:nth-child(3) { width: 44%; }
+.activity-context .activity-table--agenda col:nth-child(1) { width: 34%; }
+.activity-context .activity-table--agenda col:nth-child(2) { width: 22%; }
+.activity-context .activity-table--agenda col:nth-child(3) { width: 18%; }
+.activity-context .activity-table--agenda col:nth-child(4) { width: 26%; }
+.activity-context .activity-table :is(th,td) { max-width: none; font-size: 1rem; overflow-wrap: anywhere; word-break: normal; }
+.activity-context .activity-table thead th { font-size: .875rem; min-width: 0; }
+.activity-context .activity-table thead th:first-child { width: auto; min-width: 0; }
 .activity-species { display: flex; flex-wrap: wrap; gap: 12px; margin: 10px 0 18px; }
 .activity-species > div { display: grid; gap: 5px; padding: 15px; border: 1px solid #dce6d7; border-radius: 8px; }
 .activity-species :is(i, span) { font-size: .875rem; }

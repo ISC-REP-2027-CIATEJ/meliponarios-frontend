@@ -11,8 +11,20 @@ export function ContextoActividad({ contexto: c, rol }) {
     <div className="coordinator-section-heading"><div><h3>Cobertura y pendientes actuales</h3><p>Situación actual de tu cuenta. Estos datos son independientes del período y de los filtros de visitas.</p></div></div>
     <p className="coordinator-state-note">Zonas: {c.zonas.map(z => z.nombre).join(' · ') || 'Sin zonas consultables'}</p>
     <dl className="activity-context-metrics">{indicadores.map(([nombre, total]) => <div key={nombre}><dt>{nombre}</dt><dd>{numero(total)}</dd></div>)}</dl>
-    {!!c.grupos.length && <details className="activity-detail"><summary>Ver equipos y trabajadores</summary><div className="coordinator-table-scroll"><table><thead><tr><th>Equipo</th><th>Zona</th><th>Trabajadores</th></tr></thead><tbody>{c.grupos.map((g, i) => <tr key={i}><th scope="row">{g.nombre}</th><td>{g.zona}</td><td>{g.trabajadores.join(', ') || 'Sin integrantes consultables'}</td></tr>)}</tbody></table></div></details>}
-    {!!c.agenda.length && <details className="activity-detail"><summary>Ver agenda territorial y etapas</summary><div className="coordinator-table-scroll"><table><thead><tr><th>Meliponario</th><th>Localidad</th><th>Zona</th><th>Etapa técnica</th></tr></thead><tbody>{c.agenda.map((a, i) => <tr key={i}><th scope="row">{a.nombre}</th><td>{a.localidad}</td><td>{a.zona}</td><td>{etapas[a.etapa] || etiquetaVisita(a.etapa)}</td></tr>)}</tbody></table></div></details>}
+    {!!c.grupos.length && <details className="activity-detail"><summary>Ver equipos y trabajadores</summary>
+      <div className="coordinator-table-scroll" role="region" aria-label="Equipos y trabajadores actuales" tabIndex={0}>
+        <table className="activity-table activity-table--teams"><colgroup><col/><col/><col/></colgroup>
+          <thead><tr><th scope="col">Equipo</th><th scope="col">Zona</th><th scope="col">Trabajadores</th></tr></thead>
+          <tbody>{c.grupos.map((g, i) => <tr key={i}><th scope="row">{g.nombre}</th><td>{g.zona}</td><td>{g.trabajadores.join(', ') || 'Sin integrantes consultables'}</td></tr>)}</tbody>
+        </table>
+      </div></details>}
+    {!!c.agenda.length && <details className="activity-detail"><summary>Ver agenda territorial y etapas</summary>
+      <div className="coordinator-table-scroll" role="region" aria-label="Agenda territorial y etapas técnicas" tabIndex={0}>
+        <table className="activity-table activity-table--agenda"><colgroup><col/><col/><col/><col/></colgroup>
+          <thead><tr><th scope="col">Meliponario</th><th scope="col">Localidad</th><th scope="col">Zona</th><th scope="col">Etapa técnica</th></tr></thead>
+          <tbody>{c.agenda.map((a, i) => <tr key={i}><th scope="row">{a.nombre}</th><td>{a.localidad}</td><td>{a.zona}</td><td>{etapas[a.etapa] || etiquetaVisita(a.etapa)}</td></tr>)}</tbody>
+        </table>
+      </div></details>}
   </section>;
 }
 export function FichasActividad({ fichas, total }) {

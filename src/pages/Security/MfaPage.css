@@ -1,0 +1,39 @@
+.km-mfa { width: min(100%, 580px); font-size: 1rem; line-height: 1.55; }
+.km-mfa-icon { display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; background: #e8f2eb; color: #09513d; margin-bottom: 18px; }
+.km-mfa-eyebrow { margin: 0 0 8px; color: #4d6d60; font-size: .875rem; font-weight: 750; letter-spacing: .06em; }
+.km-mfa .km-page-title { font-size: clamp(1.8rem, 3vw, 2.35rem); line-height: 1.15; letter-spacing: -.035em; }
+.km-mfa-intro { margin: 16px 0 20px; color: #4b655a; }
+.km-mfa-account { display: grid; gap: 3px; padding: 12px 16px; border: 1px solid #dce7de; border-radius: 12px; margin-bottom: 24px; overflow-wrap: anywhere; }
+.km-mfa-account > span { font-size: .875rem; color: #557366; }
+.km-mfa-account strong { font-size: 1rem; font-weight: 650; }
+.km-mfa-stack { display: grid; gap: 12px; margin-block: 20px; }
+.km-mfa-steps { display: grid; gap: 18px; padding: 0; margin: 0 0 12px; list-style: none; counter-reset: steps; }
+.km-mfa-steps li { position: relative; padding-left: 40px; counter-increment: steps; }
+.km-mfa-steps li::before { content: counter(steps); position: absolute; left: 0; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #e8f2eb; color: #14513e; font-weight: 750; font-size: .875rem; }
+.km-mfa-steps strong, .km-mfa-steps span { display: block; }
+.km-mfa-steps span { margin-top: 3px; font-size: .9375rem; color: #4b655a; }
+.km-mfa h2 { font-size: 1rem; font-weight: 750; margin: 0 0 10px; }
+.km-mfa-qr { display: grid; place-items: center; padding: 16px; margin-block: 18px; background: #fff; border: 1px solid #dce7de; border-radius: 14px; }
+.km-mfa-qr img { display: block; max-width: 100%; height: auto; }
+.km-mfa-setup .km-auth-link, .km-mfa .km-auth-link { font-size: .9375rem; }
+.km-mfa-secret { display: grid; gap: 8px; margin-block: 12px; padding: 14px; background: #f3f6f0; border-radius: 10px; }
+.km-mfa-secret span { font-size: .875rem; font-weight: 650; }
+.km-mfa-secret code { overflow-wrap: anywhere; user-select: all; font-size: .9375rem; }
+.km-mfa-hint { color: #516e60; font-size: .875rem; margin: 0; }
+.km-mfa-setup > .km-mfa-hint { margin-top: 10px; }
+.km-mfa-label { display: grid; gap: 8px; font-weight: 700; font-size: .9375rem; }
+.km-mfa .km-mfa-code { font-size: 1.5rem; font-variant-numeric: tabular-nums; letter-spacing: .3em; text-align: center; padding: 12px; }
+.km-mfa-notice { margin-block: 20px; padding: 16px; background: #f3f6ef; border: 1px solid #dce7d5; border-radius: 12px; }
+.km-mfa-notice p, .km-mfa-success p { margin: 4px 0 0; }
+.km-mfa-success { display: flex; align-items: flex-start; gap: 12px; background: #e8f4ec; padding: 18px; border-radius: 12px; color: #14513e; }
+.km-mfa-success > svg { flex-shrink: 0; }
+.km-mfa-error { margin-block: 18px; padding: 14px 16px; border: 1px solid #f1c9bb; background: #fff1e9; border-radius: 12px; color: #8b3823; font-size: .9375rem; }
+.km-mfa-actions { display: grid; gap: 10px; margin-top: 18px; }
+.km-mfa .km-button, .km-mfa-dialog .km-button { min-height: 44px; font-size: .9375rem; }
+.km-mfa-help { margin-top: 24px; padding-top: 18px; border-top: 1px solid #dce7de; }
+.km-mfa-help summary { color: #245c46; font-size: .9375rem; cursor: pointer; }
+.km-mfa-help p { font-size: .9375rem; margin-top: 12px; color: #4b655a; }
+.km-mfa-dialog { width: min(500px, calc(100vw - 32px)); padding: 24px; color: #193e30; font-size: 1rem; }
+.km-mfa-dialog h2 { font-size: 1.2rem; font-weight: 750; margin-bottom: 12px; }
+.km-mfa-dialog::backdrop { background: #073d2cc9; backdrop-filter: blur(3px); }
+@media (max-width: 740px) { .km-mfa { padding: 22px; } .km-mfa-qr img { width: min(220px, 100%); } }
