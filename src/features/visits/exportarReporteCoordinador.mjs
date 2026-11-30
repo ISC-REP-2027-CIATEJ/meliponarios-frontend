@@ -1,22 +1,23 @@
 import { instanteVisible } from './fechasVisita.mjs';
-import { columnasReporteVisitas, graficasVisitas, valoresVisitaReporte } from './reporteCoordinadorModel.mjs';
+import { columnasReporteVisitas, graficasVisitas, nombreConsultaVisitas, valoresVisitaReporte } from './reporteCoordinadorModel.mjs';
 import { separarGraficasParaExportar } from '../research/researchCharts.mjs';
 import { crearImagenesDeGraficas } from '../research/renderGraficas.mjs';
 
 const verde = '#145B42';
 const celda = (valor, estilo = {}) => ({ value: valor ?? 'Sin dato', type: typeof valor === 'number' ? Number : String, wrap: true, verticalAlignment: 'top', ...estilo });
 const combinada = (valor, columnas, estilo = {}) => [celda(valor, { columnSpan: columnas, height: 28, ...estilo }), ...Array(columnas - 1).fill(null)];
-const fuenteReporte = reporte => reporte.fuente === 'agenda' ? 'Visitas por fecha programada' : 'Historial por fecha de asignación';
+const fuenteReporte = reporte => nombreConsultaVisitas(reporte.fuente);
+const areaReporte = reporte => reporte.rol === 4 ? 'TRABAJO DE CAMPO' : 'COORDINACIÓN DE CAMPO';
 
 export function nombreReporteCoordinador(reporte, extension) {
   const partes = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(reporte.generado)).map(parte => [parte.type, parte.value]));
   const sello = ['year', 'month', 'day', 'hour', 'minute', 'second'].map(clave => partes[clave]).join('');
-  return `KaabMap_visitas_coordinador_${reporte.fuente}_${reporte.alcance}_${reporte.filas.length}_${sello}.${extension}`;
+  return `KaabMap_visitas_${reporte.rol === 4 ? 'trabajador' : 'coordinador'}_${reporte.fuente}_${reporte.alcance}_${reporte.filas.length}_${sello}.${extension}`;
 }
 export function prepararExcelCoordinador(reporte, imagenes = []) {
-  const columnas = columnasReporteVisitas(reporte.fuente), n = columnas.length;
+  const columnas = columnasReporteVisitas(reporte.fuente, reporte.rol), n = columnas.length;
   const inicio = [
-    combinada('KAABMAP · COORDINACIÓN DE CAMPO', n, { fontSize: 12, fontWeight: 'bold', backgroundColor: verde, textColor: '#FFFFFF', height: 27 }),
+    combinada('KAABMAP · ' + areaReporte(reporte), n, { fontSize: 12, fontWeight: 'bold', backgroundColor: verde, textColor: '#FFFFFF', height: 27 }),
     combinada(reporte.titulo, n, { fontSize: 22, fontWeight: 'bold', textColor: verde, height: 40 }),
     combinada(fuenteReporte(reporte), n, { fontSize: 12, textColor: '#52705A' }),
     combinada(`${reporte.filas.length} visitas · ${reporte.alcance === 'seleccionados' ? 'Solo seleccionadas' : 'Todos los resultados filtrados'} · ${instanteVisible(reporte.generado)} · CDMX`, n),
@@ -29,14 +30,14 @@ export function prepararExcelCoordinador(reporte, imagenes = []) {
     ] },
     { sheet: 'Visitas', showGridLines: false, orientation: 'landscape', stickyRowsCount: 6, columns: columnas.map(columna => ({ width: columna.ancho })), data: [
       ...inicio, [], columnas.map(columna => celda(columna.titulo, { height: 30, backgroundColor: verde, textColor: '#FFFFFF', fontWeight: 'bold' })),
-      ...reporte.filas.map((fila, indice) => valoresVisitaReporte(fila, reporte.fuente).map(valor => celda(valor, { height: 46, backgroundColor: indice % 2 ? '#EFF5EC' : '#FFFFFF' }))),
+      ...reporte.filas.map((fila, indice) => valoresVisitaReporte(fila, reporte.fuente, reporte.rol).map(valor => celda(valor, { height: 46, backgroundColor: indice % 2 ? '#EFF5EC' : '#FFFFFF' }))),
       [], combinada(`TOTAL DEL ALCANCE · ${reporte.filas.length} visitas · ${reporte.resumen.meliponarios} meliponarios`, n, { fontWeight: 'bold', backgroundColor: '#DEEDD7' }),
     ] },
     { sheet: 'Consulta', showGridLines: false, columns: Array(n).fill({ width: 20 }), data: [
       ...inicio, [], combinada('Filtros y alcance del reporte', n, { height: 34, fontWeight: 'bold', fontSize: 16, textColor: verde }),
       ...[...reporte.criterios, ['Consulta finalizada', instanteVisible(reporte.fechaConsulta) + ' · CDMX']].map(([nombre, valor]) => [celda(nombre, { columnSpan: 2, fontWeight: 'bold', backgroundColor: '#EAF2E5', height: 30 }), null,
         celda(valor, { columnSpan: n - 2, backgroundColor: '#F5F8F2', height: 30 }), ...Array(n - 3).fill(null)]),
-      [], combinada('Los nombres de trabajador pueden corresponder a personas distintas con el mismo nombre. No se calcula un total de trabajadores únicos.', n, { height: 43 }),
+      [], combinada(reporte.rol === 4 ? 'Consulta propia del trabajador. Las asignaciones vigentes y el calendario son fuentes distintas; no se presentan como visitas realizadas.' : 'Los nombres de trabajador pueden corresponder a personas distintas con el mismo nombre. No se calcula un total de trabajadores únicos.', n, { height: 43 }),
     ] },
   ];
   if (imagenes.length) {
@@ -74,7 +75,7 @@ export async function crearPdfCoordinador(reporte, imagenes = [], fuenteBase64) 
   function texto(valor, x, arriba, size = 8, color = '#264E3B') { doc.setFontSize(size); doc.setTextColor(color); doc.text(Array.isArray(valor) ? valor : String(valor), x, arriba); }
   function cabecera(titulo = reporte.titulo) {
     doc.setFillColor(verde); doc.rect(0, 0, 297, 25, 'F');
-    texto('KAABMAP / COORDINACIÓN DE CAMPO', margen, 9, 8, '#D7E9D0'); texto(titulo, margen, 19, 16, '#FFFFFF'); y = 34;
+    texto('KAABMAP / ' + areaReporte(reporte), margen, 9, 8, '#D7E9D0'); texto(titulo, margen, 19, 16, '#FFFFFF'); y = 34;
   }
   function nueva(titulo) { doc.addPage(); cabecera(titulo || reporte.titulo + ' · continuación'); }
   function parrafo(valor, size = 8) {
@@ -90,7 +91,7 @@ export async function crearPdfCoordinador(reporte, imagenes = [], fuenteBase64) 
   }); y += 29;
   parrafo(reporte.criterios.map(([nombre, valor]) => nombre + ': ' + valor).join(' · '), 7.5);
   parrafo(reporte.nota, 7.5);
-  const columnas = columnasReporteVisitas(reporte.fuente);
+  const columnas = columnasReporteVisitas(reporte.fuente, reporte.rol);
   const suma = columnas.reduce((total, columna) => total + columna.ancho, 0);
   const anchos = columnas.map(columna => columna.ancho / suma * ancho);
   function encabezados() {
@@ -103,7 +104,7 @@ export async function crearPdfCoordinador(reporte, imagenes = [], fuenteBase64) 
   encabezados();
   reporte.filas.forEach((fila, indice) => {
     doc.setFontSize(7.5);
-    const celdas = valoresVisitaReporte(fila, reporte.fuente).map((valor, i) => doc.splitTextToSize(String(valor), anchos[i] - 4));
+    const celdas = valoresVisitaReporte(fila, reporte.fuente, reporte.rol).map((valor, i) => doc.splitTextToSize(String(valor), anchos[i] - 4));
     const lineas = Math.max(...celdas.map(celda => celda.length));
     if (y + lineas * 4 + 5 > limite && lineas * 4 + 5 < 140) { nueva(); encabezados(); }
     let cursor = 0;
@@ -126,7 +127,7 @@ export async function crearPdfCoordinador(reporte, imagenes = [], fuenteBase64) 
   }
   const paginas = doc.getNumberOfPages();
   for (let pagina = 1; pagina <= paginas; pagina += 1) {
-    doc.setPage(pagina); texto('KaabMap · Coordinación de campo · Estados de la consulta indicada', margen, 202, 7, '#657D68');
+    doc.setPage(pagina); texto('KaabMap · ' + areaReporte(reporte) + ' · Estados de la consulta indicada', margen, 202, 7, '#657D68');
     doc.setFontSize(7); doc.text(`${pagina} / ${paginas}`, 283, 202, { align: 'right' });
   }
   return doc.output('blob');
@@ -134,7 +135,7 @@ export async function crearPdfCoordinador(reporte, imagenes = [], fuenteBase64) 
 export async function exportarReporteCoordinador(reporte, formato, autorizar) {
   if (!['xlsx', 'pdf'].includes(formato) || typeof autorizar !== 'function') throw new Error('No se pudo validar la exportación.');
   await autorizar();
-  const figuras = reporte.incluirGraficas ? await crearImagenesDeGraficas(separarGraficasParaExportar(graficasVisitas(reporte.resumen, reporte.graficas))) : [];
+  const figuras = reporte.incluirGraficas ? await crearImagenesDeGraficas(separarGraficasParaExportar(graficasVisitas(reporte.resumen, reporte.graficas, reporte.rol))) : [];
   const blob = formato === 'xlsx' ? await crearExcelCoordinador(reporte, figuras) : await crearPdfCoordinador(reporte, figuras);
   await autorizar();
   const url = URL.createObjectURL(blob), enlace = document.createElement('a');

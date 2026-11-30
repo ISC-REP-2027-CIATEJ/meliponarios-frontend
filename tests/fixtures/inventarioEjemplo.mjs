@@ -1,6 +1,6 @@
-// Únicamente se importa después de elegir «Explorar con datos de ejemplo».
+// Datos sintéticos exclusivos de las pruebas automatizadas.
 // Nombres, cantidades y puntos ilustrativos; no pertenecen al padrón del proyecto.
-import { normalizarInventario } from './inventarioModel.mjs';
+import { normalizarInventario } from '../../src/features/research/inventarioModel.mjs';
 const especies = [
   ['s1', 'Xunáan kab', 'Melipona beecheii'],
   ['s2', 'Chooj', 'Scaptotrigona pectoralis'],

@@ -52,6 +52,7 @@ export function crearReportesCoordinadorApi(cliente) {
     autorizar, catalogo,
     async consultar(usuario, entrada, { signal } = {}) {
       const consulta = validarConsultaVisitas(entrada);
+      if (!['agenda', 'historial'].includes(consulta.fuente)) throw new Error('Elige una consulta del coordinador.');
       esAborto(signal); await autorizar(usuario);
       let meliponario = null, rows;
       if (consulta.fuente === 'agenda') {

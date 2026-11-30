@@ -6,6 +6,7 @@ import { ADMIN_USERS_ROUTE } from './features/adminUsers/adminUsersModel.mjs';
 import { ADMIN_COVERAGE_ROUTE } from './features/territory/territoryCoverageModel.mjs';
 import { esRutaCliente } from './features/ownerMeliponarios/routes';
 import { esInvestigador, esRutaInvestigacion } from './features/research/inventarioModel.mjs';
+import { esRutaReportes } from './features/reports/reportRoutes.mjs';
 import { useEffect, useRef, useState, useSyncExternalStore, lazy, Suspense } from 'react';
 import LoginPage from "./pages/Login/LoginPage";
 import RegisterPage from "./pages/Register/RegisterPage";
@@ -26,10 +27,11 @@ const TechnicalAssignmentsPage = lazy(() => import('./pages/TechnicalAssignments
 const AdminUsersPage = lazy(() => import('./pages/AdminUsers/AdminUsersPage'));
 const OwnerMeliponariosPage = lazy(() => import('./pages/Owner/OwnerMeliponariosPage'));
 const ResearchDashboardPage = lazy(() => import('./pages/Research/ResearchDashboardPage'));
+const ReportsPage = lazy(() => import('./pages/Reports/ReportsPage'));
 
 function paginaActual() {
   const pagina = window.location.hash.slice(1);
-  return esRutaInvestigacion(pagina) || pagina === 'administracion/bajas' || pagina === 'agenda-visitas' || pagina === 'administracion/productos' || pagina === 'territorio/equipos' || pagina === ADMIN_COVERAGE_ROUTE || pagina === 'campo/asignaciones-tecnicas' || pagina === 'administracion/asignaciones' || pagina === FIELD_REVIEWS_ROUTE || pagina === ADMIN_USERS_ROUTE || esRutaCliente(pagina) || ["explorar", "mapa", "register", "login"].includes(pagina) ||
+  return esRutaReportes(pagina) || esRutaInvestigacion(pagina) || pagina === 'administracion/bajas' || pagina === 'agenda-visitas' || pagina === 'administracion/productos' || pagina === 'territorio/equipos' || pagina === ADMIN_COVERAGE_ROUTE || pagina === 'campo/asignaciones-tecnicas' || pagina === 'administracion/asignaciones' || pagina === FIELD_REVIEWS_ROUTE || pagina === ADMIN_USERS_ROUTE || esRutaCliente(pagina) || ["explorar", "mapa", "register", "login"].includes(pagina) ||
     pagina.startsWith("meliponario/")
     ? pagina
     : "explorar";
@@ -123,6 +125,8 @@ function AplicacionPrincipal() {
     ir(`meliponario/${encodeURIComponent(id)}`);
   }
 
+  if (esRutaReportes(page) || page === 'investigacion/inventario')
+    return <Suspense fallback={<main role="status" className="p-10">Preparando reportes.</main>}><ReportsPage user={user} sessionReady={sessionReady} onLogout={cerrarSesion} route={page === 'investigacion/inventario' ? 'reportes/investigacion' : page}/></Suspense>;
   if (esRutaInvestigacion(page))
     return <Suspense fallback={<main role="status" className="p-10">Preparando investigación…</main>}>
       <ResearchDashboardPage route={page} user={user} sessionReady={sessionReady} onLogout={cerrarSesion}/>

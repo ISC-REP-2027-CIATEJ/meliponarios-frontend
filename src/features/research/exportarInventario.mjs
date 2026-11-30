@@ -20,7 +20,7 @@ export function filasReporte(reporte) {
 export function prepararHojasExcel(reporte, imagenes = []) {
   const r = reporte.resumen;
   const inicio = [
-    filaCombinada('KAABMAP · INVESTIGACIÓN', 10, { backgroundColor: verde, textColor: '#FFFFFF', fontSize: 12, fontWeight: 'bold', height: 25 }),
+    filaCombinada('KAABMAP · ' + (reporte.rol === 1 ? 'ADMINISTRACIÓN' : 'INVESTIGACIÓN'), 10, { backgroundColor: verde, textColor: '#FFFFFF', fontSize: 12, fontWeight: 'bold', height: 25 }),
     filaCombinada(reporte.titulo, 10, { fontSize: 22, fontWeight: 'bold', textColor: verde, height: 42 }),
     filaCombinada(reporte.fuente, 10, { textColor: '#607660', fontSize: 11, height: 25 }),
     filaCombinada(`${reporte.registros.length} meliponarios · ${reporte.alcance} · ${instanteVisible(reporte.generado)} · CDMX`, 10, { height: 28 }),
@@ -97,7 +97,7 @@ export async function crearPDF(reporte, fuenteBase64, imagenes) {
   }
   function cabecera(titulo = 'Inventario territorial') {
     doc.setFillColor(verde); doc.rect(0, 0, 297, 25, 'F');
-    texto('KAABMAP  /  INVESTIGACIÓN', margen, 9, 8, '#D2E6CD');
+    texto('KAABMAP  /  ' + (reporte.rol === 1 ? 'ADMINISTRACIÓN' : 'INVESTIGACIÓN'), margen, 9, 8, '#D2E6CD');
     texto(titulo, margen, 19, 16, '#FFFFFF');
     texto(reporte.modo === 'ejemplo' ? 'EJEMPLO · DATOS FICTICIOS' : 'CONSULTA AUTORIZADA', 206, 18, 8, '#FFFFFF');
     y = 34;
@@ -188,9 +188,11 @@ export function descargarArchivo(blob, nombre) {
   enlace.href = url; enlace.download = nombre; document.body.append(enlace); enlace.click(); enlace.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
-export async function exportarReporte(reporte, formato) {
-  if (!['xlsx', 'pdf'].includes(formato)) throw new Error('Formato de reporte no disponible.');
+export async function exportarReporte(reporte, formato, autorizar) {
+  if (!['xlsx', 'pdf'].includes(formato) || typeof autorizar !== 'function') throw new Error('No se pudo validar la descarga del reporte.');
+  await autorizar();
   const imagenes = await crearImagenesGraficas(reporte);
   const blob = formato === 'xlsx' ? await crearExcel(reporte, imagenes) : await crearPDF(reporte, undefined, imagenes);
+  await autorizar();
   descargarArchivo(blob, nombreArchivoReporte(reporte, formato));
 }

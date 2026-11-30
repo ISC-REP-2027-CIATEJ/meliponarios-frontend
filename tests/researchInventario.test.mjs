@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { crearInventarioEjemplo } from '../src/features/research/inventarioEjemplo.mjs';
+import { crearInventarioEjemplo } from './fixtures/inventarioEjemplo.mjs';
 import { FILTROS_INICIALES, cambiarFiltro, crearReporte, esInvestigador, esRutaInvestigacion, filtrarInventario, normalizarInventario, opcionesTerritoriales, resumirInventario, sumarMedida, tieneGPS, nombreArchivoReporte } from '../src/features/research/inventarioModel.mjs';
 import { filasReporte, prepararHojasExcel } from '../src/features/research/exportarInventario.mjs';
 

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { OwnerHeader } from '../../components/ClientNavigation';
 import { supabase, comprobarConfiguracion } from '../../lib/supabase';
 import { crearVisitasApi } from '../../features/visits/visitasApi.mjs';
@@ -7,7 +7,6 @@ import '../FieldReviews/FieldReviewsPage.css';
 import './VisitAgendaPage.css';
 
 const api=crearVisitasApi(supabase);
-const CoordinatorVisitReport=lazy(()=>import('./CoordinatorVisitReport'));
 const boton='km-button';
 const primario='km-button km-button--primary';
 const etiqueta=valor=>String(valor || 'Pendiente').replaceAll('_',' ');
@@ -64,12 +63,11 @@ function Agenda({user,rol}) {
       <button className={seccion==='calendario'?primario:boton} onClick={()=>{cambiarSeccion('calendario');abrirEvento(null);}}>Calendario</button>
       {rol===4 && <button className={seccion==='asignadas'?primario:boton} onClick={()=>cambiarSeccion('asignadas')}>Mis asignaciones</button>}
       {rol===3 && <button className={seccion==='historial'?primario:boton} onClick={()=>cambiarSeccion('historial')}>Historial por meliponario</button>}
-      {rol===3 && <button className={seccion==='reportes'?primario:boton} onClick={()=>{cambiarSeccion('reportes');abrirEvento(null);}}>Reportes</button>}
       {rol===3 && <a className={boton} href="#campo/asignaciones-tecnicas">Coordinación de meliponarios</a>}
       {rol===5 && <a className={boton} href="#mis-meliponarios">Mis meliponarios</a>}
     </nav>
     {aviso && <p role="status" className="mb-4 rounded-xl bg-soft p-4">{aviso}</p>}
-    {seccion==='reportes' && rol===3 ? <Suspense fallback={<p role="status">Abriendo reportes de visitas.</p>}><CoordinatorVisitReport user={user} version={version}/></Suspense> : seccion==='historial' ? <Historial user={user} version={version} inicialRegistro={evento?.registro}/> : <section className="km-panel km-inset">
+    {seccion==='historial' ? <Historial user={user} version={version} inicialRegistro={evento?.registro}/> : <section className="km-panel km-inset">
       <label className="mb-4 block text-sm font-semibold">Buscar meliponario{rol===3?' o trabajador':''}
         <input className="review-field mt-2" type="search" value={busqueda} onChange={e=>buscar(e.target.value)}/></label>
       {seccion==='asignadas' ? <Asignadas resultado={asignadas} filtrar={filtrar} abrir={abrirProgramacion}/> : <>
