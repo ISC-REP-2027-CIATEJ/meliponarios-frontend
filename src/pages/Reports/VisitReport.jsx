@@ -2,20 +2,24 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase, comprobarConfiguracion } from '../../lib/supabase';
 import { crearReportesTrabajadorApi } from '../../features/visits/reporteTrabajadorApi.mjs';
 import { crearReportesCoordinadorApi } from '../../features/visits/reporteCoordinadorApi.mjs';
+import { crearActividadApi } from '../../features/visits/reporteActividadApi.mjs';
+import { graficasTecnicas } from '../../features/visits/reporteActividadModel.mjs';
+import { ContextoActividad, FichasActividad } from './ActivityDetails';
 import { fechaVisible, instanteVisible } from '../../features/visits/fechasVisita.mjs';
 import {
   columnasReporteVisitas, crearReporteCoordinador, FILTROS_REPORTE_VISITAS,
   filtrarVisitasReporte, GRAFICAS_REPORTE_VISITAS, GRAFICAS_REPORTE_TRABAJADOR, graficasVisitas, opcionesFiltrosVisitas,
-  periodoVisitas, resumenVisitas, validarConsultaVisitas, valoresVisitaReporte,
+  periodoVisitas, resumenVisitas, validarConsultaVisitas, valoresVisitaReporte, indicadoresVisitas,
 } from '../../features/visits/reporteCoordinadorModel.mjs';
 import ResearchChart from '../Research/ResearchChart';
 import '../Research/ResearchDashboardPage.css';
 import '../VisitAgenda/CoordinatorVisitReport.css';
 
 const apis = { 3: crearReportesCoordinadorApi(supabase), 4: crearReportesTrabajadorApi(supabase) };
+const actividadApi = crearActividadApi(supabase);
 const boton = 'km-button', primario = 'km-button km-button--primary';
 const inicial = () => ({ fuente: 'agenda', ...periodoVisitas(), todoHistorial: false, meliponario: '' });
-const numero = valor => new Intl.NumberFormat('es-MX').format(valor);
+const numero = valor => valor === null ? 'Sin dato' : new Intl.NumberFormat('es-MX').format(valor);
 
 export default function VisitReport({ user, version = 0 }) {
   const rol = Number(user?.roleId);
@@ -43,11 +47,11 @@ function Reportes({ usuario, rol, version }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    Promise.resolve().then(() => { comprobarConfiguracion(); return api.consultar(usuario, consulta, { signal: controller.signal }); })
+    Promise.resolve().then(() => { comprobarConfiguracion(); return consulta.fuente === 'actividad' ? actividadApi.consultar(usuario, rol, consulta, { signal: controller.signal }) : api.consultar(usuario, consulta, { signal: controller.signal }); })
       .then(datos => { if (!controller.signal.aborted) guardar({ clave, datos }); })
       .catch(error => { if (!controller.signal.aborted) guardar({ clave, error: error.message }); });
     return () => controller.abort();
-  }, [api, usuario, consulta, clave]);
+  }, [api, usuario, rol, consulta, clave]);
 
   useEffect(() => {
     if (borrador.fuente !== 'historial') return;
@@ -66,7 +70,13 @@ function Reportes({ usuario, rol, version }) {
   const opcionesMeliponarios = catalogo?.clave === claveCatalogo ? catalogo : null;
   const opciones = useMemo(() => opcionesFiltrosVisitas(datos?.filas || []), [datos]);
   const filas = useMemo(() => filtrarVisitasReporte(datos?.filas || [], filtros), [datos, filtros]);
-  const resumen = useMemo(() => resumenVisitas(filas), [filas]);
+  const resumen = useMemo(() => resumenVisitas(filas, consulta), [filas, consulta]);
+  const sinFiltrar = useMemo(() => resumenVisitas(datos?.filas || [], consulta), [datos, consulta]);
+  const colores = useMemo(() => Object.fromEntries(graficasVisitas(sinFiltrar, graficas, rol).map(g => [g.id, g.colores])), [sinFiltrar, graficas, rol]);
+  const paletasTecnicas = useMemo(() => Object.fromEntries(graficasTecnicas(datos?.fichas || [], graficas).map(g => [g.id, g.colores])), [datos, graficas]);
+  const fichasVisibles = useMemo(() => { const ids = new Set(filas.map(f => f.id)); return (datos?.fichas || []).filter(f => ids.has(f.asignacionId)); }, [filas, datos]);
+  const paneles = [...graficasVisitas(resumen, graficas, rol, colores), ...(fichasVisibles.length ? graficasTecnicas(fichasVisibles, graficas, paletasTecnicas) : [])];
+  const campoGrafica = id => ({ trabajadores: 'trabajador', tipos: 'tipo', fichas: 'ficha', localidades: 'localidad', semanas: 'semana', tecnicas_cajas: 'especie', tecnicas_jobones: 'especie' })[id];
   const elegidas = seleccion.clave === clave && !pendiente ? seleccion.ids : [];
   const ids = new Set(elegidas);
   const paginas = Math.max(1, Math.ceil(filas.length / 10));
@@ -103,6 +113,7 @@ function Reportes({ usuario, rol, version }) {
 
     <form className="km-panel coordinator-query" onSubmit={consultar}>
       <fieldset className="coordinator-source"><legend>1. Elige qué consultar</legend>
+        <button type="button" aria-pressed={borrador.fuente === 'actividad'} onClick={() => editarConsulta({ fuente: 'actividad', todoHistorial: false })}><strong>{rol === 4 ? 'Mi actividad de campo' : 'Actividad de coordinación'}</strong><span>Visitas, cobertura y detalle técnico disponible</span></button>
         {(rol === 4 ? [['agenda', 'Mi calendario', 'Mis visitas con fecha programada'], ['asignaciones', 'Mis asignaciones vigentes', 'Incluye las pendientes de programar']] : [['agenda', 'Agenda del equipo', 'Visitas con fecha programada'], ['historial', 'Historial de un meliponario', 'Asignaciones y estado de sus fichas']]).map(([fuente, nombre, descripcion]) =>
           <button type="button" key={fuente} aria-pressed={borrador.fuente === fuente} onClick={() => editarConsulta({ fuente, todoHistorial: fuente !== 'agenda' })}>
             <strong>{nombre}</strong><span>{descripcion}</span>
@@ -124,16 +135,16 @@ function Reportes({ usuario, rol, version }) {
         <p>Solo tus asignaciones vigentes. El calendario permite consultar otras visitas que tengan fecha programada.</p>
         <label className="coordinator-checkbox"><input type="checkbox" checked={borrador.todoHistorial} onChange={event => editarConsulta({ todoHistorial: event.target.checked })}/> Todas mis asignaciones vigentes</label>
       </div>}
-      {(borrador.fuente === 'agenda' || !borrador.todoHistorial) && <fieldset className="coordinator-period">
-        <legend>2. Define el período{borrador.fuente === 'agenda' ? ' programado' : ' de asignación'}</legend>
-        <div className="coordinator-presets">{[['mes', 'Este mes'], ['anterior', 'Mes anterior'], ['30dias', 'Últimos 30 días']].map(([valor, nombre]) =>
+      {(['agenda', 'actividad'].includes(borrador.fuente) || !borrador.todoHistorial) && <fieldset className="coordinator-period">
+        <legend>2. Define el período{borrador.fuente === 'agenda' ? ' programado' : borrador.fuente === 'actividad' ? ' de actividad' : ' de asignación'}</legend>
+        <div className="coordinator-presets">{[['semana', 'Esta semana'], ['semanaAnterior', 'Semana anterior'], ['mes', 'Este mes'], ['anterior', 'Mes anterior'], ['anio', 'Este año'], ['30dias', 'Últimos 30 días']].map(([valor, nombre]) =>
           <button className={boton} key={valor} type="button" onClick={() => editarConsulta(periodoVisitas(valor))}>{nombre}</button>)}
         </div>
         <div className="coordinator-dates"><label>Desde<input type="date" required value={borrador.inicio} onChange={event => editarConsulta({ inicio: event.target.value })}/></label>
           <label>Hasta<input type="date" required value={borrador.fin} min={borrador.inicio} onChange={event => editarConsulta({ fin: event.target.value })}/></label>
         </div>
       </fieldset>}
-      <div className="coordinator-query-footer"><p>{borrador.fuente === 'agenda' ? (rol === 4 ? 'Hasta 63 días por consulta. Para visitas sin fecha programada, elige Mis asignaciones vigentes.' : 'Hasta 63 días por consulta. Para visitas sin fecha programada, consulta el historial de un meliponario.') : borrador.todoHistorial ? 'Se incluyen todos los registros disponibles de esta consulta. Desmarca la casilla para elegir un período de asignación.' : 'Las fechas del período corresponden a la asignación de la visita, en horario de Ciudad de México.'}</p>
+      <div className="coordinator-query-footer"><p>{borrador.fuente === 'actividad' ? 'Visitas programadas en el período y contexto actual de la cuenta. Para el trabajador también incluye vigentes sin programar asignadas en ese período.' : borrador.fuente === 'agenda' ? 'Consulta hasta un año. Para incluir pendientes sin fecha, elige actividad de campo o asignaciones vigentes.' : borrador.todoHistorial ? 'Se incluyen todos los registros disponibles de esta consulta. Desmarca la casilla para elegir un período de asignación.' : 'Las fechas del período corresponden a la asignación de la visita, en horario de Ciudad de México.'}</p>
         <button className={primario} type="submit" disabled={borrador.fuente === 'historial' && !opcionesMeliponarios?.filas?.length}>Consultar visitas</button></div>
       {errorFormulario && <p className="coordinator-alert" role="alert">{errorFormulario}</p>}
     </form>
@@ -148,20 +159,23 @@ function Reportes({ usuario, rol, version }) {
                 {[...(rol === 4 ? [] : [['trabajador', 'Trabajador', opciones.trabajadores]]), ['localidad', 'Localidad', opciones.localidades], ['tipo', 'Tipo de visita', opciones.tipos], ['asignacion', 'Estado de asignación', opciones.asignaciones], ['ficha', 'Estado de ficha', opciones.fichas]].map(([campo, titulo, lista]) =>
                   <label key={campo}>{titulo}<select value={filtros[campo]} onChange={event => cambiarFiltro(campo, event.target.value)}><option value="">Todos</option>{lista.map(opcion => <option key={opcion.id} value={opcion.id}>{opcion.nombre}</option>)}</select></label>)}
                 {rol === 4 && <label>Programación<select value={filtros.programacion} onChange={event => cambiarFiltro('programacion', event.target.value)}><option value="">Todas</option><option value="sin_fecha">Sin fecha programada</option><option value="con_fecha">Con fecha programada</option></select></label>}
+                <label>Semana programada<select value={filtros.semana} onChange={event => cambiarFiltro('semana', event.target.value)}><option value="">Todas las semanas</option>{sinFiltrar.semanas.map(s => <option key={s.id} value={s.id}>{s.nombre}</option>)}</select></label>
+                {datos.fichas?.length > 0 && <label>Especie observada<select value={filtros.especie} onChange={event => cambiarFiltro('especie', event.target.value)}><option value="">Todas las especies</option>{[...new Map(datos.fichas.flatMap(f => f.especies).map(e => [e.id, e])).values()].map(e => <option key={e.id} value={e.id}>{e.nombre}</option>)}</select></label>}
                 <label>Buscar visita<input type="search" placeholder={rol === 4 ? "Meliponario o localidad" : "Meliponario, localidad o trabajador"} value={filtros.busqueda} onChange={event => cambiarFiltro('busqueda', event.target.value)}/></label>
               </div>
             </section>
             <div className="coordinator-result-line"><p><strong>{numero(filas.length)} visitas</strong> de {numero(datos.filas.length)} consultadas · {consulta.todoHistorial ? consulta.fuente === 'asignaciones' ? 'Todas las asignaciones vigentes' : 'Todo el historial' : fechaVisible(consulta.inicio) + ' al ' + fechaVisible(consulta.fin)}</p>
               <span>Consulta: {instanteVisible(datos.fechaConsulta)} · CDMX</span></div>
             <Indicadores resumen={resumen}/>
+            {datos.contexto && <ContextoActividad contexto={datos.contexto} rol={rol}/>}
             <p className="coordinator-state-note">Las fichas muestran su estado al consultar; estos totales no indican cuántas visitas se realizaron o se aprobaron durante el período.</p>
-            <div className="coordinator-charts">{graficasVisitas(resumen, graficas, rol).map(grafica => <ResearchChart key={grafica.id} grafica={grafica}
-              elegido={filtros[grafica.id === 'trabajadores' ? 'trabajador' : grafica.id === 'tipos' ? 'tipo' : 'ficha']}
-              elegir={valor => cambiarFiltro(grafica.id === 'trabajadores' ? 'trabajador' : grafica.id === 'tipos' ? 'tipo' : 'ficha', valor)}
+            <div className="coordinator-charts">{paneles.map(grafica => <ResearchChart key={grafica.id} grafica={grafica}
+              elegido={filtros[campoGrafica(grafica.id)]}
+              elegir={valor => cambiarFiltro(campoGrafica(grafica.id), valor)}
               cambiarTipo={tipo => configurarGraficas(antes => ({ ...antes, [grafica.id]: tipo }))}/>)}</div>
             <section className="km-panel coordinator-table-card" aria-label="Visitas del reporte">
               <div className="coordinator-section-heading"><div><h3>Detalle de visitas</h3><p>Una fila por visita. Selecciona las que quieras incluir en tu reporte.</p></div>
-                <button className={primario} type="button" disabled={!filas.length} onClick={() => abrirVistaPrevia({ datos, filtros: { ...filtros }, seleccion: [...elegidas], graficas: { ...graficas } })}>{elegidas.length ? `Generar reporte de ${numero(elegidas.length)}` : 'Generar reporte'}</button></div>
+                <button className={primario} type="button" disabled={!filas.length && !datos.contexto} onClick={() => abrirVistaPrevia({ datos, filtros: { ...filtros }, seleccion: [...elegidas], graficas: { ...graficas } })}>{elegidas.length ? `Generar reporte de ${numero(elegidas.length)}` : 'Generar reporte'}</button></div>
               <div className="coordinator-selection"><span>{numero(elegidas.length)} seleccionadas</span><button type="button" className="coordinator-text-button" disabled={!filas.length} onClick={() => seleccionar({ clave, ids: filas.map(fila => fila.id) })}>Seleccionar todos los resultados filtrados</button>
                 {elegidas.length > 0 && <button type="button" className="coordinator-text-button" onClick={() => seleccionar({ clave, ids: [] })}>Quitar selección</button>}</div>
               {!filas.length ? <p className="coordinator-empty">No hay visitas con estos criterios. Prueba con otro período o limpia los filtros.</p> : <>
@@ -175,6 +189,7 @@ function Reportes({ usuario, rol, version }) {
                 <div className="coordinator-pagination"><span>{(actual - 1) * 10 + 1}–{Math.min(actual * 10, filas.length)} de {numero(filas.length)} visitas</span><div><button type="button" className={boton} disabled={actual === 1} onClick={() => cambiarPagina(actual - 1)}>Anterior</button><span>Página {actual} de {paginas}</span><button type="button" className={boton} disabled={actual === paginas} onClick={() => cambiarPagina(actual + 1)}>Siguiente</button></div></div>
               </>}
             </section>
+            {datos.contexto && <FichasActividad fichas={fichasVisibles} total={filas.length}/>}
           </>}
     {vistaPrevia && <VistaPrevia contexto={vistaPrevia} cerrar={cerrarVistaPrevia}/>}
   </section>;
@@ -182,7 +197,7 @@ function Reportes({ usuario, rol, version }) {
 
 function Indicadores({ resumen }) {
   return <div className="coordinator-metrics" aria-label="Indicadores de las visitas">
-    {[['Visitas consultadas', resumen.visitas, 'Una fila por asignación'], ['Meliponarios', resumen.meliponarios, 'Con visitas en estos resultados'], ['Fichas enviadas', resumen.enviadas, 'Estado actual: enviada'], ['Fichas aprobadas', resumen.aprobadas, 'Estado actual: aprobada']].map(([titulo, total, nota]) => <article key={titulo}><span>{titulo}</span><strong>{numero(total)}</strong><small>{nota}</small></article>)}
+    {indicadoresVisitas(resumen).map(([titulo, total]) => <article key={titulo}><span>{titulo}</span><strong>{numero(total)}</strong><small>En las visitas del alcance elegido</small></article>)}
   </div>;
 }
 
@@ -222,6 +237,7 @@ function VistaPrevia({ contexto, cerrar }) {
       <label className="coordinator-checkbox"><input type="checkbox" checked={incluirGraficas} onChange={event => incluir(event.target.checked)}/> Incluir las gráficas con el diseño elegido</label>
     </fieldset>
     <Indicadores resumen={reporte.resumen}/>
+    {reporte.contexto && <p className="coordinator-state-note">La descarga incluye el contexto actual de la cuenta en una sección aparte y {reporte.fichas.length} fichas con detalle consultable de las {reporte.filas.length} visitas elegidas.</p>}
     <dl className="coordinator-preview-criteria">{reporte.criterios.filter(([nombre]) => ['Tipo de consulta', 'Período', 'Meliponario', 'Trabajador', 'Ficha técnica'].includes(nombre)).map(([nombre, valor]) => <div key={nombre}><dt>{nombre}</dt><dd>{valor}</dd></div>)}</dl>
     <p className="coordinator-state-note">{reporte.nota}</p>
     <div className="coordinator-preview-actions"><button className={primario} disabled={!!formatoActivo} onClick={() => descargar('xlsx')}>{formatoActivo === 'xlsx' ? 'Preparando Excel…' : 'Descargar Excel'}</button><button className={boton} disabled={!!formatoActivo} onClick={() => descargar('pdf')}>{formatoActivo === 'pdf' ? 'Preparando PDF…' : 'Descargar PDF'}</button></div>

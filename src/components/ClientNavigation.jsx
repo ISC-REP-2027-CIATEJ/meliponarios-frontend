@@ -129,6 +129,7 @@ export function OwnerHeader({ user, sessionReady = true, onLogout, onLogin, onEx
             {open && <div id={id} className="km-account-popover">
               <div className="km-account-data"><strong>{name}</strong><p>{user.roleName || 'Rol no disponible'}</p>{user.email && <p>{user.email}</p>}</div>
               <ClientAccountLinks user={user}/>
+              <div className="km-account-links"><a href="#seguridad" className="km-button km-button--soft"><Icon name="user" size={18}/>Seguridad de la cuenta</a></div>
               {error && <p className="km-status" role="alert">{error}</p>}
               <button type="button" className="km-button" disabled={closing || !onLogout} onClick={requestLogout}>{closing ? 'Cerrando sesión…' : 'Cerrar sesión'}</button>
             </div>}

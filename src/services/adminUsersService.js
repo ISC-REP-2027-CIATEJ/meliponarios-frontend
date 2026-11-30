@@ -19,9 +19,12 @@ export function adminCambiarEstadoUsuario(userId, active) {
   return api.changeStatus(userId, active);
 }
 
-const accounts = createAdminAccountsApi(supabase);
+const accounts = createAdminAccountsApi(supabase, {
+  authOrigin: import.meta.env.VITE_SUPABASE_URL ? new URL(import.meta.env.VITE_SUPABASE_URL).origin : '',
+  appOrigin: window.location.origin,
+});
 export function obtenerCuentaAdmin(id) { comprobarConfiguracion(); return accounts.detail(id); }
 export function guardarDatosCuentaAdmin(id, values) { comprobarConfiguracion(); return accounts.updateProfile(id, values); }
-export function cambiarCorreoCuentaAdmin(id, email) { comprobarConfiguracion(); return accounts.changeEmail(id, email); }
-export function cambiarPasswordCuentaAdmin(id, password) { comprobarConfiguracion(); return accounts.changePassword(id, password); }
+export function cambiarCorreoCuentaAdmin(id, email, confirmaciones) { comprobarConfiguracion(); return accounts.changeEmail(id, email, confirmaciones); }
+export function restablecerPasswordCuentaAdmin(id) { comprobarConfiguracion(); return accounts.resetPassword(id); }
 export function crearCuentaAdmin(values) { comprobarConfiguracion(); return accounts.create(values); }

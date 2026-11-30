@@ -7,7 +7,8 @@ export const GRAFICAS_INICIALES = Object.freeze({
   medida: 'cajas',
 });
 export const COLORES_GRAFICA = Object.freeze(['#147653', '#4D8F87', '#5C739C', '#A2AD82', '#8A7491', '#63876C', '#557E94', '#9A866D']);
-const COLORES_ESTADO = Object.freeze({ aprobada: '#147653', enviada: '#5C739C', correccion: '#8A7491', borrador: '#A2AD82', activo: '#147653', inactivo: '#A2AD82', fuera_de_operacion: '#8A7491' });
+const COLORES_ESTADO = Object.freeze({ aprobada: '#147653', enviada: '#5C739C', correccion: '#8A7491', borrador: '#A2AD82', activo: '#147653', inactivo: '#A2AD82', fuera_de_operacion: '#8A7491',
+  levantamiento_tecnico: '#147653', seguimiento: '#5C739C', correccion_datos: '#9A866D' });
 
 // La identidad de la categoría determina su color; ordenar o filtrar no lo cambia.
 export function colorCategoria(id) {
@@ -16,6 +17,23 @@ export function colorCategoria(id) {
   let hash = 2166136261;
   for (const caracter of clave) hash = Math.imul(hash ^ caracter.codePointAt(0), 16777619);
   return COLORES_GRAFICA[(hash >>> 0) % COLORES_GRAFICA.length];
+}
+
+// Resolver colisiones sobre el dominio completo. La pantalla y la descarga
+// conservan este mapa al filtrar, en lugar de reasignar por posición.
+export function crearMapaColores(ids) {
+  const usados = new Set(), mapa = {};
+  const claves = [...new Set(ids.map(String))].sort((a, b) => Number(Object.hasOwn(COLORES_ESTADO, b)) - Number(Object.hasOwn(COLORES_ESTADO, a)) || a.localeCompare(b, 'en'));
+  for (const clave of claves) {
+    const candidatos = [colorCategoria(clave), ...COLORES_GRAFICA];
+    let color = candidatos.find(c => !usados.has(c));
+    let intento = 0;
+    while (!color || usados.has(color)) {
+      color = `hsl(${Math.round((claves.indexOf(clave) * 137.508 + intento++ * 37) % 360)} 48% ${32 + Math.floor(intento / 360) % 20}%)`;
+    }
+    mapa[clave] = color; usados.add(color);
+  }
+  return mapa;
 }
 
 export function validarGraficas(opciones = GRAFICAS_INICIALES) {
@@ -29,7 +47,7 @@ export function validarGraficas(opciones = GRAFICAS_INICIALES) {
   return { tipos, medida };
 }
 
-export function definirGraficas(resumen, opciones = GRAFICAS_INICIALES) {
+export function definirGraficas(resumen, opciones = GRAFICAS_INICIALES, colores = {}) {
   const config = validarGraficas(opciones);
   const medida = config.medida === 'cajas' ? 'Cajas' : 'Jobones';
   return [
@@ -38,15 +56,15 @@ export function definirGraficas(resumen, opciones = GRAFICAS_INICIALES) {
       nota: ['pastel', 'dona'].includes(config.tipos.especies) ? 'Porcentaje de presencias por especie. Un meliponario puede aportar varias especies.' : 'Un meliponario puede tener varias especies. Estos valores no se suman como meliponarios únicos.' },
     { id: 'inventario', titulo: 'Inventario por especie', unidad: medida + ' registradas', filtro: 'especie', filas: resumen.inventarioEspecies.map(fila => ({ ...fila, total: fila[config.medida].total, faltantes: fila[config.medida].faltantes })), nota: 'Solo se suman los conteos registrados; los faltantes se indican como «Sin dato».' },
     { id: 'estados', titulo: 'Estado de los meliponarios', unidad: 'Meliponarios', filtro: 'estado', filas: resumen.estados, nota: 'Cada meliponario cuenta una sola vez. Selecciona una categoría para filtrar.', notaReporte: 'Cada meliponario cuenta una sola vez en su estado operativo.' },
-  ].map(grafica => ({ ...grafica, tipo: config.tipos[grafica.id] }));
+  ].map(grafica => ({ ...grafica, tipo: config.tipos[grafica.id], colores: colores[grafica.id] || crearMapaColores([...grafica.filas.map(f => f.id), 'otras']) }));
 }
 
 export function alcanceInicial(seleccion) {
   return seleccion.length ? 'seleccionados' : 'filtrados';
 }
 
-export function graficasParaExportar(resumen, opciones) {
-  return separarGraficasParaExportar(definirGraficas(resumen, opciones));
+export function graficasParaExportar(resumen, opciones, colores) {
+  return separarGraficasParaExportar(definirGraficas(resumen, opciones, colores));
 }
 export function separarGraficasParaExportar(graficas) {
   return graficas.flatMap(original => {

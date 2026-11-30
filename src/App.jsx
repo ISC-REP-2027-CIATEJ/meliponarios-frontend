@@ -1,6 +1,10 @@
 import ResetPasswordPage from "./pages/Login/ResetPasswordPage";
 import ConfirmEmailPage from "./pages/Register/ConfirmEmailPage";
-import { confirmacionCorreo, recuperacionPassword } from "./lib/supabase";
+import { supabase, confirmacionCorreo, recuperacionPassword } from "./lib/supabase";
+import { observarSesion } from './features/auth/observarSesion.mjs';
+import { SEGURIDAD_ROUTE } from './features/auth/mfaModel.mjs';
+import MfaPage from './pages/Security/MfaPage';
+import SessionCheck from './pages/Security/SessionCheck';
 import { FIELD_REVIEWS_ROUTE } from './features/fieldReviews/fieldReviewsModel.mjs';
 import { ADMIN_USERS_ROUTE } from './features/adminUsers/adminUsersModel.mjs';
 import { ADMIN_COVERAGE_ROUTE } from './features/territory/territoryCoverageModel.mjs';
@@ -14,7 +18,7 @@ import ExplorePage from "./pages/Explore/ExplorePage";
 import MapPage from "./pages/Map/MapPage";
 import DetailPage from "./pages/Detail/DetailPage";
 import { filtrosIniciales } from "./data/filtros";
-import { getSession, logout } from "./services/authService";
+import { getSession, logout, mfaApi } from "./services/authService";
 
 const AdminDeactivationsPage = lazy(() => import('./pages/AdminDeactivations/AdminDeactivationsPage'));
 const VisitAgendaPage = lazy(() => import('./pages/VisitAgenda/VisitAgendaPage'));
@@ -31,7 +35,7 @@ const ReportsPage = lazy(() => import('./pages/Reports/ReportsPage'));
 
 function paginaActual() {
   const pagina = window.location.hash.slice(1);
-  return esRutaReportes(pagina) || esRutaInvestigacion(pagina) || pagina === 'administracion/bajas' || pagina === 'agenda-visitas' || pagina === 'administracion/productos' || pagina === 'territorio/equipos' || pagina === ADMIN_COVERAGE_ROUTE || pagina === 'campo/asignaciones-tecnicas' || pagina === 'administracion/asignaciones' || pagina === FIELD_REVIEWS_ROUTE || pagina === ADMIN_USERS_ROUTE || esRutaCliente(pagina) || ["explorar", "mapa", "register", "login"].includes(pagina) ||
+  return pagina === SEGURIDAD_ROUTE || esRutaReportes(pagina) || esRutaInvestigacion(pagina) || pagina === 'administracion/bajas' || pagina === 'agenda-visitas' || pagina === 'administracion/productos' || pagina === 'territorio/equipos' || pagina === ADMIN_COVERAGE_ROUTE || pagina === 'campo/asignaciones-tecnicas' || pagina === 'administracion/asignaciones' || pagina === FIELD_REVIEWS_ROUTE || pagina === ADMIN_USERS_ROUTE || esRutaCliente(pagina) || ["explorar", "mapa", "register", "login"].includes(pagina) ||
     pagina.startsWith("meliponario/")
     ? pagina
     : "explorar";
@@ -48,6 +52,8 @@ function AplicacionPrincipal() {
   const [filtros, setFiltros] = useState(filtrosIniciales);
   const [user, setUser] = useState(null);
   const [sessionReady, setSessionReady] = useState(false);
+  const [sessionError, setSessionError] = useState('');
+  const observador = useRef(null);
   const origen = useRef("explorar");
 
   useEffect(() => {
@@ -72,58 +78,61 @@ function AplicacionPrincipal() {
   }, []);
 
   useEffect(() => {
-    let active = true;
-
-    getSession()
-      .then((value) => {
-        if (active) setUser(value);
-      })
-      .catch(() => {
-        if (active) setUser(null);
-      })
-      .finally(() => {
-        if (active) setSessionReady(true);
-      });
-
-    return () => {
-      active = false;
-    };
+    const control = observarSesion(supabase?.auth, getSession, {
+      onUser(value) { setUser(value); setSessionError(''); setSessionReady(true); },
+      onError(error) { setSessionError(error.message); setSessionReady(true); },
+      onChecking() { setSessionReady(false); setSessionError(''); },
+      pausar: actor => mfaApi?.verificando(actor) ?? false,
+    });
+    observador.current = control;
+    void control.actualizar({ bloquear: true });
+    return () => { control.dispose(); observador.current = null; };
   }, []);
 
   useEffect(() => {
-    if (user && (page === "login" || page === "register")) {
+    if (sessionReady && user && !user.mfaRequired && !sessionError && (page === "login" || page === "register")) {
       window.location.hash = esInvestigador(user) ? 'investigacion' : 'explorar';
     }
-  }, [page, user]);
+  }, [page, user, sessionError, sessionReady]);
 
   const ir = (pagina) => {
     window.location.hash = pagina;
   };
 
   function completarLogin(usuario) {
-    setUser(usuario);
-    ir(esInvestigador(usuario) ? 'investigacion' : 'explorar');
+    observador.current?.aceptar(usuario);
   }
 
   async function actualizarCuentaAdministrativa() {
-    try {
-      const actualizada = await getSession();
-      setUser(actualizada);
-    } catch (error) {
-      setUser(null);
-      throw error;
-    }
+    const actualizada = await observador.current?.actualizar();
+    if (!actualizada) throw new Error('No se pudo confirmar el estado actualizado de la cuenta.');
+    return actualizada;
+  }
+
+  async function completarMfa() {
+    const actualizada = await observador.current?.actualizar();
+    if (!actualizada || actualizada.mfaRequired) throw new Error('La sesión aún necesita verificación. Vuelve a consultar su estado.');
   }
 
   async function cerrarSesion() {
     await logout();
-    setUser(null);
+    observador.current?.aceptar(null);
   }
 
   function abrirDetalle(id, desde) {
     origen.current = desde;
     ir(`meliponario/${encodeURIComponent(id)}`);
   }
+
+  // Este bloqueo se evalúa antes de montar páginas que consulten datos.
+  // Confirmación de correo y recuperación conservan su prioridad en App.
+  if (!sessionReady || sessionError) return <SessionCheck error={sessionError}
+    onRetry={() => observador.current?.actualizar({ bloquear: true })}
+    onLogout={async () => { await cerrarSesion(); ir('login'); }}/>;
+  if (user?.mfaRequired || (page === SEGURIDAD_ROUTE && user)) return <MfaPage
+    key={user.id} user={user} obligatoria={Boolean(user.mfaRequired)} onVerified={completarMfa}
+    onLogout={async () => { await cerrarSesion(); ir('login'); }}
+    onBack={() => ir(esInvestigador(user) ? 'investigacion' : 'explorar')}/>;
 
   if (esRutaReportes(page) || page === 'investigacion/inventario')
     return <Suspense fallback={<main role="status" className="p-10">Preparando reportes.</main>}><ReportsPage user={user} sessionReady={sessionReady} onLogout={cerrarSesion} route={page === 'investigacion/inventario' ? 'reportes/investigacion' : page}/></Suspense>;

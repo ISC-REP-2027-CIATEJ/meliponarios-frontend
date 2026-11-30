@@ -1,4 +1,4 @@
-import { validarGraficas } from './researchCharts.mjs';
+import { definirGraficas, validarGraficas } from './researchCharts.mjs';
 
 export const RUTA_INVESTIGACION = 'investigacion';
 export const RUTA_INVENTARIO = 'investigacion/inventario';
@@ -152,7 +152,8 @@ export function crearReporte({ datos, filtros, seleccion = [], alcance = 'filtra
   const registros = alcance === 'seleccionados' ? visibles.filter(r => ids.has(r.id)) : visibles;
   if (!registros.length) throw new Error('No hay meliponarios en el alcance seleccionado.');
   const copia = JSON.parse(JSON.stringify(registros));
-  return congelar({ titulo: 'Inventario territorial de meliponarios', modo: datos.modo, actor: datos.actor ?? null, rol: datos.rol ?? 2, snapshotId: datos.snapshotId ?? null, expiraEn: datos.expiraEn ?? null,
+  const colores = Object.fromEntries(definirGraficas(resumirInventario(datos.registros), graficas).map(g => [g.id, g.colores]));
+  return congelar({ colores, titulo: 'Inventario territorial de meliponarios', modo: datos.modo, actor: datos.actor ?? null, rol: datos.rol ?? 2, snapshotId: datos.snapshotId ?? null, expiraEn: datos.expiraEn ?? null,
     fuente: datos.modo === 'ejemplo' ? 'EJEMPLO · Datos ficticios para revisar el diseño. No son registros de CIATEJ.' : datos.rol === 1 ? 'Consulta de inventario autorizada para administración general' : 'Consulta de inventario autorizada para investigación', fechaConsulta: datos.fechaConsulta, generado: ahora, alcanceClave: alcance, alcance: alcance === 'seleccionados' ? 'Solo los meliponarios seleccionados dentro de los filtros' : 'Todos los meliponarios que cumplen los filtros', criterios: describirFiltros(filtros, opcionesTerritoriales(datos.registros, filtros)), nota: NOTA_METODOLOGICA, resumen: resumirInventario(copia), registros: copia, graficas: validarGraficas(graficas), incluirGraficas: incluirGraficas === true });
 }
 export function nombreArchivoReporte(reporte, extension) {
