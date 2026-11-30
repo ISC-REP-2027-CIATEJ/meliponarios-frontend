@@ -9,6 +9,7 @@ const detalleEspecies = registro => registro.inventario.length
   ? registro.inventario.map(fila => `${fila.nombreComun} · ${fila.nombreCientifico}\n${numero(fila.cajas)} cajas · ${numero(fila.jobones)} jobones`).join('\n\n')
   : 'Sin inventario registrado';
 const encabezados = ['Meliponario', 'Zona', 'Municipio', 'Localidad', 'Especies y conteos', 'Cajas registradas', 'Jobones registrados', 'Última ficha aprobada', 'Estado operativo', 'Visibilidad'];
+export const territorioReporte = registro => [registro.localidad, registro.municipio].join(', ');
 
 // Una fila por meliponario. Las especies se agrupan sin perder sus conteos.
 export function filasReporte(reporte) {
@@ -125,7 +126,7 @@ export async function crearPDF(reporte, fuenteBase64, imagenes) {
   parrafo(reporte.criterios.map(([nombre, valor]) => nombre + ': ' + valor).join('  ·  '));
   parrafo('Una fila por meliponario. Las especies incluyen sus conteos; los totales suman solo los datos registrados. * indica un total parcial por datos faltantes.', 7.5);
   const columnas = [48, 49, 84, 18, 18, 27, 25];
-  const titulos = ['Meliponario', 'Territorio', 'Especies y conteos', 'Cajas', 'Jobones', 'Última ficha', 'Estado'];
+  const titulos = ['Meliponario', 'Localidad / municipio', 'Especies y conteos', 'Cajas', 'Jobones', 'Última ficha', 'Estado'];
   function tablaCabecera() {
     if (y + 13 > limite) nueva();
     doc.setFillColor('#DBEBD5'); doc.rect(margen, y - 4, ancho, 10, 'F');
@@ -139,7 +140,7 @@ export async function crearPDF(reporte, fuenteBase64, imagenes) {
       const dato = sumarMedida([registro], medida);
       return numero(dato.total) + (dato.total !== null && dato.faltantes ? '*' : '');
     };
-    const valores = [registro.nombre, [registro.localidad, registro.municipio, ...registro.zonas.map(z => z.nombre)].join('\n'),
+    const valores = [registro.nombre, territorioReporte(registro),
       detalleEspecies(registro), datoTotal('cajas'), datoTotal('jobones'), fechaVisible(registro.fechaFicha), textoEstado(registro.estadoOperativo) + '\n' + textoEstado(registro.visibilidad)];
     doc.setFontSize(8);
     const textos = valores.map((value, i) => doc.splitTextToSize(String(value), columnas[i] - 4));

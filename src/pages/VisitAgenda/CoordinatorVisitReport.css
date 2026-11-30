@@ -1,4 +1,4 @@
-.coordinator-report { --research-border: #dbe6dd; color: #173e32; display: grid; gap: 22px; font-size: 14px; }
+.coordinator-report { --research-border: #dbe6dd; color: #173e32; display: grid; gap: 22px; font-size: 1rem; }
 .coordinator-report-heading, .coordinator-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .coordinator-report-heading { padding: 8px 2px 0; }
 .coordinator-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #597666; margin-bottom: 8px; }
@@ -15,7 +15,7 @@
 .coordinator-report .coordinator-period { margin-top: 23px; padding-top: 20px; border-top: 1px solid #e0e8de; }
 .coordinator-presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 17px; }
 .coordinator-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.coordinator-report label:not(.coordinator-checkbox) { display: grid; gap: 8px; font-size: 12px; font-weight: 600; }
+.coordinator-report label:not(.coordinator-checkbox) { display: grid; gap: 8px; font-size: .875rem; font-weight: 600; }
 .coordinator-report :is(select, input[type=date], input[type=search]) { width: 100%; min-width: 0; height: 43px; padding: 0 12px; border: 1px solid #d1dfd4; border-radius: 7px; background: #fcfdfb; color: #234b3a; font-size: 13px; font-weight: 400; }
 .coordinator-report :is(input, select, button):focus-visible, .coordinator-preview :is(input, button):focus-visible { outline: 3px solid #83ac9d; outline-offset: 3px; }
 .coordinator-report fieldset:disabled { opacity: .55; }
@@ -51,7 +51,7 @@
 .coordinator-selection { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px; padding: 13px 0 16px; font-size: 12px; }
 .coordinator-selection > span { background: #e8f1e3; border-radius: 5px; padding: 5px 9px; font-weight: 600; }
 .coordinator-table-scroll { overflow-x: auto; border: 1px solid #dae5d8; border-radius: 8px; }
-.coordinator-table-scroll table { width: 100%; min-width: 1030px; border-collapse: collapse; text-align: left; font-size: 12px; }
+.coordinator-table-scroll table { width: 100%; min-width: 1030px; border-collapse: collapse; text-align: left; font-size: .875rem; }
 .coordinator-table-scroll :is(th,td) { padding: 15px 12px; vertical-align: top; border-bottom: 1px solid #e3eade; line-height: 1.6; max-width: 230px; overflow-wrap: anywhere; }
 .coordinator-table-scroll thead { background: #edf3e7; }
 .coordinator-table-scroll thead th { font-size: 11px; font-weight: 600; min-width: 106px; }
@@ -78,6 +78,22 @@
 .coordinator-preview-criteria dt { color: #6c7d70; font-size: 11px; margin-bottom: 4px; }
 .coordinator-preview-criteria dd { font-size: 13px; overflow-wrap: anywhere; }
 .coordinator-preview-actions { display: flex; flex-wrap: wrap; gap: 12px; padding-top: 10px; }
+.coordinator-source > button:first-of-type { grid-column: 1 / -1; }
+.activity-context { padding: 25px; min-width: 0; }
+.activity-context-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 18px 0; }
+.activity-context-metrics > div { padding: 15px; background: #f1f5ed; border: 1px solid #dce6d7; border-radius: 8px; }
+.activity-context-metrics dt { font-size: .875rem; color: #4d6b58; }
+.activity-context-metrics dd { font-size: 1.6rem; font-weight: 700; margin-top: 8px; }
+.activity-detail { border-top: 1px solid #dce6d7; padding-top: 16px; margin-top: 16px; }
+.activity-detail summary { cursor: pointer; font-weight: 600; font-size: 1rem; padding-bottom: 15px; }
+.activity-context .coordinator-table-scroll table { min-width: 680px; }
+.activity-species { display: flex; flex-wrap: wrap; gap: 12px; margin: 10px 0 18px; }
+.activity-species > div { display: grid; gap: 5px; padding: 15px; border: 1px solid #dce6d7; border-radius: 8px; }
+.activity-species :is(i, span) { font-size: .875rem; }
+.activity-answers { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+.activity-answers > div { padding: 14px; background: #f4f7f0; border-radius: 7px; }
+.activity-answers dt { font-size: .875rem; color: #5a7262; margin-bottom: 6px; }
+.activity-answers dd { font-size: 1rem; overflow-wrap: anywhere; }
 @media (max-width: 800px) {
   .coordinator-filter-grid { grid-template-columns: 1fr 1fr; }
   .coordinator-charts { grid-template-columns: 1fr; }
@@ -86,6 +102,9 @@
   .coordinator-preview .coordinator-metrics { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 560px) {
+  .activity-context { padding: 18px; }
+  .activity-context-metrics { grid-template-columns: 1fr 1fr; }
+  .activity-answers { grid-template-columns: 1fr; }
   .coordinator-query, .coordinator-filters, .coordinator-table-card { padding: 18px; }
   .coordinator-source, .coordinator-dates, .coordinator-filter-grid { grid-template-columns: 1fr; }
   .coordinator-metrics { grid-template-columns: 1fr 1fr; gap: 10px; }

@@ -3,6 +3,7 @@ import { cancelarLectura, leerPaginasRpc } from '../reports/rpcPages.mjs';
 import { normalizarVisitasReporte, validarConsultaVisitas } from './reporteCoordinadorModel.mjs';
 import { fechaValida, hoyMexico } from './fechasVisita.mjs';
 import { validId } from '../territory/territoryApi.mjs';
+import { leerCalendarioReporte } from './reportePeriodo.mjs';
 
 const opcional = valor => valor === null || typeof valor === 'string';
 const fechaHoraValida = valor => typeof valor === 'string' && fechaValida(valor.slice(0, 10)) && /(?:Z|[+-]\d{2}:?\d{2})$/.test(valor) && Number.isFinite(Date.parse(valor));
@@ -31,9 +32,8 @@ export function crearReportesTrabajadorApi(cliente) {
       if (!['agenda', 'asignaciones'].includes(consulta.fuente)) throw new Error('Elige tu calendario o tus asignaciones vigentes.');
       cancelarLectura(signal); await autorizar(actor);
       const esAgenda = consulta.fuente === 'agenda';
-      const rows = await leerPaginasRpc(cliente, esAgenda ? 'mis_visitas_tecnicas_calendario' : 'mis_visitas_tecnicas_trabajador_detalle',
-        esAgenda ? { p_fecha_inicio: consulta.inicio, p_fecha_fin: consulta.fin } : {},
-        esAgenda ? ['fecha_programada', 'asignacion_id'] : ['fecha_asignacion', 'asignacion_id'], 'asignacion_id', signal);
+      const rows = esAgenda ? await leerCalendarioReporte(cliente, 'mis_visitas_tecnicas_calendario', consulta.inicio, consulta.fin, signal)
+        : await leerPaginasRpc(cliente, 'mis_visitas_tecnicas_trabajador_detalle', {}, ['fecha_asignacion', 'asignacion_id'], 'asignacion_id', signal);
       // El calendario propio no devuelve trabajador_nombre; su alcance ya es la cuenta autenticada.
       const filas = esAgenda ? normalizarVisitasReporte(rows.map(row => ({ ...row, trabajador_nombre: null })), consulta) : normalizarAsignacionesTrabajador(rows, consulta);
       cancelarLectura(signal); await autorizar(actor);

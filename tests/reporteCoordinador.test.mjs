@@ -43,12 +43,13 @@ function simular() {
   return { estado, api: crearReportesCoordinadorApi(cliente) };
 }
 
-test('períodos civiles, año anterior, bisiesto y máximo de 63 días', () => {
+test('períodos civiles, año anterior, bisiesto y máximo de un año en reportes', () => {
   assert.deepEqual(periodoVisitas('anterior', '2026-01-12'), { inicio: '2025-12-01', fin: '2025-12-31' });
   assert.deepEqual(periodoVisitas('mes', '2028-02-12'), { inicio: '2028-02-01', fin: '2028-02-29' });
   assert.deepEqual(periodoVisitas('30dias', '2026-01-05'), { inicio: '2025-12-07', fin: '2026-01-05' });
   assert.doesNotThrow(() => validarConsultaVisitas({ fuente: 'agenda', inicio: '2026-11-01', fin: '2027-01-02' }));
-  for (const fechas of [{ inicio: '2026-11-01', fin: '2027-01-03' }, { inicio: '2026-02-30', fin: '2026-03-05' }, { inicio: '2026-11-04', fin: '2026-11-01' }]) assert.throws(() => validarConsultaVisitas({ fuente: 'agenda', ...fechas }));
+  assert.doesNotThrow(() => validarConsultaVisitas({ fuente: 'agenda', inicio: '2028-01-01', fin: '2028-12-31' }));
+  for (const fechas of [{ inicio: '2026-11-01', fin: '2027-11-02' }, { inicio: '2026-02-30', fin: '2026-03-05' }, { inicio: '2026-11-04', fin: '2026-11-01' }]) assert.throws(() => validarConsultaVisitas({ fuente: 'agenda', ...fechas }));
 });
 test('historial usa fecha de asignación en México y conserva cada visita aunque repita meliponario', () => {
   const q = validarConsultaVisitas({ fuente: 'historial', meliponario: registro.id, inicio: '2026-10-31', fin: '2026-10-31' });
@@ -129,13 +130,13 @@ test('un conteo ausente, duplicados, respuesta truncada o total cambiante nunca 
     if (tipo === 'duplicada') estado.responder = r => { r.data = [visita(10)]; };
     if (tipo === 'truncada') estado.responder = (r, c) => { if (c.desde) r.data = []; };
     if (tipo === 'cambio') estado.responder = (r, c) => { if (c.desde) r.count += 1; };
-    await assert.rejects(api.consultar(id(1), consulta), /completa|cambiaron/);
+    await assert.rejects(api.consultar(id(1), consulta), /complet|cambia|repetidos/);
   }
 });
 test('vacío válido es distinto de error de permisos o función no desplegada', async () => {
   const { estado, api } = simular(); estado.tablas.coord_calendario_visitas_tecnicas = [];
   assert.deepEqual((await api.consultar(id(1), consulta)).filas, []);
-  for (const [code, mensaje] of [['42501', /acceso/], ['PGRST202', /backend/], ['500', /consultar/]]) {
+  for (const [code, mensaje] of [['42501', /acceso/], ['PGRST202', /backend/], ['500', /consulta/]]) {
     estado.error = { code }; await assert.rejects(api.consultar(id(1), consulta), mensaje);
   }
 });

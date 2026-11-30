@@ -72,7 +72,8 @@ function Dashboard({ user, route, reportes }) {
   const opciones = useMemo(() => opcionesTerritoriales(registros, filtros), [registros, filtros]);
   const filtrados = useMemo(() => filtrarInventario(registros, filtros), [registros, filtros]);
   const resumen = useMemo(() => resumirInventario(filtrados), [filtrados]);
-  const paneles = useMemo(() => definirGraficas(resumen, graficas), [resumen, graficas]);
+  const colores = useMemo(() => Object.fromEntries(definirGraficas(resumirInventario(registros), graficas).map(g => [g.id, g.colores])), [registros, graficas]);
+  const paneles = useMemo(() => definirGraficas(resumen, graficas, colores), [resumen, graficas, colores]);
   const esInventario = reportes || route === RUTA_INVENTARIO;
   const cantidadFiltros = Object.values(filtros).filter(value => value.trim()).length;
   const porPagina = 10;

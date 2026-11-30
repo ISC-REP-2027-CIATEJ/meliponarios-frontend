@@ -87,7 +87,7 @@ test('los dos tipos de reporte de visitas rechazan la fuente de otro rol antes d
   const { cliente, api, estado } = propio();
   await assert.rejects(api.consultar(id(1), { fuente: 'historial', meliponario: id(22), todoHistorial: true }));
   await assert.rejects(crearReportesCoordinadorApi(cliente).consultar(id(1), vigentes));
-  await assert.rejects(api.consultar(id(1), { ...calendario, fin: '2027-01-03' }));
+  await assert.rejects(api.consultar(id(1), { ...calendario, fin: '2027-11-02' }));
   assert.equal(estado.llamadas.length, 0);
 });
 

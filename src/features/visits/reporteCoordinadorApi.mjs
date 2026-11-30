@@ -1,5 +1,6 @@
 import { validId } from '../territory/territoryApi.mjs';
 import { normalizarVisitasReporte, validarConsultaVisitas } from './reporteCoordinadorModel.mjs';
+import { leerCalendarioReporte } from './reportePeriodo.mjs';
 
 const incompleta = () => new Error('No se pudo comprobar que la consulta esté completa. Actualiza antes de generar el reporte.');
 const esAborto = signal => { if (signal?.aborted) throw Object.assign(new Error('Consulta cancelada.'), { name: 'AbortError' }); };
@@ -56,7 +57,7 @@ export function crearReportesCoordinadorApi(cliente) {
       esAborto(signal); await autorizar(usuario);
       let meliponario = null, rows;
       if (consulta.fuente === 'agenda') {
-        rows = await lista('coord_calendario_visitas_tecnicas', { p_fecha_inicio: consulta.inicio, p_fecha_fin: consulta.fin }, [['fecha_programada', true], ['asignacion_id', true]], 'asignacion_id', signal);
+        rows = await leerCalendarioReporte(cliente, 'coord_calendario_visitas_tecnicas', consulta.inicio, consulta.fin, signal);
       } else {
         const registros = await catalogo(usuario, signal);
         meliponario = registros.find(registro => registro.id === consulta.meliponario);
