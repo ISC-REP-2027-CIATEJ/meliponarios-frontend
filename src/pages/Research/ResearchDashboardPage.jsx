@@ -1,6 +1,9 @@
-import { lazy, Suspense, useId, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { OwnerHeader } from '../../components/ClientNavigation';
 import Icon from '../Explore/Icon';
+import { supabase, comprobarConfiguracion } from '../../lib/supabase';
+import { crearInventarioApi } from '../../features/research/inventarioApi.mjs';
+import { rutaReportes } from '../../features/reports/reportRoutes.mjs';
 import ResearchChart from './ResearchChart';
 import {
   FILTROS_INICIALES, NOTA_METODOLOGICA, RUTA_INVENTARIO, ESTADOS,
@@ -14,6 +17,7 @@ const ResearchMap = lazy(() => import('./ResearchMap'));
 const boton = 'km-button';
 const primario = 'km-button km-button--primary';
 const SIN_REGISTROS = Object.freeze([]);
+const api = crearInventarioApi(supabase);
 
 function Filtro({ titulo, valor, opciones, todos, cambiar }) {
   const id = useId();
@@ -33,20 +37,21 @@ function Indicador({ nombre, valor, detalle, icono }) {
   </article>;
 }
 
-export default function ResearchDashboardPage({ user, sessionReady, onLogout, route }) {
+export default function ResearchDashboardPage({ user, sessionReady, onLogout, route, reportes = false }) {
   return <div className="research-page km-with-nav">
-    <OwnerHeader user={user} sessionReady={sessionReady} onLogout={onLogout} current="investigacion"/>
+    <OwnerHeader user={user} sessionReady={sessionReady} onLogout={onLogout} current={reportes ? "reportes" : "investigacion"}/>
     {!sessionReady ? <main className="km-container research-access" role="status">Comprobando tu sesión…</main>
-      : !esInvestigador(user) ? <main className="km-container research-access"><div className="research-card">
+      : !(esInvestigador(user) || reportes && Number(user?.roleId) === 1) ? <main className="km-container research-access"><div className="research-card">
         <h1>Espacio de investigación</h1><p>Este panel está disponible para las cuentas con el rol Investigador de consulta.</p>
         <a href={user ? '#explorar' : '#login'} className={primario}>{user ? 'Volver al inicio' : 'Iniciar sesión'}</a>
-      </div></main> : <Dashboard key={user.id} route={route}/>}
+      </div></main> : <Dashboard key={user.id + ":" + user.roleId} user={user} route={route} reportes={reportes}/>}
   </div>;
 }
 
-function Dashboard({ route }) {
-  const [datos, setDatos] = useState(null);
-  const [cargando, setCargando] = useState(false);
+function Dashboard({ user, route, reportes }) {
+  const [lectura, guardarLectura] = useState(null);
+  const [version, actualizar] = useState(0);
+  const [consultaVencida, marcarVencida] = useState(null);
   const [error, setError] = useState('');
   const [filtros, setFiltros] = useState({ ...FILTROS_INICIALES });
   const [seleccion, setSeleccion] = useState([]);
@@ -56,27 +61,40 @@ function Dashboard({ route }) {
   const [exportando, setExportando] = useState('');
   const [aviso, setAviso] = useState('');
   const dialogo = useRef(null);
+  const ocupado = useRef(false);
   const encabezado = useId();
+  const clave = user.id + ':' + user.roleId + ':' + version;
+  const respuesta = lectura?.clave === clave ? lectura : null;
+  const datos = respuesta?.datos || null;
+  const cargando = !respuesta;
+  const expirada = datos && (consultaVencida === datos.snapshotId || Date.parse(datos.expiraEn) <= Date.now());
   const registros = datos?.registros || SIN_REGISTROS;
   const opciones = useMemo(() => opcionesTerritoriales(registros, filtros), [registros, filtros]);
   const filtrados = useMemo(() => filtrarInventario(registros, filtros), [registros, filtros]);
   const resumen = useMemo(() => resumirInventario(filtrados), [filtrados]);
   const paneles = useMemo(() => definirGraficas(resumen, graficas), [resumen, graficas]);
-  const esInventario = route === RUTA_INVENTARIO;
+  const esInventario = reportes || route === RUTA_INVENTARIO;
   const cantidadFiltros = Object.values(filtros).filter(value => value.trim()).length;
   const porPagina = 10;
   const paginas = Math.max(1, Math.ceil(filtrados.length / porPagina));
   const visibles = filtrados.slice((pagina - 1) * porPagina, pagina * porPagina);
 
-  async function explorarEjemplo() {
-    if (cargando) return;
-    setCargando(true); setError('');
-    try {
-      const { crearInventarioEjemplo } = await import('../../features/research/inventarioEjemplo.mjs');
-      setDatos(crearInventarioEjemplo());
-      setFiltros({ ...FILTROS_INICIALES }); setSeleccion([]); setPagina(1);
-    } catch { setError('No se pudo abrir la vista previa. Intenta de nuevo.'); }
-    finally { setCargando(false); }
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.resolve().then(() => { comprobarConfiguracion(); return api.consultar(user.id, Number(user.roleId), { signal: controller.signal }); })
+      .then(datos => { if (!controller.signal.aborted) guardarLectura({ clave, datos }); })
+      .catch(error => { if (!controller.signal.aborted) guardarLectura({ clave, error: error.message }); });
+    return () => controller.abort();
+  }, [user.id, user.roleId, clave]);
+  useEffect(() => {
+    if (!datos) return;
+    const timer = setTimeout(() => marcarVencida(datos.snapshotId), Math.max(1, Date.parse(datos.expiraEn) - Date.now()));
+    return () => clearTimeout(timer);
+  }, [datos]);
+  function refrescar() {
+    if (ocupado.current) return;
+    dialogo.current?.close(); setReporte(null); setError(''); setAviso('');
+    setSeleccion([]); setPagina(1); actualizar(v => v + 1);
   }
   function filtrar(clave, valor) {
     setFiltros(actual => cambiarFiltro(actual, clave, valor));
@@ -92,6 +110,7 @@ function Dashboard({ route }) {
     setGraficas(actual => ({ ...actual, tipos: { ...actual.tipos, [id]: tipo } }));
   }
   function capturarReporte(alcance, incluirGraficas = true, generado) {
+    api.vigente(datos);
     return crearReporte({ datos, filtros, seleccion, alcance, graficas, incluirGraficas, ...(generado ? { ahora: generado } : {}) });
   }
   function abrirReporte() {
@@ -101,18 +120,21 @@ function Dashboard({ route }) {
     } catch (err) { setError(err.message); }
   }
   function actualizarAlcance(alcance) {
-    setReporte(capturarReporte(alcance, reporte.incluirGraficas, reporte.generado));
-    setError(''); setAviso('');
+    try {
+      setReporte(capturarReporte(alcance, reporte.incluirGraficas, reporte.generado));
+      setError(''); setAviso('');
+    } catch (error) { setError(error.message); }
   }
   async function descargar(formato) {
-    if (exportando || !reporte) return;
+    if (ocupado.current || !reporte) return;
+    ocupado.current = true;
     setExportando(formato); setError('');
     try {
       const { exportarReporte } = await import('../../features/research/exportarInventario.mjs');
-      await exportarReporte(reporte, formato);
+      await exportarReporte(reporte, formato, () => api.autorizarExportacion(reporte));
       setAviso('Se generó el reporte de ' + reporte.registros.length + ' meliponarios. Revisa las descargas de tu navegador.');
-    } catch { setError('No se pudo generar el archivo. Conservamos tu selección para que vuelvas a intentarlo.'); }
-    finally { setExportando(''); }
+    } catch (error) { setError(error.message || 'No se pudo generar el archivo. Conservamos tu selección para que vuelvas a intentarlo.'); }
+    finally { ocupado.current = false; setExportando(''); }
   }
   const valor = medida => datos ? numero(resumen[medida].total) : '—';
   const detalle = medida => !datos ? 'Pendiente de consulta' : resumen[medida].faltantes
@@ -120,23 +142,22 @@ function Dashboard({ route }) {
 
   return <main className="km-container research-main">
     <header className="km-panel research-work-banner">
-      <p className="research-eyebrow">Investigador de consulta</p>
-      <h1 className="km-page-title">Panorama de los meliponarios</h1>
+      <p className="research-eyebrow">{Number(user.roleId) === 1 ? "Administración general" : "Investigador de consulta"}</p>
+      <h1 className="km-page-title">{reportes ? Number(user.roleId) === 1 ? "Reportes de administración" : "Reportes de investigación" : "Panorama de los meliponarios"}</h1>
       <p>Explora el territorio, compara las especies y prepara tu reporte de inventario.</p>
+      <button type="button" className={boton} disabled={Boolean(exportando)} onClick={refrescar}>Actualizar inventario</button>
     </header>
     <nav className="research-sections" aria-label="Secciones de investigación">
-      <a className={!esInventario ? primario : boton} href="#investigacion" aria-current={!esInventario ? 'page' : undefined}>Panorama general</a>
-      <a className={esInventario ? primario : boton} href="#investigacion/inventario" aria-current={esInventario ? 'page' : undefined}>Inventario territorial</a>
+      <a hidden={Number(user.roleId) !== 2} className={!esInventario ? primario : boton} href="#investigacion" aria-current={!esInventario ? 'page' : undefined}>Panorama general</a>
+      <a className={esInventario ? primario : boton} href={'#' + rutaReportes(user)} aria-current={esInventario ? 'page' : undefined}>Reportes de inventario</a>
     </nav>
 
-    {datos ? <div className="research-example" role="status"><span>
-      <strong>Vista previa · datos de ejemplo</strong>
-      <span>Los nombres, cantidades y ubicaciones son ilustrativos. No son datos de CIATEJ.</span>
-    </span></div> : <section className="research-connect">
+    {!datos && <section className="research-connect">
       <span className="research-icon"><Icon name="layers" size={24}/></span>
-      <div><h2>Prepara tu espacio de investigación</h2><p>La consulta de inventario está pendiente de conectar. Puedes revisar el diseño con datos de ejemplo.</p></div>
-      <button type="button" className={primario} disabled={cargando} onClick={explorarEjemplo}>{cargando ? 'Preparando vista…' : 'Explorar con datos de ejemplo'}</button>
+      <div><h2>{cargando ? 'Consultando el inventario' : 'No se pudo completar la consulta'}</h2><p>{cargando ? 'Recuperando todas las páginas autorizadas para tu cuenta.' : respuesta?.error}</p></div>
+      <button type="button" className={primario} disabled={cargando} onClick={refrescar}>{cargando ? 'Consultando…' : 'Volver a consultar'}</button>
     </section>}
+    {expirada && <p role="status" className="research-error">Este corte de consulta expiró. Actualiza el inventario para preparar nuevas descargas.</p>}
 
     <section className="research-filters" aria-labelledby={encabezado}>
       <div className="research-filter-heading"><h2 id={encabezado}><Icon name="filter" size={18}/>Filtrar inventario</h2>
@@ -166,12 +187,15 @@ function Dashboard({ route }) {
       <Indicador nombre="Jobones" valor={valor('jobones')} detalle={detalle('jobones')} icono="layers"/>
     </div>
 
+    {reportes && datos && <div className="research-charts">{paneles.map(grafica => <ResearchChart key={grafica.id} grafica={grafica}
+      elegido={filtros[grafica.filtro]} elegir={value => filtrar(grafica.filtro, value)} cambiarTipo={tipo => cambiarTipo(grafica.id, tipo)} medida={graficas.medida}
+      cambiarMedida={grafica.id === 'inventario' ? medida => setGraficas(actual => ({ ...actual, medida })) : undefined}/>)}</div>}
     {!datos ? <section className="research-card research-empty"><Icon name="map" size={38}/>
       <h2>Una mirada al territorio</h2><p>Aquí podrás consultar las gráficas, ubicaciones y el inventario autorizado para tu cuenta.</p>
     </section> : esInventario ? <section className="research-card research-inventory">
       <div className="research-table-heading"><div><p className="research-eyebrow">Consulta y reportes</p>
         <h2>Inventario territorial</h2><p>Marca los meliponarios que necesitas. El reporte usará tu selección.</p></div>
-        <button type="button" className={primario} disabled={!filtrados.length} onClick={abrirReporte}>
+        <button type="button" className={primario} disabled={!filtrados.length || expirada} onClick={abrirReporte}>
           {seleccion.length ? `Generar reporte de ${seleccion.length}` : 'Generar reporte'}<Icon name="records" size={18}/>
         </button>
       </div>
@@ -213,16 +237,15 @@ function Dashboard({ route }) {
       </section>
     </>}
     <aside className="research-method"><Icon name="check" size={20}/><div><h2>Cómo leer este inventario</h2>
-      <p>{NOTA_METODOLOGICA}</p><p>La fecha identifica la consulta actual; no reconstruye el inventario de meses anteriores.</p>
+      <p>{NOTA_METODOLOGICA}</p><p>Los meliponarios sin ficha aprobada aparecen sin inventario verificado. La fecha identifica el corte de consulta actual.</p>
     </div></aside>
 
     <dialog ref={dialogo} className="research-report-dialog" aria-labelledby="research-report-title" onClose={() => setReporte(null)}
-      onCancel={event => { if (exportando) event.preventDefault(); }}>
+      onCancel={event => { if (ocupado.current) event.preventDefault(); }}>
       {reporte && <>
         <div className="research-dialog-heading"><div><p className="research-eyebrow">Preparar descarga</p><h2 id="research-report-title">Tu reporte territorial</h2></div>
           <button type="button" autoFocus aria-label="Cerrar reporte" className={boton} disabled={Boolean(exportando)} onClick={() => dialogo.current.close()}><Icon name="close" size={19}/></button>
         </div>
-        {reporte.modo === 'ejemplo' && <p className="research-dialog-example"><strong>EJEMPLO</strong> · El archivo identifica los datos como ficticios.</p>}
         <fieldset className="research-report-scope" disabled={Boolean(exportando)}><legend>Qué incluir</legend>
           <label><input type="radio" name="alcance" value="seleccionados" disabled={!seleccion.length} checked={reporte.alcanceClave === 'seleccionados'} onChange={() => actualizarAlcance('seleccionados')}/>Solo seleccionados <strong>{seleccion.length}</strong></label>
           <label><input type="radio" name="alcance" value="filtrados" checked={reporte.alcanceClave === 'filtrados'} onChange={() => actualizarAlcance('filtrados')}/>Todos los resultados filtrados <strong>{filtrados.length}</strong></label>
@@ -231,7 +254,7 @@ function Dashboard({ route }) {
           <span>{numero(reporte.resumen.especies)} especies · {numero(reporte.resumen.cajas.total)} cajas · {numero(reporte.resumen.jobones.total)} jobones</span>
         </div>
         <label className="research-include-charts"><input type="checkbox" disabled={Boolean(exportando)} checked={reporte.incluirGraficas}
-          onChange={event => setReporte(actual => ({ ...actual, incluirGraficas: event.target.checked }))}/>Incluir las gráficas elegidas en Panorama</label>
+          onChange={event => setReporte(actual => ({ ...actual, incluirGraficas: event.target.checked }))}/>Incluir las gráficas con el tipo elegido</label>
         {reporte.incluirGraficas && <ul className="research-report-chart-list">{definirGraficas(reporte.resumen, reporte.graficas).map(grafica => <li key={grafica.id}><span>{grafica.titulo}</span><small>{TIPOS_GRAFICA[grafica.tipo]}</small></li>)}</ul>}
         <details className="research-report-criteria"><summary>Ver criterios de esta consulta</summary>
           <dl className="research-criteria">{reporte.criterios.map(([nombre, value]) => <div key={nombre}><dt>{nombre}</dt><dd>{value}</dd></div>)}</dl>

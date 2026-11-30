@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { COLORES_GRAFICA, TIPOS_GRAFICA } from '../../features/research/researchCharts.mjs';
+import { colorCategoria, TIPOS_GRAFICA } from '../../features/research/researchCharts.mjs';
 import { numero } from '../../features/research/inventarioModel.mjs';
 
 function rutaPastel(inicio, proporcion) {
@@ -38,13 +38,13 @@ export default function ResearchChart({ grafica, elegido, elegir, cambiarTipo, m
         {tipo === 'horizontal' && <div className="research-bars" aria-labelledby={id}>
           {filas.map(fila => <button type="button" className="research-bar" key={fila.id} aria-pressed={elegido === fila.id} aria-label={etiqueta(fila)} onClick={() => seleccionar(fila)}>
             <span className="research-bar-heading"><span>{fila.nombre}{fila.cientifico && <i>{fila.cientifico}</i>}</span><strong>{numero(fila.total)}</strong></span>
-            <span className="research-bar-track" aria-hidden="true"><span style={{ width: `${(fila.total ?? 0) / maximo * 100}%` }}/></span>
+            <span className="research-bar-track" aria-hidden="true"><span style={{ width: `${(fila.total ?? 0) / maximo * 100}%`, background: colorCategoria(fila.id) }}/></span>
             {fila.faltantes > 0 && <small className="research-chart-missing">{fila.faltantes} registros sin dato</small>}
           </button>)}
         </div>}
         {tipo === 'vertical' && <div className="research-vertical-scroll"><div className="research-vertical" style={{ minWidth: Math.max(300, filas.length * 85) }}>
-          {filas.map((fila, indice) => <button type="button" className="research-column" key={fila.id} aria-label={etiqueta(fila)} aria-pressed={elegido === fila.id} onClick={() => seleccionar(fila)}>
-            <span className="research-column-track"><span className="research-column-fill" style={{ height: `${(fila.total ?? 0) / maximo * 82}%`, background: COLORES_GRAFICA[indice % COLORES_GRAFICA.length] }}><strong>{numero(fila.total)}</strong></span></span>
+          {filas.map(fila => <button type="button" className="research-column" key={fila.id} aria-label={etiqueta(fila)} aria-pressed={elegido === fila.id} onClick={() => seleccionar(fila)}>
+            <span className="research-column-track"><span className="research-column-fill" style={{ height: `${(fila.total ?? 0) / maximo * 82}%`, background: colorCategoria(fila.id) }}><strong>{numero(fila.total)}</strong></span></span>
             <span className="research-column-name">{fila.nombre}</span>
           </button>)}
         </div></div>}
@@ -58,18 +58,18 @@ export default function ResearchChart({ grafica, elegido, elegir, cambiarTipo, m
               const longitud = fila.total / suma * circunferencia;
               const offset = filas.slice(0, indice).reduce((total, anterior) => total + (anterior.total ?? 0), 0) / suma * circunferencia;
               if (tipo === 'pastel') return <path key={fila.id} d={rutaPastel(offset / circunferencia * Math.PI * 2 - Math.PI / 2, fila.total / suma)}
-                fill={COLORES_GRAFICA[indice % COLORES_GRAFICA.length]} role="button" tabIndex="0" aria-label={etiqueta(fila)} aria-pressed={elegido === fila.id}
+                fill={colorCategoria(fila.id)} role="button" tabIndex="0" aria-label={etiqueta(fila)} aria-pressed={elegido === fila.id}
                 onClick={() => seleccionar(fila)} onKeyDown={event => activarTecla(event, fila)}><title>{etiqueta(fila)}</title></path>;
-              return <circle key={fila.id} cx="100" cy="100" r={radio} fill="none" stroke={COLORES_GRAFICA[indice % COLORES_GRAFICA.length]} strokeWidth={tipo === 'pastel' ? 84 : 24}
+              return <circle key={fila.id} cx="100" cy="100" r={radio} fill="none" stroke={colorCategoria(fila.id)} strokeWidth={tipo === 'pastel' ? 84 : 24}
                 strokeDasharray={`${longitud} ${circunferencia - longitud}`} strokeDashoffset={-offset} transform="rotate(-90 100 100)"
                 role="button" tabIndex="0" aria-label={etiqueta(fila)} aria-pressed={elegido === fila.id} onClick={() => seleccionar(fila)} onKeyDown={event => activarTecla(event, fila)}>
                 <title>{etiqueta(fila)}</title>
               </circle>;
             })}
-            {tipo === 'dona' && <><text x="100" y="100" textAnchor="middle" className="research-donut-number">{totalVisible}</text><text x="100" y="119" textAnchor="middle" className="research-donut-label">{grafica.id === 'especies' ? 'presencias' : grafica.id === 'inventario' ? medida : 'meliponarios'}</text></>}
+            {tipo === 'dona' && <><text x="100" y="100" textAnchor="middle" className="research-donut-number">{totalVisible}</text><text x="100" y="119" textAnchor="middle" className="research-donut-label">{grafica.etiquetaCentro || (grafica.id === 'especies' ? 'presencias' : grafica.id === 'inventario' ? medida : 'meliponarios')}</text></>}
           </svg>
-          <ul className="research-legend">{filas.map((fila, indice) => <li key={fila.id}><button type="button" aria-pressed={elegido === fila.id} onClick={() => seleccionar(fila)}>
-            <span className="research-swatch" style={{ backgroundColor: COLORES_GRAFICA[indice % COLORES_GRAFICA.length] }}/><span>{fila.nombre}</span><strong>{numero(fila.total)}</strong><small>{fila.total !== null && suma ? (fila.total / suma * 100).toFixed(1) + '%' : '—'}</small>
+          <ul className="research-legend">{filas.map(fila => <li key={fila.id}><button type="button" aria-pressed={elegido === fila.id} onClick={() => seleccionar(fila)}>
+            <span className="research-swatch" style={{ backgroundColor: colorCategoria(fila.id) }}/><span>{fila.nombre}</span><strong>{numero(fila.total)}</strong><small>{fila.total !== null && suma ? (fila.total / suma * 100).toFixed(1) + '%' : '—'}</small>
           </button></li>)}</ul>
         </div>}
         {tipo === 'tabla' && <div className="research-values-scroll"><table className="research-values-table"><caption className="sr-only">{titulo}</caption>

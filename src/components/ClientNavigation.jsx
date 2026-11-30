@@ -4,6 +4,12 @@ import { isCliente } from '../features/ownerMeliponarios/model';
 import { ADMIN_COVERAGE_ROUTE } from '../features/territory/territoryCoverageModel.mjs';
 import Icon from '../pages/Explore/Icon';
 import { esInvestigador } from '../features/research/inventarioModel.mjs';
+import { rutaReportes } from '../features/reports/reportRoutes.mjs';
+
+function ReportesAccountLink({ user }) {
+  const ruta = rutaReportes(user);
+  return ruta ? <a href={'#' + ruta} className="km-button km-button--soft"><Icon name="records" size={18}/>Reportes</a> : null;
+}
 
 export function KaabMapBrand({ link = true }) {
   const mark = <><span className="km-brand-mark"><Icon name="bee" size={23}/></span><span>KaabMap</span></>;
@@ -13,9 +19,10 @@ export function KaabMapBrand({ link = true }) {
 function ClientAccountLinks({ user }) {
   if (esInvestigador(user)) return <div className="km-account-links">
     <a href="#investigacion" className="km-button km-button--soft"><Icon name="layers" size={18}/>Panel de investigación</a>
-    <a href="#investigacion/inventario" className="km-button km-button--soft"><Icon name="records" size={18}/>Inventario territorial</a>
+    <ReportesAccountLink user={user}/>
   </div>;
   if (isAdminUser(user)) return <div className="km-account-links">
+    <ReportesAccountLink user={user}/>
     <a href="#administracion/usuarios" className="km-button km-button--soft"><Icon name="user" size={18}/>Administrar usuarios</a>
     <a href="#administracion/bajas" className="km-button km-button--soft"><Icon name="records" size={18}/>Solicitudes de baja</a>
     <a href="#administracion/productos" className="km-button km-button--soft"><Icon name="records" size={18}/>Catálogo de productos</a>
@@ -24,6 +31,7 @@ function ClientAccountLinks({ user }) {
     <a href="#territorio/equipos" className="km-button km-button--soft"><Icon name="user" size={18}/>Equipos de trabajo</a>
   </div>;
   if ([3, 4].includes(Number(user?.roleId))) return <div className="km-account-links">
+    <ReportesAccountLink user={user}/>
     {Number(user.roleId) === 3 && <a href="#territorio/equipos" className="km-button km-button--soft"><Icon name="user" size={18}/>Mis equipos</a>}
     <a href="#agenda-visitas" className="km-button km-button--soft"><Icon name="records" size={18}/>Agenda de visitas</a>
     <a href="#campo/solicitudes" className="km-button km-button--soft"><Icon name="records" size={18}/>Solicitudes básicas</a>

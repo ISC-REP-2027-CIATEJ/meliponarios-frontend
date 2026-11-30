@@ -39,8 +39,7 @@ export function tieneGPS(registro) {
   return Number.isFinite(registro.latitud) && Number.isFinite(registro.longitud) && Math.abs(registro.latitud) <= 90 && Math.abs(registro.longitud) <= 180;
 }
 
-// Contrato interno de la pantalla. No representa una RPC existente ni amplía permisos.
-// El conector real debe entregar exclusivamente el último inventario aprobado y autorizado.
+// Modelo de presentación alimentado por la RPC de inventario con corte consistente.
 export function normalizarInventario(respuesta) {
   if (!respuesta || !['real', 'ejemplo'].includes(respuesta.modo) || !Array.isArray(respuesta.registros) || !Number.isFinite(Date.parse(respuesta.fechaConsulta))) throw new Error('La respuesta del inventario está incompleta.');
   const vistos = new Set();
@@ -153,7 +152,8 @@ export function crearReporte({ datos, filtros, seleccion = [], alcance = 'filtra
   const registros = alcance === 'seleccionados' ? visibles.filter(r => ids.has(r.id)) : visibles;
   if (!registros.length) throw new Error('No hay meliponarios en el alcance seleccionado.');
   const copia = JSON.parse(JSON.stringify(registros));
-  return congelar({ titulo: 'Inventario territorial de meliponarios', modo: datos.modo, fuente: datos.modo === 'ejemplo' ? 'EJEMPLO · Datos ficticios para revisar el diseño. No son registros de CIATEJ.' : 'Consulta de inventario autorizada para la cuenta investigadora', fechaConsulta: datos.fechaConsulta, generado: ahora, alcanceClave: alcance, alcance: alcance === 'seleccionados' ? 'Solo los meliponarios seleccionados dentro de los filtros' : 'Todos los meliponarios que cumplen los filtros', criterios: describirFiltros(filtros, opcionesTerritoriales(datos.registros, filtros)), nota: NOTA_METODOLOGICA, resumen: resumirInventario(copia), registros: copia, graficas: validarGraficas(graficas), incluirGraficas: incluirGraficas === true });
+  return congelar({ titulo: 'Inventario territorial de meliponarios', modo: datos.modo, actor: datos.actor ?? null, rol: datos.rol ?? 2, snapshotId: datos.snapshotId ?? null, expiraEn: datos.expiraEn ?? null,
+    fuente: datos.modo === 'ejemplo' ? 'EJEMPLO · Datos ficticios para revisar el diseño. No son registros de CIATEJ.' : datos.rol === 1 ? 'Consulta de inventario autorizada para administración general' : 'Consulta de inventario autorizada para investigación', fechaConsulta: datos.fechaConsulta, generado: ahora, alcanceClave: alcance, alcance: alcance === 'seleccionados' ? 'Solo los meliponarios seleccionados dentro de los filtros' : 'Todos los meliponarios que cumplen los filtros', criterios: describirFiltros(filtros, opcionesTerritoriales(datos.registros, filtros)), nota: NOTA_METODOLOGICA, resumen: resumirInventario(copia), registros: copia, graficas: validarGraficas(graficas), incluirGraficas: incluirGraficas === true });
 }
 export function nombreArchivoReporte(reporte, extension) {
   const partes = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(reporte.generado));

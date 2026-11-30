@@ -1,4 +1,4 @@
-import { COLORES_GRAFICA, graficasParaExportar, TIPOS_GRAFICA } from './researchCharts.mjs';
+import { colorCategoria, graficasParaExportar, TIPOS_GRAFICA } from './researchCharts.mjs';
 import { numero } from './inventarioModel.mjs';
 
 function lineasTexto(ctx, texto, ancho, maximo = 3) {
@@ -39,7 +39,7 @@ async function imagenGrafica(grafica) {
       const y = 135 + i * paso;
       bloque(fila.nombre, 30, y + 15, 280, 23, 2);
       ctx.fillStyle = '#EDF3EC'; ctx.fillRect(340, y, 640, 21);
-      ctx.fillStyle = COLORES_GRAFICA[i % COLORES_GRAFICA.length]; ctx.fillRect(340, y, 640 * (fila.total ?? 0) / maximo, 21);
+      ctx.fillStyle = colorCategoria(fila.id); ctx.fillRect(340, y, 640 * (fila.total ?? 0) / maximo, 21);
       escribir(numero(fila.total), 994, y + 20, 24, true);
     });
   } else if (grafica.tipo === 'vertical') {
@@ -48,7 +48,7 @@ async function imagenGrafica(grafica) {
     filas.forEach((fila, i) => {
       const alto = (fila.total ?? 0) / maximo * 300;
       const x = 45 + paso * i, ancho = Math.min(80, paso * 0.6);
-      ctx.fillStyle = COLORES_GRAFICA[i % COLORES_GRAFICA.length]; ctx.fillRect(x + paso * 0.15, 455 - alto, ancho, alto);
+      ctx.fillStyle = colorCategoria(fila.id); ctx.fillRect(x + paso * 0.15, 455 - alto, ancho, alto);
       escribir(numero(fila.total), x + paso * 0.15, 440 - alto, 24, true);
       bloque(fila.nombre, x, 493, paso - 16, 22, 3);
     });
@@ -57,7 +57,7 @@ async function imagenGrafica(grafica) {
     if (!suma) { ctx.fillStyle = '#E9F0E7'; ctx.beginPath(); ctx.arc(245, 325, 158, 0, Math.PI * 2); ctx.fill(); }
     filas.forEach((fila, i) => {
       const angulo = suma ? (fila.total ?? 0) / suma * Math.PI * 2 : 0;
-      ctx.fillStyle = COLORES_GRAFICA[i % COLORES_GRAFICA.length];
+      ctx.fillStyle = colorCategoria(fila.id);
       if (angulo > 0) { ctx.beginPath(); ctx.moveTo(245, 325); ctx.arc(245, 325, 158, inicio, inicio + angulo); ctx.closePath(); ctx.fill(); }
       inicio += angulo;
       const y = 150 + i * 47;
@@ -87,5 +87,8 @@ async function imagenGrafica(grafica) {
 
 export async function crearImagenesGraficas(reporte) {
   if (!reporte.incluirGraficas) return [];
-  return Promise.all(graficasParaExportar(reporte.resumen, reporte.graficas).map(imagenGrafica));
+  return crearImagenesDeGraficas(graficasParaExportar(reporte.resumen, reporte.graficas));
+}
+export async function crearImagenesDeGraficas(definiciones) {
+  return Promise.all(definiciones.map(imagenGrafica));
 }

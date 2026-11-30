@@ -7,6 +7,16 @@ export const GRAFICAS_INICIALES = Object.freeze({
   medida: 'cajas',
 });
 export const COLORES_GRAFICA = Object.freeze(['#147653', '#4D8F87', '#5C739C', '#A2AD82', '#8A7491', '#63876C', '#557E94', '#9A866D']);
+const COLORES_ESTADO = Object.freeze({ aprobada: '#147653', enviada: '#5C739C', correccion: '#8A7491', borrador: '#A2AD82', activo: '#147653', inactivo: '#A2AD82', fuera_de_operacion: '#8A7491' });
+
+// La identidad de la categoría determina su color; ordenar o filtrar no lo cambia.
+export function colorCategoria(id) {
+  const clave = String(id ?? 'sin_dato');
+  if (Object.hasOwn(COLORES_ESTADO, clave)) return COLORES_ESTADO[clave];
+  let hash = 2166136261;
+  for (const caracter of clave) hash = Math.imul(hash ^ caracter.codePointAt(0), 16777619);
+  return COLORES_GRAFICA[(hash >>> 0) % COLORES_GRAFICA.length];
+}
 
 export function validarGraficas(opciones = GRAFICAS_INICIALES) {
   const tipos = Object.fromEntries(Object.entries(GRAFICAS_INICIALES.tipos).map(([clave, defecto]) => {
@@ -36,14 +46,17 @@ export function alcanceInicial(seleccion) {
 }
 
 export function graficasParaExportar(resumen, opciones) {
-  return definirGraficas(resumen, opciones).flatMap(original => {
+  return separarGraficasParaExportar(definirGraficas(resumen, opciones));
+}
+export function separarGraficasParaExportar(graficas) {
+  return graficas.flatMap(original => {
     const grafica = { ...original, nota: original.notaReporte || original.nota };
     if (grafica.filas.length <= 8) return [grafica];
     if (['pastel', 'dona'].includes(grafica.tipo)) {
       const ordenadas = [...grafica.filas].sort((a, b) => (b.total ?? -1) - (a.total ?? -1));
       const otras = ordenadas.slice(7);
       const conocidos = otras.filter(fila => fila.total !== null);
-      return [{ ...grafica, filas: [...ordenadas.slice(0, 7), { id: 'otras', nombre: `Otras ${otras.length} categorías`, total: conocidos.length ? conocidos.reduce((s, f) => s + f.total, 0) : null }], nota: grafica.nota + ' Se agrupan las categorías restantes para facilitar la lectura; el inventario conserva el detalle completo.' }];
+      return [{ ...grafica, filas: [...ordenadas.slice(0, 7), { id: 'otras', nombre: `Otras ${otras.length} categorías`, total: conocidos.length ? conocidos.reduce((s, f) => s + f.total, 0) : null }], nota: grafica.nota + ' Se agrupan las categorías restantes para facilitar la lectura; la tabla del reporte conserva el detalle completo.' }];
     }
     return Array.from({ length: Math.ceil(grafica.filas.length / 8) }, (_, indice) => ({ ...grafica, id: grafica.id + '-' + indice, titulo: grafica.titulo + ` (${indice + 1}/${Math.ceil(grafica.filas.length / 8)})`, filas: grafica.filas.slice(indice * 8, indice * 8 + 8) }));
   });
