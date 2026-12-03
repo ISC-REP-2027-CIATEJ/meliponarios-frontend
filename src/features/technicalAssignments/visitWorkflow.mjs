@@ -51,11 +51,12 @@ export function crearFlujoVisitas(client) {
     trabajadores: (registro, equipo) => lista('coord_trabajadores_grupo_visita', 'usuario_id', {
       p_meliponario_id: id(registro), p_grupo_id: id(equipo),
     }),
-    asignar(registro, equipo, trabajador, motivo) {
-      if (!motivo?.trim()) throw new Error('Escribe el motivo de la visita.');
+    asignar(registro, equipo, trabajador, motivo, tipo = firstVisit) {
+      if (!['levantamiento_tecnico', 'seguimiento', 'correccion_datos'].includes(tipo)) throw new Error('Selecciona un tipo de visita válido.');
+      if (typeof motivo !== 'string' || Array.from(motivo.trim()).length < 10 || Array.from(motivo.trim()).length > 1000) throw new Error('Escribe un motivo de entre 10 y 1000 caracteres.');
       return guardar('coord_asignar_visita_grupo', {
         p_meliponario_id: id(registro), p_grupo_id: id(equipo), p_trabajador_id: id(trabajador),
-        p_tipo_visita: firstVisit, p_motivo: motivo.trim(),
+        p_tipo_visita: tipo, p_motivo: motivo.trim(),
       });
     },
     async detalle(visita) {
@@ -72,7 +73,7 @@ export function crearFlujoVisitas(client) {
     tomar: visita => guardar('coord_tomar_formulario_tecnico', { p_visita_tecnica_id: id(visita) }),
     resolver(visita, decision, comentario) {
       if (!['aprobar', 'solicitar_correccion'].includes(decision)) throw new Error('Decisión desconocida.');
-      if (decision === 'solicitar_correccion' && !comentario?.trim()) throw new Error('Explica qué debe corregir el trabajador.');
+      if (typeof comentario !== 'string' || Array.from(comentario.trim()).length < 10 || Array.from(comentario.trim()).length > 2000) throw new Error('Escribe un comentario de revisión de entre 10 y 2000 caracteres.');
       return guardar('coord_resolver_formulario_tecnico', {
         p_visita_tecnica_id: id(visita), p_decision: decision, p_comentario: comentario.trim() || null,
       });

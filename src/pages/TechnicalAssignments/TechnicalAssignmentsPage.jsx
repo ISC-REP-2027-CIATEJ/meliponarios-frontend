@@ -1,5 +1,6 @@
 import { panelCoordinacion } from '../../features/technicalAssignments/bandejaCoordinacion.mjs';
 import VisitWorkflow, { Asignar, Revision, Publicacion } from './VisitWorkflow';
+import SeguimientosPanel from './SeguimientosPanel';
 import { useEffect, useRef, useState } from 'react';
 import { OwnerHeader } from '../../components/ClientNavigation';
 import { supabase } from '../../lib/supabase';
@@ -38,7 +39,7 @@ export default function TechnicalAssignmentsPage({ user, sessionReady, onLogout 
 }
 
 function EntradaVisitas({ user, coordinator }) {
-  return coordinator ? <Workspace user={user}/> : <VisitWorkflow/>;
+  return coordinator ? <Workspace user={user}/> : <VisitWorkflow user={user}/>;
 }
 
 function Workspace({ user }) {
@@ -96,12 +97,14 @@ function Workspace({ user }) {
   const assignments = data?.assignments || [];
   const rows = tab === 'pendientes' ? data?.pending || []
     : tab === 'revisiones' ? data?.revisiones || []
+      : tab === 'seguimientos' ? data?.agenda || []
       : assignments.filter(row => tab === 'asignadas' ? row.vigente === true : row.vigente === false);
   const filtros = [
     ['pendientes', 'Por asignar', data?.pending.length || 0],
     ['asignadas', 'Asignaciones vigentes', assignments.filter(row => row.vigente === true).length],
     ['revisiones', 'Fichas técnicas', data?.revisiones.length || 0],
     ['historial', 'Historial', assignments.filter(row => row.vigente === false).length],
+    ['seguimientos', 'Monitoreo y seguimientos', data?.agenda?.length || 0],
   ];
   const titulo = filtros.find(([id]) => id === tab)[1];
   const search = query.trim().toLocaleLowerCase('es-MX');
@@ -128,7 +131,7 @@ function Workspace({ user }) {
         <section className="mb-6 rounded-2xl bg-soft p-5" aria-label="Zonas del coordinador">
           <h2 className="text-sm font-bold">Zonas de los registros consultados</h2><p className="mt-2 text-sm">{data.zones.length ? data.zones.map(zone => zone.nombre).join(' · ') : 'Sin zonas en los registros consultados.'}</p>
         </section>
-        <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Bandejas de coordinación">
+        <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-5" aria-label="Bandejas de coordinación">
           {filtros.map(([id, label, total]) =>
             <button key={id} type="button" disabled={busy} aria-pressed={tab === id} className="km-panel km-queue-filter" onClick={() => { setTab(id); setQuery(''); setPage(1); abrir(null); }}>
               <span className="block text-sm">{label}</span><span className="mt-2 block text-3xl font-bold">{data.fuentes[id] ? total : '—'}</span>
@@ -137,18 +140,19 @@ function Workspace({ user }) {
       </>
       <section className={card} aria-label="Listado de meliponarios">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-          <div><h2 className="text-xl font-bold">{titulo}</h2><p className="mt-2 text-sm text-muted">{data.fuentes[tab] ? filtered.length + ' registros' : 'Consulta pendiente'}</p></div>
+          <div><h2 className="text-xl font-bold">{titulo}</h2><p className="mt-2 text-sm text-muted">{data.fuentes[tab] ? filtered.length + (tab === 'seguimientos' ? filtered.length === 1 ? ' meliponario' : ' meliponarios' : filtered.length === 1 ? ' registro' : ' registros') : 'Consulta pendiente'}</p></div>
           <div className="w-full sm:w-80"><label className="mb-2 block text-sm font-semibold" htmlFor="technical-search">Buscar meliponario, localidad o trabajador</label>
             <input id="technical-search" className="review-field" type="search" maxLength={160} value={query} onChange={event => { setQuery(event.target.value); setPage(1); }}/></div>
         </div>
         {tab === 'pendientes' && <p className="mb-5 rounded-xl bg-soft p-4 text-sm leading-relaxed">Elige un meliponario con aprobación básica, después su equipo y el trabajador que realizará la primera visita.</p>}
         {tab === 'revisiones' && <p className="mb-5 rounded-xl bg-soft p-4 text-sm">Revisa las respuestas y el inventario registrados por tu equipo. Toma la revisión de una ficha para aprobarla o solicitar una corrección.</p>}
-        {tab === 'revisiones' ? <div className="grid gap-4">{visible.map(row => <article key={row.id} className="km-record-inset p-5">
+        {tab === 'seguimientos' ? <SeguimientosPanel registros={visible} user={user} ocupado={busy} ejecutar={ejecutar}/>
+          : tab === 'revisiones' ? <div className="grid gap-4">{visible.map(row => <article key={row.id} className="km-record-inset p-5">
           <h3 className="text-xl font-bold">{row.nombre}</h3>
           <p className="mt-2 text-sm text-muted">{[row.trabajadorNombre, row.localidad, row.estado.replaceAll('_', ' ')].filter(Boolean).join(' · ')}</p>
           <button type="button" className={button + ' mt-4'} disabled={busy} aria-expanded={abierta === row.id}
             onClick={() => abrir(abierta === row.id ? null : row.id)}>{abierta === row.id ? 'Cerrar ficha' : 'Revisar ficha técnica'}</button>
-          {abierta === row.id && <div className="mt-5"><Revision fila={row} ocupado={busy} ejecutar={ejecutar}/></div>}
+          {abierta === row.id && <div className="mt-5"><Revision fila={row} user={user} ocupado={busy} ejecutar={ejecutar}/></div>}
         </article>)}</div> : <>
         <div className="grid gap-4 lg:grid-cols-2">{visible.map(row => <article key={row.id} className="km-record-inset p-5">
           <p className="mb-2 text-xs font-bold uppercase tracking-wide text-bosque">{tab === 'pendientes' ? 'Aprobación básica' : row.vigente ? 'Asignación vigente' : (row.estado || 'Historial').replaceAll('_', ' ')}</p>

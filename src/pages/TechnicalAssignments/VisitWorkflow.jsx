@@ -1,9 +1,10 @@
-import FichaTecnicaDetalle from './FichaTecnicaDetalle';
+import ConsultaVisitaTecnica from './ConsultaVisitaTecnica';
 import { useCallback, useEffect, useState } from 'react';
 import { comprobarConfiguracion, supabase } from '../../lib/supabase';
 import { servicioEquipos } from '../../features/territory/territoryService';
 import { crearFlujoVisitas } from '../../features/technicalAssignments/visitWorkflow.mjs';
 import { obtenerFichaPublica } from '../../features/publicMeliponarios/publicService';
+import { TIPOS_VISITA, tiposPermitidos } from '../../features/technicalAssignments/complementosVisitaModel.mjs';
 
 const flujo = crearFlujoVisitas(supabase);
 const boton = 'km-button';
@@ -31,6 +32,8 @@ function Lectura({ resultado, children }) {
 }
 
 export function Asignar({ registro, user, ocupado, ejecutar }) {
+  const permitidos = Object.hasOwn(registro, 'verificado_tecnicamente') ? tiposPermitidos(registro) : ['levantamiento_tecnico'];
+  const [tipo, setTipo] = useState(() => permitidos[0] || '');
   const [equipo, setEquipo] = useState('');
   const [trabajador, setTrabajador] = useState('');
   const [motivo, setMotivo] = useState('');
@@ -43,9 +46,9 @@ export function Asignar({ registro, user, ocupado, ejecutar }) {
   function enviar(e) {
     e.preventDefault();
     const persona = personas.data?.find(p => p.usuario_id === trabajador);
-    if (ocupado || !persona || !motivo.trim()) return;
-    if (!window.confirm('¿Asignar la primera visita de ' + registro.nombre + ' a ' + [persona.nombre, persona.apellidos].filter(Boolean).join(' ') + '?')) return;
-    ejecutar(() => flujo.asignar(registro.meliponario_id, equipo, trabajador, motivo), 'Visita asignada. El trabajador puede actualizar su bandeja en la app.');
+    if (ocupado || !persona || !permitidos.includes(tipo) || Array.from(motivo.trim()).length < 10 || Array.from(motivo.trim()).length > 1000) return;
+    if (!window.confirm('¿Asignar ' + TIPOS_VISITA[tipo].toLocaleLowerCase('es-MX') + ' de ' + registro.nombre + ' a ' + [persona.nombre, persona.apellidos].filter(Boolean).join(' ') + '?')) return;
+    ejecutar(() => flujo.asignar(registro.meliponario_id, equipo, trabajador, motivo, tipo), 'Visita asignada. El trabajador puede actualizar su bandeja en la app.');
   }
   return <form onSubmit={enviar} className="grid gap-3"><fieldset disabled={ocupado} className="grid gap-3"><Lectura resultado={equipos}>{grupos => <label>Equipo de {registro.zona_nombre}
     <select className="review-field" required value={equipo} onChange={e => { setEquipo(e.target.value); setTrabajador(''); }}>
@@ -55,13 +58,14 @@ export function Asignar({ registro, user, ocupado, ejecutar }) {
       <select className="review-field" required value={trabajador} onChange={e => setTrabajador(e.target.value)}>
         <option value="">{filas.length ? 'Selecciona un trabajador' : 'Sin trabajadores elegibles en este equipo y zona'}</option>
         {filas.map(p => <option key={p.usuario_id} value={p.usuario_id}>{[p.nombre, p.apellidos].filter(Boolean).join(' ')}</option>)}</select></label>}</Lectura>}
-    <label>Motivo de la primera visita<textarea required className="review-field" value={motivo} onChange={e => setMotivo(e.target.value)}/></label>
-    <button className={primario} disabled={ocupado || !trabajador || !motivo.trim()}>Confirmar asignación</button></fieldset></form>;
+    <label>Tipo de visita<select className="review-field" required value={tipo} onChange={e => setTipo(e.target.value)}>{permitidos.map(t => <option key={t} value={t}>{TIPOS_VISITA[t]}</option>)}</select></label>
+    <label>Motivo de la visita<textarea required minLength={10} maxLength={1000} className="review-field" value={motivo} onChange={e => setMotivo(e.target.value)}/></label>
+    <p className="vt-note">De 10 a 1000 caracteres. La fecha y hora las programará el trabajador asignado.</p>
+    <button className={primario} disabled={ocupado || !trabajador || !permitidos.includes(tipo) || Array.from(motivo.trim()).length < 10}>Confirmar asignación</button></fieldset></form>;
 }
 
-export function Revision({ fila, ocupado, ejecutar }) {
+export function Revision({ fila, user, ocupado, ejecutar }) {
   const visita = fila.visita_tecnica_id;
-  const datos = useLectura(useCallback(() => flujo.detalle(visita), [visita]));
   const [comentario, setComentario] = useState('');
   const resolver = decision => {
     const aprobar = decision === 'aprobar';
@@ -70,15 +74,16 @@ export function Revision({ fila, ocupado, ejecutar }) {
     ejecutar(() => flujo.resolver(visita, decision, comentario), aprobar ? 'Ficha técnica aprobada.' : 'Ficha devuelta para corrección.',
       aprobar ? { id: fila.meliponario_id, nombre: fila.nombre_meliponario } : null);
   };
-  return <Lectura resultado={datos}>{detalle => <div className="grid gap-4">
-    <FichaTecnicaDetalle detalle={detalle} fila={fila}/>
-    {fila.estado === 'enviada' && <button className={primario} disabled={ocupado} onClick={() => {
+  return <ConsultaVisitaTecnica fila={fila} user={user} ocupado={ocupado}>{detalle => <div className="grid gap-4">
+    {detalle.ficha.visita.estado !== fila.estado && <p className="vt-notice" role="status">El estado de esta ficha cambió. Actualiza la bandeja antes de continuar con la revisión.</p>}
+    {fila.estado === 'enviada' && detalle.ficha.visita.estado === 'enviada' && <button className={primario} disabled={ocupado || !detalle.completa} onClick={() => {
       if (window.confirm('¿Tomar la revisión de esta ficha técnica?')) ejecutar(() => flujo.tomar(visita), 'Revisión tomada. Abre la ficha en revisión para resolverla.');
     }}>Tomar revisión</button>}
-    {fila.estado === 'en_revision' && <section className="ft-review-actions"><h4>Resultado de la revisión</h4><label>Comentario al trabajador<textarea className="review-field" value={comentario} onChange={e => setComentario(e.target.value)}/></label>
-      <div className="flex flex-wrap gap-3"><button className={boton} disabled={ocupado || !comentario.trim()} onClick={() => resolver('solicitar_correccion')}>Solicitar corrección</button>
-      <button className={primario} disabled={ocupado} onClick={() => resolver('aprobar')}>Aprobar ficha técnica</button></div></section>}
-  </div>}</Lectura>;
+    {fila.estado === 'en_revision' && detalle.ficha.visita.estado === 'en_revision' && (detalle.ficha.visita.revisor_id === user.id ? <section className="ft-review-actions"><h4>Resultado de la revisión</h4><label>Comentario al trabajador (obligatorio)<textarea className="review-field" required minLength={10} maxLength={2000} value={comentario} onChange={e => setComentario(e.target.value)}/></label>
+      <p className="vt-note">Escribe de 10 a 2000 caracteres, tanto para aprobar como para solicitar una corrección.</p>
+      <div className="flex flex-wrap gap-3"><button className={boton} disabled={ocupado || !detalle.completa || Array.from(comentario.trim()).length < 10} onClick={() => resolver('solicitar_correccion')}>Solicitar corrección</button>
+      <button className={primario} disabled={ocupado || !detalle.completa || Array.from(comentario.trim()).length < 10} onClick={() => resolver('aprobar')}>Aprobar ficha técnica</button></div></section> : <p className="vt-notice">Esta ficha está en revisión por otra persona del equipo.</p>)}
+  </div>}</ConsultaVisitaTecnica>;
 }
 
 export function Publicacion({ registro }) {
@@ -91,10 +96,11 @@ export function Publicacion({ registro }) {
     <button className={boton} onClick={() => setIntento(n => n + 1)}>Volver a comprobar visibilidad</button></section>;
 }
 
-export default function VisitWorkflow() {
+export default function VisitWorkflow({ user }) {
   const [version, refrescar] = useState(0);
   const [buscar, setBuscar] = useState('');
   const [pagina, setPagina] = useState(0);
+  const [abierta, abrir] = useState(null);
   const resultado = useLectura(flujo.visitasPropias, version);
   return <main className="km-container km-workspace">
     <header className="km-work-banner km-page-heading"><div>
@@ -115,6 +121,8 @@ export default function VisitWorkflow() {
             <p>{[f.zona_nombre, f.localidad || f.localidad_nombre, fecha(f.fecha_visita), titulo(f.estado_formulario || f.tipo_visita)].filter(Boolean).join(' · ')}</p>
             {f.motivo_asignacion && <p>{f.motivo_asignacion}</p>}
             {f.comentario_correccion && <p><strong>Corrección solicitada. </strong>{f.comentario_correccion}</p>}
+            {f.visita_tecnica_id && user?.id && <><button type="button" className={boton} aria-expanded={abierta === f.asignacion_id} onClick={() => abrir(abierta === f.asignacion_id ? null : f.asignacion_id)}>{abierta === f.asignacion_id ? 'Cerrar ficha de visita' : 'Ver ficha, monitoreo y fotografías'}</button>
+              {abierta === f.asignacion_id && <ConsultaVisitaTecnica key={f.visita_tecnica_id} fila={f} user={user}/>}</>}
           </article>)}
           {ultima > 0 && <div className="flex items-center gap-3">
             <button className={boton} disabled={!actual} onClick={() => setPagina(actual-1)}>Anterior</button>

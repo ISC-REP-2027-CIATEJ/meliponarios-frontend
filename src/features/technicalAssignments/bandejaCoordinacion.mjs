@@ -29,18 +29,20 @@ export async function bandejaCoordinacion(flujo) {
       trabajadorId: r.trabajador_id, trabajadorNombre: nombres.get(r.trabajador_id) || (v?.asignacion_activa_id === r.asignacion_id && v.trabajador_actual) || 'Nombre no disponible',
       estado: r.estado, vigente: agenda.status === 'fulfilled' ? v?.asignacion_activa_id === r.asignacion_id : null,
       cancelable: r.estado === 'asignada' && v?.asignacion_activa_id === r.asignacion_id,
+      tipoVisita: v?.asignacion_activa_id === r.asignacion_id ? v.tipo_visita_actual : null,
       asignadaEn: r.fecha_asignacion, canceladaEn: r.fecha_cancelacion, motivoCancelacion: r.motivo_cancelacion };
   });
   for (const v of visitas) {
     if (validId(v.asignacion_activa_id) && !assignments.some(a => a.id === v.asignacion_activa_id)) {
       assignments.push({ id: v.asignacion_activa_id, meliponarioId: v.meliponario_id, nombre: v.nombre,
-        localidad: v.localidad, vigente: true, cancelable: false, trabajadorNombre: v.trabajador_actual || 'Nombre no disponible' });
+        localidad: v.localidad, vigente: true, cancelable: false, tipoVisita: v.tipo_visita_actual, trabajadorNombre: v.trabajador_actual || 'Nombre no disponible' });
     }
   }
   const pending = solicitudes.filter(r => validId(r.meliponario_id) && !porRegistro.get(r.meliponario_id)?.asignacion_activa_id)
     .map(r => ({ id: r.meliponario_id, meliponarioId: r.meliponario_id, nombre: r.nombre, localidad: r.localidad,
       meliponario_id: r.meliponario_id, zona_id: r.zona_id, zona_nombre: r.zona_nombre }));
-  return { pending, assignments, zones: [...zonas.values()], avisos, fuentes: {
+  return { pending, assignments, agenda: visitas, zones: [...zonas.values()], avisos, fuentes: {
+    seguimientos: agenda.status === 'fulfilled' && Array.isArray(agenda.value),
     pendientes: pendientes.status === 'fulfilled',
     asignadas: agenda.status === 'fulfilled',
     historial: agenda.status === 'fulfilled' && historial.status === 'fulfilled',
@@ -65,6 +67,6 @@ export async function panelCoordinacion(flujo) {
   const data = asignaciones.status === 'fulfilled' ? asignaciones.value : {
     pending: [], assignments: [], zones: [], fuentes: {}, avisos: ['No se pudieron consultar las asignaciones.'],
   };
-  return { ...data, revisiones: revisiones || [], fuentes: { ...data.fuentes, revisiones: revisiones !== null },
+  return { ...data, revisiones: (revisiones || []).map(f => ({ ...f, tipo_visita: data.assignments.find(a => a.id === f.asignacion_id)?.tipoVisita || f.tipo_visita })), fuentes: { ...data.fuentes, revisiones: revisiones !== null },
     avisos: [...data.avisos, ...(revisiones === null ? ['No se pudo consultar la bandeja de fichas técnicas.'] : [])] };
 }

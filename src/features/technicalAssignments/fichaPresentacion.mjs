@@ -32,7 +32,7 @@ const etiquetas = {
 };
 const estados = {
   enviada: 'Enviada', en_revision: 'En revisión', aprobada: 'Aprobada',
-  en_correccion: 'En corrección', rechazada: 'Rechazada', borrador: 'Borrador',
+  en_correccion: 'En corrección', correccion: 'Corrección solicitada', rechazada: 'Rechazada', borrador: 'Borrador',
   asignada: 'Asignada', completada: 'Completada', cancelada: 'Cancelada',
   levantamiento_tecnico: 'Primera visita', seguimiento: 'Seguimiento', correccion_datos: 'Corrección de datos',
 };

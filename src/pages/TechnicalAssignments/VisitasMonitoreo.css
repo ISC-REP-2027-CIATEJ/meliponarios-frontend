@@ -1,0 +1,46 @@
+.vt-consulta, .vt-followup, .vt-history, .vt-monitor-grid { display: grid; gap: 1rem; min-width: 0; }
+.vt-section-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; }
+.vt-consulta p, .vt-followup p, .vt-history p, .ft-detail .ft-section p { font-size: 1rem; line-height: 1.6; }
+.vt-consulta .ft-metadata dt, .vt-consulta .ft-eyebrow { font-size: .875rem; }
+.vt-consulta .ft-metadata dd { font-size: 1rem; }
+.vt-notice, .vt-error { padding: 1rem; border-radius: .75rem; font-size: 1rem; line-height: 1.6; overflow-wrap: anywhere; }
+.vt-notice { background: #edf5ef; color: #234c37; }
+.ft-detail > .vt-notice { margin: 1rem 1.25rem 0; }
+.vt-error { background: #fff0e9; color: #79381f; display: grid; justify-items: start; gap: .75rem; }
+.vt-monitor-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.vt-monitor-grid > div { border: 1px solid var(--km-line); border-radius: .75rem; padding: 1rem; background: #fcfdfa; min-width: 0; }
+.vt-monitor-grid > div:last-child { grid-column: 1 / -1; }
+.vt-monitor-grid dt { color: var(--km-brand); font-weight: 700; font-size: 1rem; margin-bottom: .5rem; }
+.vt-monitor-grid dd { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 1rem; line-height: 1.65; }
+.vt-note { color: var(--km-muted); font-size: .875rem !important; margin-top: 1rem; }
+.vt-photo-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,220px),1fr)); gap: 1rem; margin-top: 1rem; }
+.vt-photo { min-width: 0; margin: 0; border: 1px solid var(--km-line); border-radius: .85rem; overflow: hidden; background: white; }
+.vt-photo > button { width: 100%; margin: 0; padding: 0; border: 0; text-align: left; display: grid; cursor: pointer; background: #edf5ef; font: inherit; }
+.vt-photo > button:hover { background: #dfede3; }
+.vt-photo > button:focus-visible { outline: 3px solid #087859; outline-offset: -3px; }
+.vt-photo img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.vt-photo button > span { padding: .65rem 1rem; color: var(--km-brand); font-weight: 650; font-size: .875rem; }
+.vt-photo figcaption { display: grid; gap: .25rem; padding: .85rem 1rem; font-size: .875rem; color: var(--km-muted); }
+.vt-photo figcaption strong { font-size: 1rem; color: var(--km-brand); }
+.vt-photo-missing { min-height: 180px; padding: 1rem; background: #f5f5ef; display: grid; align-content: center; gap: .5rem; }
+.vt-photo-dialog { padding: 1rem; width: min(1100px,calc(100vw - 2rem)); max-width: calc(100vw - 2rem); max-height: calc(100dvh - 2rem); border: 1px solid var(--km-line); border-radius: 1rem; background: white; color: var(--km-ink); }
+.vt-photo-dialog::backdrop { background: #082e23d9; }
+.field-review dialog.vt-photo-dialog { width: min(1100px,calc(100vw - 2rem)); padding: 1rem; max-height: calc(100dvh - 2rem); }
+.vt-photo-dialog header, .vt-photo-dialog footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.vt-photo-dialog h3 { font-size: 1.13rem; font-weight: 700; }
+.vt-photo-dialog > img { width: 100%; height: min(65dvh,700px); object-fit: contain; margin: 1rem 0; background: #f3f5f0; }
+.vt-photo-dialog > p { padding: 2rem 1rem; }
+.vt-followup-card, .vt-history-card { border: 1px solid var(--km-line); border-radius: .85rem; padding: 1.15rem; display: grid; gap: .75rem; min-width: 0; }
+.vt-history-card { border-left: 4px solid #b7d8c5; }
+.vt-history-card[data-aprobada="true"] { border-left-color: var(--km-brand); }
+.vt-followup h3, .vt-history h4 { font-weight: 750; font-size: 1.15rem; }
+.vt-history-meta { display: flex; flex-wrap: wrap; gap: .5rem 1rem; font-size: .875rem; color: var(--km-muted); }
+.vt-history-motive { white-space: pre-wrap; overflow-wrap: anywhere; }
+.vt-history-card .vt-consulta { padding-top: .5rem; }
+.vt-consulta button, .vt-followup button { min-height: 44px; }
+@media(max-width:640px) {
+  .vt-monitor-grid { grid-template-columns: 1fr; }
+  .vt-photo-dialog { padding: .75rem; }
+  .vt-followup-card, .vt-history-card { padding: .85rem; }
+  .ft-detail .ft-tabs { gap: .5rem; }
+}

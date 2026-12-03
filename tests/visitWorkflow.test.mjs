@@ -36,9 +36,10 @@ test('una corrección requiere indicaciones y los errores de permiso llegan a la
 test('la aprobación solo envía la decisión técnica', async () => {
   const { flujo, llamadas } = cliente(() => ({ data: visita }));
   await flujo.tomar(visita);
-  await flujo.resolver(visita, 'aprobar', '');
+  await flujo.resolver(visita, 'aprobar', ' Datos y evidencias verificados. ');
   assert.deepEqual(llamadas.map(x => x.nombre), ['coord_tomar_formulario_tecnico','coord_resolver_formulario_tecnico']);
   assert.equal(llamadas[1].args.p_decision, 'aprobar');
+  assert.equal(llamadas[1].args.p_comentario, 'Datos y evidencias verificados.');
 });
 
 test('conserva varias respuestas, Otro y valores negativos en la revisión', async () => {
