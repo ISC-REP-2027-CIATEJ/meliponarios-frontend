@@ -3,10 +3,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ClientRegistrationButton, OwnerHeader } from '../../components/ClientNavigation';
 import { filtrosIniciales } from '../../data/filtros';
 import { OfertaTag, PublicFilters, PublicSearch, filtrarVistaPublica, ofertasPublicas } from '../../features/publicMeliponarios/PublicBrowseControls';
-import { usePublicMeliponarios, usePublicPhotos } from '../../features/publicMeliponarios/usePublicMeliponarios';
+import { usePublicMeliponarios } from '../../features/publicMeliponarios/usePublicMeliponarios';
 import PublicPhoto from '../../features/publicMeliponarios/PublicPhoto';
 import MapCanvas from '../Map/MapCanvas';
 import Icon from './Icon';
+import CercanosPanel from './CercanosPanel';
 import './ExplorePage.css';
 
 const formato = new Intl.NumberFormat('es-MX');
@@ -22,18 +23,6 @@ function Resumen({ items }) {
       <Icon name={icon} size={18}/><dt>{label}</dt><dd>{formato.format(number)}</dd>
     </div>)}
   </dl>;
-}
-
-function ConFoto({ item, abrir }) {
-  const { fotos } = usePublicPhotos(item.id);
-  const [fallidas, setFallidas] = useState([]);
-  const foto = fotos.find(candidate => !fallidas.includes(candidate.url));
-  if (!foto) return null;
-  return <button type="button" className="km-feature-card" onClick={() => abrir(item)}>
-    <img src={foto.url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFallidas(previous => [...previous, foto.url])}/>
-    <span className="km-feature-card-tag"><OfertaTag item={item}/><EstadoOperativoTag item={item}/></span>
-    <span className="km-feature-card-title"><strong>{item.nombre}</strong><span><Icon name="pin" size={15}/>{[item.localidad, item.municipio].filter(Boolean).join(', ')}</span></span>
-  </button>;
 }
 
 function Fila({ item, abrir, abrirFoto }) {
@@ -124,10 +113,7 @@ export default function ExplorePage({ onLogin, onLogout, onOpenMap, onOpenDetail
               <MapCanvas puntos={resultados} mostrarPuntos preview/>
             </div>
           </section>
-          <section className="km-featured" aria-labelledby="explore-photos">
-            <div className="km-heading-row"><h2 id="explore-photos" className="km-section-title">Meliponarios con fotografías</h2></div>
-            <div className="km-feature-cards">{resultados.slice(0, 4).map(item => <ConFoto key={item.id} item={item} abrir={abrir}/>)}</div>
-          </section>
+          <CercanosPanel abrir={abrir}/>
         </div>
 
         <section aria-labelledby="explore-results">

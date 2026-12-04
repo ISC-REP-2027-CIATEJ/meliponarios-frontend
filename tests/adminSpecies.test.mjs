@@ -1,0 +1,113 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { crearCatalogoEspecies } from '../src/features/adminSpecies/especiesApi.mjs';
+import { filtrarEspecies, prepararNombresEspecie } from '../src/features/adminSpecies/especiesModel.mjs';
+import { adminLocal, crearEntornoLocal, especiesLocales, idLocal } from './fixtures/especiesCercanos.mjs';
+
+function entorno() { const e = crearEntornoLocal(); return { ...e, api: crearCatalogoEspecies(e.cliente) }; }
+const nombres = { nombreCientifico: '  Nombre científico local  ', nombreComun: '  ' };
+const escrituras = e => e.llamadas.filter(c => /^admin_(crear|actualizar|cambiar_estado)_especie$/.test(c.nombre));
+
+test('el catálogo recupera activas e inactivas aunque el servidor devuelva páginas pequeñas', async () => {
+  const e = entorno(); e.estado.pageSize = 1;
+  const rows = await e.api.listar(adminLocal);
+  assert.equal(rows.length, 3); assert.equal(rows.filter(row => !row.activo).length, 1);
+  assert.equal(e.llamadas.filter(c => c.nombre === 'admin_listar_especies').length, 4);
+  assert.equal(escrituras(e).length, 0);
+});
+test('búsqueda por nombre científico o común y estado conserva identificadores e historial', () => {
+  const rows = especiesLocales();
+  assert.equal(filtrarEspecies(rows, 'xunaan')[0].id, rows[0].id);
+  assert.equal(filtrarEspecies(rows, 'Frieseomelitta', 'activas').length, 1);
+  assert.equal(filtrarEspecies(rows, '', 'inactivas').length, 1);
+  assert.equal(rows.length, 3);
+});
+test('nombres recortados, común vacío nulo y límites de caracteres corresponden al contrato SQL', () => {
+  assert.deepEqual(prepararNombresEspecie(nombres), { p_nombre_cientifico: 'Nombre científico local', p_nombre_comun: null });
+  for (const nombreCientifico of ['', '  ', 'ab', 'x'.repeat(181)]) assert.throws(() => prepararNombresEspecie({ nombreCientifico }));
+  assert.throws(() => prepararNombresEspecie({ nombreCientifico: 'Melipona', nombreComun: 'x'.repeat(181) }));
+  assert.equal(Array.from(prepararNombresEspecie({ nombreCientifico: '𐐀'.repeat(180) }).p_nombre_cientifico).length, 180);
+});
+for (const rol of [2, 3, 4, 5]) test('rol ' + rol + ' no puede listar ni crear especies desde este catálogo', async () => {
+  const e = entorno(); e.estado.rol = rol;
+  await assert.rejects(e.api.listar(adminLocal), error => error.code === 'ACCESO_DENEGADO');
+  await assert.rejects(e.api.guardar(adminLocal, null, nombres));
+  assert(!e.llamadas.some(c => c.nombre.startsWith('admin_')));
+});
+test('sesión diferente, cuenta inactiva y AAL1 se bloquean antes de consultar especies', async () => {
+  for (const ajuste of [{ actor: idLocal(9) }, { activo: false }, { aal: 'aal1' }]) {
+    const e = entorno(); Object.assign(e.estado, ajuste);
+    await assert.rejects(e.api.listar(adminLocal));
+    assert(!e.llamadas.some(c => c.nombre.startsWith('admin_')));
+  }
+});
+test('crear envía solo los nombres al RPC y confirma el identificador; no permite elegir rol o estado', async () => {
+  const e = entorno(); const id = await e.api.guardar(adminLocal, null, { ...nombres, activo: false, rol_id: 1 });
+  assert.equal(e.estado.especies.at(-1).id, id); assert(e.estado.especies.at(-1).activo);
+  assert.deepEqual(escrituras(e)[0].args, { p_nombre_cientifico: 'Nombre científico local', p_nombre_comun: null });
+});
+test('editar conserva la identidad y el estado de la especie; desactivar conserva referencias anteriores', async () => {
+  const e = entorno(); const row = structuredClone(e.estado.especies[0]), referenciaHistorica = { especie_id: row.id, cantidad_cajas: 4 };
+  await e.api.guardar(adminLocal, row, { nombreCientifico: row.nombre_cientifico, nombreComun: 'Nombre común actualizado' });
+  assert.equal(e.estado.especies[0].id, row.id); assert(e.estado.especies[0].activo);
+  await e.api.cambiarEstado(adminLocal, structuredClone(e.estado.especies[0]));
+  assert.equal(e.estado.especies[0].activo, false); assert.equal(e.estado.especies.length, 3);
+  assert.equal(referenciaHistorica.especie_id, e.estado.especies[0].id);
+  await e.api.cambiarEstado(adminLocal, structuredClone(e.estado.especies[0]));
+  assert.equal(e.estado.especies[0].activo, true);
+  assert(!e.llamadas.some(c => /eliminar|borrar|delete/.test(c.nombre)));
+});
+test('un registro modificado mientras se edita exige actualizar y no envía la escritura', async () => {
+  const e = entorno(); const previa = structuredClone(e.estado.especies[0]); e.estado.especies[0].nombre_comun = 'Cambió en otra sesión';
+  await assert.rejects(e.api.guardar(adminLocal, previa, nombres), error => error.code === 'REGISTRO_CAMBIO' && error.bloqueante);
+  assert.equal(escrituras(e).length, 0);
+});
+test('un cambio de rol después de comprobar el registro impide enviar la modificación', async () => {
+  const e = entorno(); const previa = structuredClone(e.estado.especies[0]);
+  e.estado.resolver = (nombre, args, { filtros }) => {
+    if (nombre === 'admin_listar_especies' && filtros.id) {
+      e.estado.rol = 4; return { data: previa, error: null };
+    }
+  };
+  await assert.rejects(e.api.guardar(adminLocal, previa, nombres));
+  assert.equal(escrituras(e).length, 0);
+});
+test('una sesión que cambia al consultar el perfil no usa el nuevo actor para guardar', async () => {
+  const e = entorno(); e.estado.perfilConsultado = () => { e.estado.actor = idLocal(99); };
+  await assert.rejects(e.api.guardar(adminLocal, null, nombres));
+  assert.equal(escrituras(e).length, 0);
+});
+test('el nombre repetido devuelve un mensaje útil sin exponer SQL ni reintentar', async () => {
+  const e = entorno(); e.estado.resolver = n => n === 'admin_crear_especie' ? { error: { code: '23505', message: 'SQL interno' } } : undefined;
+  await assert.rejects(e.api.guardar(adminLocal, null, nombres), error => error.code === 'NOMBRE_REPETIDO' && !error.message.includes('SQL interno') && !error.incierto);
+  assert.equal(escrituras(e).length, 1);
+});
+test('una respuesta de red incierta se bloquea y no crea la especie una segunda vez', async () => {
+  const e = entorno(); e.estado.resolver = n => { if (n === 'admin_crear_especie') throw new Error('Conexión perdida'); };
+  await assert.rejects(e.api.guardar(adminLocal, null, nombres), error => error.incierto && error.bloqueante);
+  assert.equal(escrituras(e).length, 1);
+});
+test('crear sin UUID y actualizar con respuesta incompleta se consideran resultados inciertos', async () => {
+  for (const crear of [true, false]) {
+    const e = entorno(); e.estado.resolver = n => n === (crear ? 'admin_crear_especie' : 'admin_actualizar_especie') ? { data: crear ? null : {} } : undefined;
+    await assert.rejects(e.api.guardar(adminLocal, crear ? null : especiesLocales()[0], nombres), error => error.incierto);
+    assert.equal(escrituras(e).length, 1);
+  }
+});
+test('dos envíos simultáneos de la misma cuenta no producen dos altas', async () => {
+  const e = entorno(), primera = e.api.guardar(adminLocal, null, nombres);
+  await assert.rejects(e.api.guardar(adminLocal, null, nombres), error => error.code === 'OPERACION_EN_CURSO');
+  await primera; assert.equal(escrituras(e).length, 1);
+});
+test('se descarta el catálogo si la cuenta pierde acceso al terminar la lectura', async () => {
+  const e = entorno(); e.estado.pageSize = 1; let paginas = 0;
+  e.estado.resolver = nombre => { if (nombre === 'admin_listar_especies' && ++paginas === 4) { e.estado.activo = false; return { data: [], error: null }; } };
+  await assert.rejects(e.api.listar(adminLocal), error => error.code === 'ACCESO_DENEGADO');
+});
+test('la cancelación y los registros repetidos no entregan un catálogo parcial', async () => {
+  const e = entorno(), abort = new AbortController();
+  e.estado.resolver = n => { if (n === 'admin_listar_especies') abort.abort(); };
+  await assert.rejects(e.api.listar(adminLocal, { signal: abort.signal }), error => error.name === 'AbortError');
+  const otro = entorno(); otro.estado.resolver = n => n === 'admin_listar_especies' ? { data: [especiesLocales()[0], especiesLocales()[0]], error: null } : undefined;
+  await assert.rejects(otro.api.listar(adminLocal), error => error.code === 'RESPUESTA_INVALIDA');
+});

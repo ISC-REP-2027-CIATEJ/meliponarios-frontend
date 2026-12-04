@@ -21,17 +21,6 @@
 .km-home-discover { display: grid; align-items: start; gap: 24px; margin-block: 0 23px; }
 .km-home-discover > section { min-width: 0; }
 .km-home-map { height: clamp(205px, 34vw, 330px); overflow: hidden; border: 1px solid var(--km-line); border-radius: var(--km-radius); background: #dcebe7; box-shadow: var(--km-shadow); }
-.km-featured:not(:has(.km-feature-card)) { display: none; }
-.km-featured .km-heading-row { min-height: 44px; }
-.km-feature-cards { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(200px, 73%); gap: 12px; overflow: auto; padding-bottom: 6px; scroll-snap-type: inline mandatory; scrollbar-width: thin; }
-.km-feature-cards:has(.km-feature-card:only-child) { grid-auto-columns: 100%; }
-.km-feature-card { position: relative; isolation: isolate; display: flex; min-height: clamp(185px, 27vw, 290px); align-items: end; overflow: hidden; border: 0; border-radius: var(--km-radius); padding: 15px; background: var(--km-brand); color: white; text-align: left; scroll-snap-align: start; }
-.km-feature-card img { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.km-feature-card::after { position: absolute; z-index: -1; inset: 0; background: linear-gradient(transparent 35%, #082c22ee); content: ""; }
-.km-feature-card-tag { position: absolute; top: 12px; left: 12px; }
-.km-feature-card-title { min-width: 0; }
-.km-feature-card-title strong { font-size: 1.13rem; overflow-wrap: anywhere; }
-.km-feature-card-title > span { display: flex; align-items: center; gap: 6px; font-size: .8rem; color: #edf8f2; }
 .km-home-results-title { display: flex; align-items: center; gap: 8px 11px; flex-wrap: wrap; }
 .km-home-results { display: grid; gap: 11px 15px; }
 .km-home-card { display: grid; grid-template-columns: minmax(58px, 76px) minmax(0, 1fr); gap: 11px; align-items: center; padding: 9px; }
@@ -51,8 +40,7 @@
   .km-home-overview .km-home-actions { margin: 0; align-items: center; }
   .km-home-overview .km-home-stats { margin: 0; }
   .km-home-results { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .km-home-discover:has(.km-feature-card) { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
-  .km-home-discover .km-feature-card { min-height: clamp(205px, 34vw, 330px); }
+  .km-home-discover { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
 }
 @media (max-width: 385px) {
   .km-home-card { grid-template-columns: 63px minmax(0, 1fr); }

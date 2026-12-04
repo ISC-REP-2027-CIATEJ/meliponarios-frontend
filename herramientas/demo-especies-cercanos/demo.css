@@ -1,0 +1,5 @@
+.demo-local-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; padding: 18px clamp(16px, 4vw, 44px); border-bottom: 1px solid #bad3c6; background: #dceee4; color: #163e2c; }
+.demo-local-bar p { margin-top: 4px; font-size: .9rem; }
+.demo-local-bar nav { display: flex; gap: 8px; flex-wrap: wrap; }
+.demo-nearby { display: grid; gap: 20px; max-width: 650px; margin: 30px auto; padding: 0 20px; }
+.demo-nearby > .km-panel p { margin-block: 12px; }
