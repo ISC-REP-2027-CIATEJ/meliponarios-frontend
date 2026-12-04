@@ -4,13 +4,15 @@ import { puedeAbrirReportes, rutaReportes } from '../../features/reports/reportR
 import CoordinatorVisitReport from '../VisitAgenda/CoordinatorVisitReport';
 import WorkerVisitReport from './WorkerVisitReport';
 import ResearchDashboardPage from '../Research/ResearchDashboardPage';
+import AuditPage from '../Audit/AuditPage';
 import '../FieldReviews/FieldReviewsPage.css';
 
 export default function ReportsPage({ user, sessionReady, onLogout, route }) {
   const [version, actualizar] = useState(0);
   const permitido = sessionReady && puedeAbrirReportes(user, route);
   const rol = Number(user?.roleId);
-  if (permitido && [1, 2].includes(rol)) return <ResearchDashboardPage user={user} sessionReady={sessionReady} onLogout={onLogout} route={route} reportes/>;
+  if (permitido && rol === 1) return <AuditPage user={user} sessionReady={sessionReady} onLogout={onLogout}/>;
+  if (permitido && rol === 2) return <ResearchDashboardPage user={user} sessionReady={sessionReady} onLogout={onLogout} route={route} reportes/>;
   return <div className="field-review km-with-nav">
     <OwnerHeader user={user} sessionReady={sessionReady} onLogout={onLogout} current="reportes"/>
     <main className="km-container km-workspace">
