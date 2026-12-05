@@ -33,7 +33,6 @@ function navigationGroups(user) {
   return [
     ['Meliponarios', [
       ['explorar', 'Explorar', 'home'],
-      ['mapa', 'Mapa', 'map'],
       owner && ['mis-meliponarios', 'Mis meliponarios', 'records'],
       owner && ['nuevo-meliponario', 'Registrar meliponario', 'plus'],
       admin && ['administracion/bajas', 'Solicitudes de baja', 'records'],
@@ -63,6 +62,7 @@ function navigationGroups(user) {
 }
 
 function currentSection(page, user) {
+  if (page === 'mapa') return 'explorar';
   if (page.startsWith('meliponario/')) return 'explorar';
   if (page === 'investigacion/inventario' || esRutaReportes(page)) return rutaReportes(user);
   if (esRutaInvestigacion(page)) return 'investigacion';
@@ -70,17 +70,16 @@ function currentSection(page, user) {
   return page;
 }
 
-function NavigationDrawer({ user, page, onExplore, onMap, dialog, id, onClose }) {
+function NavigationDrawer({ user, page, onExplore, dialog, id, onClose }) {
   const pointerOnBackdrop = useRef(false);
   const current = currentSection(page, user);
 
   function navigate(event, route) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     dialog.current.close();
-    const handler = { explorar: onExplore, mapa: onMap }[route];
-    if (handler) {
+    if (route === 'explorar' && onExplore) {
       event.preventDefault();
-      handler();
+      onExplore();
     }
   }
 
@@ -189,7 +188,7 @@ function AccountMenu({ user, onLogout }) {
   </div>;
 }
 
-export function OwnerHeader({ user, sessionReady = true, onLogout, onLogin, onExplore, onMap, current = 'explorar', verde = false }) {
+export function OwnerHeader({ user, sessionReady = true, onLogout, onLogin, onExplore, current = 'explorar', verde = false }) {
   const page = useContext(NavigationRoute) ?? (current === 'registros' ? 'mis-meliponarios' : current);
   const dialog = useRef(null);
   const [open, setOpen] = useState(false);
@@ -218,6 +217,6 @@ export function OwnerHeader({ user, sessionReady = true, onLogout, onLogin, onEx
     </div>
   </header>
     <NavigationDrawer dialog={dialog} id={id} user={sessionReady ? user : null} page={page}
-      onExplore={onExplore} onMap={onMap} onClose={() => setOpen(false)}/>
+      onExplore={onExplore} onClose={() => setOpen(false)}/>
   </>;
 }

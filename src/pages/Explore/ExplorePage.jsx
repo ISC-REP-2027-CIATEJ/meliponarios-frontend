@@ -1,11 +1,12 @@
 import EstadoOperativoTag from '../../features/publicMeliponarios/EstadoOperativoTag';
-import { useEffect, useId, useMemo, useRef } from 'react';
+import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ClientRegistrationButton, OwnerHeader } from '../../components/ClientNavigation';
 import { filtrosIniciales } from '../../data/filtros';
 import { OfertaTag, PublicFilters, PublicSearch, filtrarVistaPublica, ofertasPublicas } from '../../features/publicMeliponarios/PublicBrowseControls';
 import { usePublicMeliponarios } from '../../features/publicMeliponarios/usePublicMeliponarios';
 import PublicPhoto from '../../features/publicMeliponarios/PublicPhoto';
-import MapCanvas from '../Map/MapCanvas';
+import ExploreMap from '../Map/MapPage';
+import { dentroDelArea, paginasNumeradas, TARJETAS_POR_PAGINA } from './exploreResults.mjs';
 import Icon from './Icon';
 import CercanosPanel from './CercanosPanel';
 import './ExplorePage.css';
@@ -70,23 +71,64 @@ function GrupoMunicipal({ municipio, items, primero, abrir }) {
   </section>;
 }
 
-export default function ExplorePage({ onLogin, onLogout, onOpenMap, onOpenDetail, filtrosBusqueda, onFiltrosChange, user, sessionReady = true }) {
+function Paginacion({ pagina, total, cambiar }) {
+  if (total < 2) return null;
+  const numeros = paginasNumeradas(pagina, total);
+  return <nav className="km-explore-pagination" aria-label="Páginas de resultados">
+    <button type="button" className="km-button" disabled={pagina === 1} onClick={() => cambiar(pagina - 1)}>Anterior</button>
+    {numeros.map((numero, i) => <Fragment key={numero}>
+      {i > 0 && numero - numeros[i - 1] > 1 && <span aria-hidden="true">…</span>}
+      <button type="button" className="km-button km-button--icon" aria-current={numero === pagina ? 'page' : undefined}
+        aria-label={'Página ' + numero} onClick={() => { if (numero !== pagina) cambiar(numero); }}>{numero}</button>
+    </Fragment>)}
+    <button type="button" className="km-button" disabled={pagina === total} onClick={() => cambiar(pagina + 1)}>Siguiente</button>
+  </nav>;
+}
+
+export default function ExplorePage({ onLogin, onLogout, onOpenMap, onOpenExplore, vistaMapa, onOpenDetail, filtrosBusqueda, onFiltrosChange, user, sessionReady = true }) {
   const publicos = usePublicMeliponarios();
   const tituloResultados = useRef(null);
+  const mapa = useRef(null);
+  const [area, setArea] = useState(null);
+  const [paginaSolicitada, setPagina] = useState(1);
+  const [ampliado, setAmpliado] = useState(false);
+  const mostrarMapa = vistaMapa || ampliado;
+
+  const actualizarArea = useCallback(nuevaArea => {
+    setArea(nuevaArea);
+    setPagina(1);
+  }, []);
   const filtrosInicio = useMemo(() => ({ ...filtrosBusqueda, activos: false }), [filtrosBusqueda]);
-  const resultados = useMemo(() => filtrarVistaPublica(publicos.items, filtrosInicio), [publicos.items, filtrosInicio]);
-  const grupos = useMemo(() => agruparPorMunicipio(resultados), [resultados]);
+  const filtrados = useMemo(() => filtrarVistaPublica(publicos.items, filtrosInicio), [publicos.items, filtrosInicio]);
+  const resultados = useMemo(() => agruparPorMunicipio(filtrados.filter(item => dentroDelArea(item.coordenadas, area)))
+    .flatMap(([, items]) => items), [filtrados, area]);
+  const totalPaginas = Math.max(1, Math.ceil(resultados.length / TARJETAS_POR_PAGINA));
+  const pagina = Math.min(paginaSolicitada, totalPaginas);
+  const desde = (pagina - 1) * TARJETAS_POR_PAGINA;
+  const grupos = useMemo(() => agruparPorMunicipio(resultados.slice(desde, desde + TARJETAS_POR_PAGINA)), [resultados, desde]);
   const hayFiltros = Object.values(filtrosInicio).some(Boolean);
-  const update = cambio => onFiltrosChange(previous => ({ ...previous, ...cambio }));
-  const clear = () => onFiltrosChange({ ...filtrosIniciales });
-  const irAlMapa = onOpenMap ? () => onOpenMap({ ...filtrosBusqueda }) : undefined;
+  function actualizarFiltros(cambiar) {
+    onFiltrosChange(cambiar);
+    setPagina(1);
+  }
+  const update = cambio => actualizarFiltros(previous => ({ ...previous, ...cambio }));
+  const clear = () => actualizarFiltros({ ...filtrosIniciales });
   const abrir = onOpenDetail ? item => onOpenDetail(item.id) : undefined;
   const nombre = user?.name?.trim().split(/\s+/)[0];
   useEffect(() => { window.scrollTo(0, 0); }, []);
+  useEffect(() => {
+    if (vistaMapa) mapa.current?.scrollIntoView({ block: 'nearest' });
+  }, [vistaMapa]);
+
+  function cambiarPagina(siguiente) {
+    setPagina(siguiente);
+    tituloResultados.current?.focus({ preventScroll: true });
+    tituloResultados.current?.scrollIntoView({ block: 'start' });
+  }
 
   return <div className="km-with-nav explore-page">
     <a href="#contenido" onClick={event => { event.preventDefault(); document.getElementById('contenido')?.focus(); }} className="km-skip sr-only focus:not-sr-only">Saltar al contenido</a>
-    <OwnerHeader user={user} sessionReady={sessionReady} onLogout={onLogout} onLogin={onLogin} onMap={irAlMapa} current="explorar" verde/>
+    <OwnerHeader user={user} sessionReady={sessionReady} onLogout={onLogout} onLogin={onLogin} current="explorar" verde/>
     <main id="contenido" tabIndex={-1}>
       <section className="km-home-hero" aria-labelledby="titulo">
         <div className="km-container km-page-heading">
@@ -104,47 +146,49 @@ export default function ExplorePage({ onLogin, onLogout, onOpenMap, onOpenDetail
       <div className="km-container km-home-content">
         <div className="km-home-actions" role="group" aria-label="Explorar por actividad">
           {ofertasPublicas.map(({ value, icon, label }) => <button type="button" key={value} aria-pressed={filtrosInicio.oferta === value}
-            onClick={() => onFiltrosChange(previous => ({ ...previous, oferta: previous.oferta === value ? '' : value }))}>
+            onClick={() => actualizarFiltros(previous => ({ ...previous, oferta: previous.oferta === value ? '' : value }))}>
             <span className="km-icon-tile" data-tone={value}><Icon name={icon} size={25}/></span>
             <span>{value === 'ambos' ? 'Ambos' : label}</span>
           </button>)}
-          <a href="#mapa" onClick={irAlMapa ? event => { event.preventDefault(); irAlMapa(); } : undefined}>
-            <span className="km-icon-tile"><Icon name="pin" size={25}/></span><span>Mapa</span>
-          </a>
         </div>
-        <section className="km-home-catalog" aria-labelledby="explore-results">
-          <div className="km-heading-row">
-            <div className="km-home-results-title"><h2 id="explore-results" ref={tituloResultados} tabIndex={-1} className="km-section-title">{hayFiltros ? 'Resultados' : 'Todos los meliponarios'}</h2>
-              {!publicos.loading && !publicos.error && <span className="km-tag" role="status" aria-label={resultados.length + ' meliponarios'}>{formato.format(resultados.length)}</span>}
-            </div>
-            <button type="button" className="km-button km-button--icon km-button--quiet" aria-label="Actualizar meliponarios" title="Actualizar meliponarios" disabled={publicos.loading} onClick={publicos.recargar}><Icon name="refresh" size={21}/></button>
+        <div className="km-explore-layout" data-vista={mostrarMapa ? 'mapa' : 'tarjetas'} data-ampliado={ampliado}>
+          <div className="km-explore-switch" role="group" aria-label="Vista de exploración">
+            <button type="button" className="km-button" aria-controls="explore-list" aria-pressed={!mostrarMapa}
+              onClick={() => { setAmpliado(false); onOpenExplore(); }}>Tarjetas</button>
+            <button type="button" className="km-button" aria-controls="explore-map" aria-pressed={mostrarMapa} onClick={onOpenMap}>Mapa</button>
           </div>
-          {publicos.loading && <p role="status" className="km-status">Cargando meliponarios aprobados…</p>}
-          {publicos.error && <p role="alert" className="km-status">{publicos.error}</p>}
-          {grupos.map(([municipio, items], index) => <GrupoMunicipal key={municipio} municipio={municipio}
-            items={items} primero={index === 0} abrir={abrir}/>)}
-          {!publicos.loading && !publicos.error && !resultados.length && <div className="km-panel km-empty">
-            <span className="km-icon-tile"><Icon name="search" size={24}/></span>
-            <h3 className="km-section-title">{hayFiltros ? 'No encontramos meliponarios' : 'Aún no hay meliponarios publicados'}</h3>
-            {hayFiltros && <><p>Prueba otro nombre o quita algunos filtros.</p>
-              <button type="button" className="km-button km-button--soft" onClick={() => { clear(); tituloResultados.current?.focus(); }}>Ver todos</button>
-            </>}
-          </div>}
-        </section>
-
-        {!publicos.loading && !publicos.error && publicos.items.length > 0 && <Resumen items={publicos.items}/>}
-        <div className="km-home-discover">
-          <section aria-labelledby="explore-map">
+          <section id="explore-list" className="km-home-catalog" aria-labelledby="explore-results">
             <div className="km-heading-row">
-              <h2 id="explore-map" className="km-section-title">Explora en el mapa</h2>
-              <a href="#mapa" className="km-button km-button--quiet" onClick={irAlMapa ? event => { event.preventDefault(); irAlMapa(); } : undefined}>Ver mapa <Icon name="arrow" size={16}/></a>
+              <div className="km-home-results-title"><h2 id="explore-results" ref={tituloResultados} tabIndex={-1} className="km-section-title">Resultados del mapa</h2>
+                {!publicos.loading && !publicos.error && area && <span className="km-tag" role="status">{formato.format(resultados.length)} en el área</span>}
+              </div>
+              <a href="#mapa" className="km-button km-button--quiet km-explore-map-jump" onClick={event => {
+                if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                mapa.current?.focus();
+              }}>Ir al mapa</a>
+              <button type="button" className="km-button km-button--icon km-button--quiet" aria-label="Actualizar meliponarios" title="Actualizar meliponarios"
+                disabled={publicos.loading} onClick={() => { setPagina(1); publicos.recargar(); }}><Icon name="refresh" size={21}/></button>
             </div>
-            <div className="km-home-map">
-              <MapCanvas puntos={resultados} mostrarPuntos preview/>
-            </div>
+            {publicos.loading && <p role="status" className="km-status">Cargando meliponarios aprobados…</p>}
+            {publicos.error && <p role="alert" className="km-status">{publicos.error}</p>}
+            {grupos.map(([municipio, items], index) => <GrupoMunicipal key={municipio} municipio={municipio}
+              items={items} primero={index === 0} abrir={abrir}/>)}
+            <Paginacion pagina={pagina} total={totalPaginas} cambiar={cambiarPagina}/>
+            {!publicos.loading && !publicos.error && area && !resultados.length && <div className="km-panel km-empty">
+              <span className="km-icon-tile"><Icon name="search" size={24}/></span>
+              <h3 className="km-section-title">{publicos.items.length ? 'No hay coincidencias en el área' : 'Aún no hay meliponarios publicados'}</h3>
+              {publicos.items.length > 0 && <p>Aleja el zoom o desplaza el mapa para consultar otra zona.</p>}
+              {hayFiltros && <button type="button" className="km-button km-button--soft" onClick={() => { clear(); tituloResultados.current?.focus(); }}>Limpiar filtros</button>}
+              {publicos.items.length > 0 && <button type="button" className="km-button km-button--quiet km-explore-empty-map" onClick={onOpenMap}>Ver mapa</button>}
+            </div>}
           </section>
-          <CercanosPanel abrir={abrir}/>
+          <ExploreMap area={area} puntos={resultados} onViewportChange={actualizarArea} onOpenDetail={onOpenDetail} user={user}
+            sessionReady={sessionReady} ampliado={ampliado} onAmpliar={() => setAmpliado(value => !value)} mapaRef={mapa}
+            cargando={publicos.loading} error={publicos.error}/>
         </div>
+        {!publicos.loading && !publicos.error && publicos.items.length > 0 && <Resumen items={publicos.items}/>}
+        <CercanosPanel abrir={abrir}/>
       </div>
     </main>
   </div>;

@@ -18,7 +18,6 @@ import { useEffect, useRef, useState, useSyncExternalStore, lazy, Suspense } fro
 import LoginPage from "./pages/Login/LoginPage";
 import RegisterPage from "./pages/Register/RegisterPage";
 import ExplorePage from "./pages/Explore/ExplorePage";
-import MapPage from "./pages/Map/MapPage";
 import DetailPage from "./pages/Detail/DetailPage";
 import { filtrosIniciales } from "./data/filtros";
 import { getSession, logout, mfaApi } from "./services/authService";
@@ -187,27 +186,13 @@ function Paginas({ page, setPage }) {
         id={page.slice("meliponario/".length)}
         onBack={() => ir(origen.current)}
         onExplore={() => ir("explorar")}
-        onMap={() => ir("mapa")}
         onLogin={() => ir("login")}
         user={user}
         sessionReady={sessionReady}
         onLogout={cerrarSesion}
       />
     );
-  if (page === "mapa")
-    return (
-      <MapPage
-        filtros={filtros}
-        onFiltrosChange={setFiltros}
-        onExplore={() => ir("explorar")}
-        onLogin={() => ir("login")}
-        onOpenDetail={(id) => abrirDetalle(id, "mapa")}
-        user={user}
-        sessionReady={sessionReady}
-        onLogout={cerrarSesion}
-      />
-    );
-  if (page === "explorar")
+  if (page === "explorar" || page === "mapa")
     return (
       <ExplorePage
         filtrosBusqueda={filtros}
@@ -217,7 +202,9 @@ function Paginas({ page, setPage }) {
         onLogout={cerrarSesion}
         onLogin={() => ir("login")}
         onOpenMap={() => ir("mapa")}
-        onOpenDetail={(id) => abrirDetalle(id, "explorar")}
+        onOpenExplore={() => ir("explorar")}
+        vistaMapa={page === "mapa"}
+        onOpenDetail={(id) => abrirDetalle(id, page)}
       />
     );
   return page === "register" ? (
