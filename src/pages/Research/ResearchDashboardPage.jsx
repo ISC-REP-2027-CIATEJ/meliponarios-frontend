@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { OwnerHeader } from '../../components/ClientNavigation';
+import ReportDownloadButtons from '../../components/ReportDownloadButtons';
 import Icon from '../Explore/Icon';
 import { supabase, comprobarConfiguracion } from '../../lib/supabase';
 import { crearInventarioApi } from '../../features/research/inventarioApi.mjs';
@@ -142,7 +143,7 @@ function Dashboard({ user, route, reportes }) {
     ? `${resumen[medida].faltantes} filas de especie sin dato` : 'Conteos registrados en las fichas';
 
   return <main className="km-container research-main">
-    <header className="km-panel research-work-banner">
+    <header className="km-panel research-work-banner km-report-heading">
       <p className="research-eyebrow">{Number(user.roleId) === 1 ? "Administración general" : "Investigador de consulta"}</p>
       <h1 className="km-page-title">{reportes ? Number(user.roleId) === 1 ? "Reportes de administración" : "Reportes de investigación" : "Panorama de los meliponarios"}</h1>
       <p>Explora el territorio, compara las especies y prepara tu reporte de inventario.</p>
@@ -160,7 +161,7 @@ function Dashboard({ user, route, reportes }) {
     </section>}
     {expirada && <p role="status" className="research-error">Este corte de consulta expiró. Actualiza el inventario para preparar nuevas descargas.</p>}
 
-    <section className="research-filters" aria-labelledby={encabezado}>
+    <section className="research-filters km-report-panel" aria-labelledby={encabezado}>
       <div className="research-filter-heading"><h2 id={encabezado}><Icon name="filter" size={18}/>Filtrar inventario</h2>
         <button type="button" className="research-text-button" disabled={!cantidadFiltros} onClick={limpiar}>Limpiar filtros{cantidadFiltros ? ` (${cantidadFiltros})` : ''}</button>
       </div>
@@ -206,7 +207,7 @@ function Dashboard({ user, route, reportes }) {
         <span aria-live="polite">{numero(seleccion.length)} seleccionados</span>
         {seleccion.length > 0 && <button type="button" className="research-text-button" onClick={() => setSeleccion([])}>Limpiar selección</button>}
       </div>
-      <div className="research-table-scroll" tabIndex="0" role="region" aria-label="Inventario territorial, desplazamiento horizontal">
+      <div className="research-table-scroll km-report-table" tabIndex="0" role="region" aria-label="Inventario territorial, desplazamiento horizontal">
         <table className="research-table"><caption className="sr-only">Un registro por meliponario. Los conteos respetan la especie filtrada.</caption>
           <thead><tr><th scope="col"><span className="sr-only">Seleccionar</span></th><th scope="col">Meliponario / territorio</th><th scope="col">Especies</th><th scope="col">Cajas</th><th scope="col">Jobones</th><th scope="col">Última ficha</th><th scope="col">Estado</th></tr></thead>
           <tbody>{visibles.map(r => <tr key={r.id}>
@@ -241,7 +242,7 @@ function Dashboard({ user, route, reportes }) {
       <p>{NOTA_METODOLOGICA}</p><p>Los meliponarios sin ficha aprobada aparecen sin inventario verificado. La fecha identifica el corte de consulta actual.</p>
     </div></aside>
 
-    <dialog ref={dialogo} className="research-report-dialog" aria-labelledby="research-report-title" onClose={() => setReporte(null)}
+    <dialog ref={dialogo} className="research-report-dialog km-dialog km-report-export" aria-labelledby="research-report-title" onClose={() => setReporte(null)}
       onCancel={event => { if (ocupado.current) event.preventDefault(); }}>
       {reporte && <>
         <div className="research-dialog-heading"><div><p className="research-eyebrow">Preparar descarga</p><h2 id="research-report-title">Tu reporte territorial</h2></div>
@@ -261,11 +262,8 @@ function Dashboard({ user, route, reportes }) {
           <dl className="research-criteria">{reporte.criterios.map(([nombre, value]) => <div key={nombre}><dt>{nombre}</dt><dd>{value}</dd></div>)}</dl>
         </details>
         <p className="research-footnote">Una fila por meliponario, con todas sus especies agrupadas. Las gráficas se calculan únicamente con el alcance elegido.</p>
-        {error && <p className="research-error" role="alert">{error}</p>}{aviso && <p role="status" className="research-success">{aviso}</p>}
-        <div className="research-export-buttons">
-          <button type="button" className={primario} disabled={Boolean(exportando)} onClick={() => descargar('xlsx')}>{exportando === 'xlsx' ? 'Generando Excel…' : 'Descargar Excel (.xlsx)'}</button>
-          <button type="button" className={boton} disabled={Boolean(exportando)} onClick={() => descargar('pdf')}>{exportando === 'pdf' ? 'Generando PDF…' : 'Descargar PDF'}</button>
-        </div>
+        {error && <p className="research-error km-report-state" role="alert">{error}</p>}{aviso && <p role="status" className="research-success km-report-state">{aviso}</p>}
+        <ReportDownloadButtons activo={exportando} descargar={descargar}/>
       </>}
     </dialog>
   </main>;

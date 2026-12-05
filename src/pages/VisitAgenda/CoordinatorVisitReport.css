@@ -77,7 +77,6 @@
 .coordinator-preview-criteria { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 24px; padding: 20px; background: white; border: 1px solid #dde6d9; border-radius: 9px; }
 .coordinator-preview-criteria dt { color: #6c7d70; font-size: 11px; margin-bottom: 4px; }
 .coordinator-preview-criteria dd { font-size: 13px; overflow-wrap: anywhere; }
-.coordinator-preview-actions { display: flex; flex-wrap: wrap; gap: 12px; padding-top: 10px; }
 .coordinator-source > button:first-of-type { grid-column: 1 / -1; }
 .activity-context { padding: 25px; min-width: 0; }
 .activity-context-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 18px 0; }

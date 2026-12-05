@@ -71,8 +71,10 @@ test('exportación: valida conteos y marca un archivo parcial; rechaza cambios i
 test('reporte compacto: conserva seis columnas y elimina identificadores y metadatos repetidos', () => {
   const reporte = normalizarExportacionAuditoria(exportacionAuditoria(), filtrosAuditoria, 'pdf');
   const hojas = hojasAuditoria(reporte);
-  assert.equal(hojas[1].data[0].length, 6);
-  assert.deepEqual(hojas[1].data[0].map(celda => celda.value),
+  const bitacora = hojas.find(hoja => hoja.sheet === 'Bitácora');
+  const encabezado = bitacora.data[bitacora.stickyRowsCount - 1];
+  assert.equal(encabezado.length, 6);
+  assert.deepEqual(encabezado.map(celda => celda.value),
     ['Fecha y hora (CDMX)', 'Responsable', 'Acción', 'Registro', 'Origen', 'Detalle']);
   const texto = hojas.flatMap(hoja => hoja.data.flat().map(celda => celda?.value || '')).join('\n');
   assert(texto.includes('Persona de prueba'));
@@ -87,7 +89,8 @@ test('Excel real: texto tipado sin fórmulas y archivo compatible con la depende
     formato: 'xlsx', eventos: [eventoAuditoria({ actor_nombre: '=SUM(1,2)' })],
   }), filtrosAuditoria, 'xlsx');
   const hojas = hojasAuditoria(reporte);
-  const celda = hojas[1].data[1][1];
+  const bitacora = hojas.find(hoja => hoja.sheet === 'Bitácora');
+  const celda = bitacora.data[bitacora.stickyRowsCount][1];
   assert.equal(celda.type, String); assert(celda.value.startsWith('=SUM(1,2)'));
   const archivo = await crearArchivoAuditoria(reporte);
   const bytes = new Uint8Array(await archivo.arrayBuffer());

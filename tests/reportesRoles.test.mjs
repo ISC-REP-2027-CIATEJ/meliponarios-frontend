@@ -135,7 +135,8 @@ test('Excel y PDF del trabajador usan sus columnas, su título y las filas elegi
   const reporte = crearReporteCoordinador({ datos, incluirGraficas: false });
   const hojas = prepararExcelCoordinador(reporte);
   assert.ok(!JSON.stringify(hojas).includes('PRIVADO')); assert.ok(!JSON.stringify(hojas).includes(id(40)));
-  assert.equal(hojas[1].data[6][0].type, String); assert.equal(hojas[1].data[6][0].value, '=SUM(1,2)');
+  const visitas = hojas.find(hoja => hoja.sheet === 'Visitas');
+  assert.equal(visitas.data[visitas.stickyRowsCount][0].type, String); assert.equal(visitas.data[visitas.stickyRowsCount][0].value, '=SUM(1,2)');
   assert.match(nombreReporteCoordinador(reporte, 'xlsx'), /trabajador_asignaciones_filtrados_2_/);
   const excel = await crearExcelCoordinador(reporte); assert.equal(Buffer.from(await excel.arrayBuffer()).subarray(0, 2).toString(), 'PK');
   const fuente = (await readFile(new URL('../src/features/research/assets/DejaVuSans.ttf', import.meta.url))).toString('base64');

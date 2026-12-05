@@ -1,24 +1,17 @@
 import { COLUMNAS_AUDITORIA, criteriosAuditoria, filaAuditoria, NOTA_DETALLE_AUDITORIA } from './auditReportModel.mjs';
 import { cancelarLectura } from '../reports/rpcPages.mjs';
+import { tablaExcel, tituloExcel } from '../reports/reportExcel.mjs';
 
 export { COLUMNAS_AUDITORIA, filaAuditoria } from './auditReportModel.mjs';
-const celda = (valor, extra = {}) => ({ type: String, value: String(valor ?? ''), wrap: true, verticalAlignment: 'top', ...extra });
 export function hojasAuditoria(reporte) {
-  const verde = '#164B36';
-  const cabecera = textos => textos.map(valor => celda(valor, { backgroundColor: verde, textColor: '#FFFFFF', fontWeight: 'bold', height: 32 }));
   const criterios = [['Reporte', 'Auditoría de KaabMap'], ...criteriosAuditoria(reporte), ['Detalle', NOTA_DETALLE_AUDITORIA]];
-  const anchos = [25, 34, 23, 40, 24, 82];
-  const valores = reporte.eventos.map(filaAuditoria);
-  const altura = fila => 12 + Math.max(2, ...fila.map((valor, i) => String(valor).split('\n')
-    .reduce((lineas, linea) => lineas + Math.max(1, Math.ceil(Array.from(linea).length / (anchos[i] - 3))), 0))) * 14;
+  const anchos = [26, 34, 24, 42, 25, 80];
   return [
-    { sheet: 'Consulta', showGridLines: false, columns: [{ width: 30 }, { width: 85 }],
-      data: [cabecera(['Criterio', 'Valor']), ...criterios.map(fila => fila.map(valor => celda(valor, { height: 42 })))] },
-    { sheet: 'Bitácora', showGridLines: false, orientation: 'landscape', stickyRowsCount: 1,
-      columns: anchos.map(width => ({ width })), data: [cabecera(COLUMNAS_AUDITORIA),
-        ...valores.map((fila, indice) => fila.map(valor => celda(valor, { height: altura(fila),
-          backgroundColor: indice % 2 ? '#EFF5EC' : '#FFFFFF' })))],
-    },
+    { sheet: 'Consulta', showGridLines: false, columns: [{ width: 26 }, { width: 94 }],
+      data: [tituloExcel('KaabMap · Administración general', 2), ...tablaExcel(['Criterio', 'Valor'], criterios, [26, 94])] },
+    { sheet: 'Bitácora', showGridLines: false, orientation: 'landscape', stickyRowsCount: 2,
+      columns: anchos.map(width => ({ width })), data: [tituloExcel('Bitácora de auditoría', anchos.length),
+        ...tablaExcel(COLUMNAS_AUDITORIA, reporte.eventos.map(filaAuditoria), anchos)] },
   ];
 }
 export async function crearArchivoAuditoria(reporte, { signal, fuenteBase64 } = {}) {

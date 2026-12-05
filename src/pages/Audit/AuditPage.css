@@ -14,7 +14,7 @@
 .audit-filter-grid :is(input, select):focus-visible, .audit-panel button:focus-visible, .audit-detail summary:focus-visible, .audit-table-scroll:focus-visible { outline: 3px solid #3e8154; outline-offset: 3px; }
 .audit-filter-footer { margin-top: 1.2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
 .audit-filter-footer > span { font-size: .9rem; font-weight: 600; color: #49604c; }
-.audit-filter-footer > div, .audit-export-buttons, .audit-pagination > div { display: flex; gap: .65rem; flex-wrap: wrap; }
+.audit-filter-footer > div, .audit-pagination > div { display: flex; gap: .65rem; flex-wrap: wrap; }
 .audit-help { font-size: .82rem; line-height: 1.6; color: #526454; margin: .8rem 0; }
 .audit-link { color: #23683d; text-decoration: underline; font: inherit; cursor: pointer; }
 .audit-notice, .audit-alert { padding: .9rem 1.1rem; border-radius: .7rem; line-height: 1.6; font-size: .92rem; }
@@ -51,8 +51,8 @@
 @media (max-width: 560px) {
   .audit-panel { gap: 1rem; }
   .audit-filter-grid { grid-template-columns: minmax(0, 1fr); }
-  .audit-filter-footer > div, .audit-export-buttons { width: 100%; }
-  .audit-filter-footer button, .audit-export-buttons button { flex: 1; }
+  .audit-filter-footer > div { width: 100%; }
+  .audit-filter-footer button { flex: 1; }
   .audit-section-heading h2 { font-size: 1.15rem; }
   .audit-pagination > div { width: 100%; justify-content: space-between; }
 }

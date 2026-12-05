@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { OwnerHeader } from '../../components/ClientNavigation';
+import ReportDownloadButtons from '../../components/ReportDownloadButtons';
 import { supabase, comprobarConfiguracion } from '../../lib/supabase';
 import { crearAuditoriaApi } from '../../features/audit/auditApi.mjs';
 import { ACCIONES_AUDITORIA, cambiosEvento, nombreAccion, nombreEntidad, nombreLegible, nombreRol,
@@ -163,13 +164,13 @@ export function AuditPanel({ usuario, api = apiReal }) {
   }
 
   return <section className="audit-panel" aria-label="Bitácora del administrador general">
-    <header className="km-work-banner audit-heading">
+    <header className="km-work-banner audit-heading km-report-heading">
       <div><p className="audit-eyebrow">Administración general · Reportes</p>
         <h1 className="km-page-title">Auditoría de la plataforma</h1>
         <p>Consulta quién realizó cada acción, cuándo ocurrió y qué información cambió.</p>
       </div><span className="audit-heading-label">Historial de acciones</span>
     </header>
-    <form className="km-panel audit-filters" onSubmit={consultar}>
+    <form className="km-panel audit-filters km-report-panel" onSubmit={consultar}>
       <div className="audit-section-heading"><div><h2>¿Qué período quieres revisar?</h2><p>Las fechas y horas se muestran en horario de Ciudad de México.</p></div></div>
       <fieldset className="audit-filter-grid" disabled={!!formatoActivo}>
         <legend className="sr-only">Filtros del historial</legend>
@@ -201,25 +202,24 @@ export function AuditPanel({ usuario, api = apiReal }) {
       </div>
       {errorFormulario && <p role="alert" className="audit-alert">{errorFormulario}</p>}
     </form>
-    {pendiente ? <p role="status" className="audit-notice">Tienes filtros sin aplicar. Pulsa “Consultar historial” para obtener los resultados de ese período.</p>
-      : !respuesta ? <p role="status" className="audit-notice">Consultando la bitácora y comprobando tu acceso…</p>
-        : respuesta.error ? <div role="alert" className="audit-alert"><p>{respuesta.error}</p><button className={boton} onClick={() => actualizar(valor => valor + 1)}>Reintentar consulta</button></div>
+    {pendiente ? <p role="status" className="audit-notice km-report-state">Tienes filtros sin aplicar. Pulsa “Consultar historial” para obtener los resultados de ese período.</p>
+      : !respuesta ? <p role="status" className="audit-notice km-report-state">Consultando la bitácora y comprobando tu acceso…</p>
+        : respuesta.error ? <div role="alert" className="audit-alert km-report-state"><p>{respuesta.error}</p><button className={boton} onClick={() => actualizar(valor => valor + 1)}>Reintentar consulta</button></div>
           : datos && <>
             <section className="km-panel audit-results" aria-label="Resultados de auditoría" aria-busy={!!formatoActivo}>
               <div className="audit-section-heading"><div><p className="audit-eyebrow">Bitácora consultada</p><h2>Acciones registradas</h2>
                 <p>{numero(datos.eventos.length)} eventos en esta página · {fechaVisible(consulta.inicio)} al {fechaVisible(consulta.fin)}</p></div>
-                <div className="audit-export-buttons"><button type="button" className={boton} disabled={!!formatoActivo} onClick={() => preparar('pdf')}>Descargar PDF</button>
-                  <button type="button" className={primario} disabled={!!formatoActivo} onClick={() => preparar('xlsx')}>Descargar Excel</button></div>
+                <ReportDownloadButtons activo={formatoActivo} descargar={preparar}/>
               </div>
               <p className="audit-help">Las descargas incluyen todos los eventos que coinciden con los filtros, hasta {numero(10000)} por archivo.</p>
-              {formatoActivo && <p role="status" className="audit-notice">Preparando {formatoActivo === 'xlsx' ? 'Excel' : 'PDF'} con los filtros seleccionados…</p>}
-              {errorExportacion && <p role="alert" className="audit-alert">{errorExportacion}</p>}
+              {formatoActivo && <p role="status" className="audit-notice km-report-state">Preparando {formatoActivo === 'xlsx' ? 'Excel' : 'PDF'} con los filtros seleccionados…</p>}
+              {errorExportacion && <p role="alert" className="audit-alert km-report-state">{errorExportacion}</p>}
               {diagnosticoExportacion && <details className="audit-export-summary"><summary>Ver detalle para soporte</summary>
                 <p><strong>Código:</strong> {diagnosticoExportacion.codigo}</p>
                 <p><strong>Operación:</strong> {diagnosticoExportacion.operacion}</p>
                 <p style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{diagnosticoExportacion.mensaje}</p>
               </details>}
-              {mensaje && <p role="status" className="audit-notice">{mensaje}</p>}
+              {mensaje && <p role="status" className="audit-notice km-report-state">{mensaje}</p>}
               {reporte && <div className={reporte.truncado ? 'audit-export-summary audit-export-summary--partial' : 'audit-export-summary'}>
                 <p><strong>{numero(reporte.incluidos)} eventos incluidos</strong> de {numero(reporte.total)} coincidentes · Generado: {instanteVisible(reporte.generadoEn)}</p>
                 {reporte.truncado && <p role="alert">Se alcanzó el límite de {numero(reporte.maximo)}. Este archivo es parcial. Reduce el período o los filtros para obtener los eventos restantes.</p>}
@@ -228,7 +228,7 @@ export function AuditPanel({ usuario, api = apiReal }) {
                 </button>
               </div>}
               {!datos.eventos.length ? <div className="audit-empty"><h3>No hay eventos con estos filtros</h3><p>Prueba con otro período o consulta todas las personas y acciones.</p></div>
-                : <div className="audit-table-scroll" role="region" tabIndex="0" aria-label="Tabla desplazable del historial">
+                : <div className="audit-table-scroll km-report-table" role="region" tabIndex="0" aria-label="Tabla desplazable del historial">
                   <table><caption className="sr-only">Acciones registradas en la bitácora. Abre “Ver cambios” para comparar la información anterior y nueva.</caption>
                     <thead><tr>{['Fecha y hora · CDMX', 'Responsable', 'Acción', 'Registro', 'Origen', 'Detalle'].map(titulo => <th scope="col" key={titulo}>{titulo}</th>)}</tr></thead>
                     <tbody>{datos.eventos.map(evento => <tr key={evento.id}>

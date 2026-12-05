@@ -13,7 +13,8 @@ test('regresión del contrato SQL recibido: filtros es texto y los eventos de ex
     const respuesta = exportacionAuditoria({ formato, filtros: 'desde: 01/12/2026 00:00; hasta: 01/01/2027 00:00', eventos: [fila] });
     const reporte = normalizarExportacionAuditoria(respuesta, filtrosAuditoria, formato);
     assert.equal(typeof reporte.filtrosServidor, 'string');
-    assert(hojasAuditoria(reporte)[1].data[1].some(celda => celda.value.includes('Trabajador de campo')));
+    const bitacora = hojasAuditoria(reporte).find(hoja => hoja.sheet === 'Bitácora');
+    assert(bitacora.data[bitacora.stickyRowsCount].some(celda => celda.value.includes('Trabajador de campo')));
     const fuenteBase64 = (await readFile(new URL('../src/features/research/assets/DejaVuSans.ttf', import.meta.url))).toString('base64');
     assert((await crearArchivoAuditoria(reporte, { fuenteBase64 })).size > 0);
   }
