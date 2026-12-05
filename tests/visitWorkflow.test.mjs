@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { crearFlujoVisitas } from '../src/features/technicalAssignments/visitWorkflow.mjs';
+import { bandejaCoordinacion } from '../src/features/technicalAssignments/bandejaCoordinacion.mjs';
 
 const registro = '11111111-1111-4111-8111-111111111111';
 const equipo = '22222222-2222-4222-8222-222222222222';
@@ -59,4 +60,35 @@ test('solo ofrece personas de la RPC de equipo y continúa después de una pági
   assert.equal((await flujo.trabajadores(registro, equipo)).length, 1);
   assert.equal(llamadas.length, 2);
   assert.deepEqual(llamadas[0], {nombre: 'coord_trabajadores_grupo_visita', args: {p_meliponario_id: registro, p_grupo_id: equipo}});
+});
+
+test('el selector colapsa copias exactas y excluye al trabajador explícitamente inactivo', async () => {
+  const inactivo = { usuario_id: visita, activo: false };
+  const vigente = { usuario_id: trabajador, activo: true };
+  const { flujo } = cliente(() => ({order: () => ({range: desde => ({ data: desde ? [] : [vigente, vigente, inactivo] })})}));
+  assert.deepEqual(await flujo.trabajadores(registro, equipo), [vigente]);
+});
+
+test('una página repetida o con estados contradictorios no deja ofrecer candidatos', async () => {
+  const vigente = { usuario_id: trabajador, activo: true };
+  const respuesta = filas => cliente(() => ({order: () => ({range: () => ({ data: filas })})})).flujo;
+  await assert.rejects(respuesta([vigente]).trabajadores(registro, equipo), /repitió/);
+  await assert.rejects(respuesta([vigente, { ...vigente, activo: false }]).trabajadores(registro, equipo), /contradictorios/);
+});
+
+test('la visita completada se conserva y una discrepancia con la agenda queda sin acciones', async () => {
+  const fila = { asignacion_id: visita, meliponario_id: registro, estado:'completada' };
+  const datos = await bandejaCoordinacion({
+    historial: async () => [fila], agenda: async () => [{ meliponario_id: registro, asignacion_activa_id: null }],
+    pendientes: async () => [], miembros: async () => [],
+  });
+  assert.equal(datos.assignments[0].vigente, false);
+  assert.equal(datos.assignments[0].cancelable, false);
+  const discrepancia = await bandejaCoordinacion({
+    historial: async () => [fila], agenda: async () => [{ meliponario_id: registro, asignacion_activa_id: visita }],
+    pendientes: async () => [], miembros: async () => [],
+  });
+  assert.equal(discrepancia.assignments[0].vigente, null);
+  assert.equal(discrepancia.assignments[0].cancelable, false);
+  assert.match(discrepancia.avisos.join(' '), /difieren/);
 });

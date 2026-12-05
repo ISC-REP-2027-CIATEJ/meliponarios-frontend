@@ -16,14 +16,28 @@ export function crearFlujoVisitas(client) {
   }
 
   async function lista(nombre, clave, parametros = {}) {
-    const rows = [];
+    const filas = new Map();
+    const campos = clave.split(',');
+    let desde = 0;
     for (;;) {
       let consulta = client.rpc(nombre, parametros);
-      for (const campo of clave.split(',')) consulta = consulta.order(campo);
-      const page = await leer(consulta.range(rows.length, rows.length + listSize - 1));
+      for (const campo of campos) consulta = consulta.order(campo);
+      const page = await leer(consulta.range(desde, desde + listSize - 1));
       if (!Array.isArray(page)) throw new Error('La respuesta de la bandeja está incompleta.');
-      if (!page.length) return rows;
-      rows.push(...page);
+      if (!page.length) return [...filas.values()];
+      const anteriores = filas.size;
+      for (const fila of page) {
+        const ids = campos.map(campo => fila?.[campo]);
+        if (!ids.every(validId)) throw new Error('La respuesta de la bandeja no identifica todos los registros.');
+        const key = ids.join(':');
+        const anterior = filas.get(key);
+        if (anterior && JSON.stringify(anterior) !== JSON.stringify(fila)) {
+          throw new Error('El servidor mostró datos contradictorios para un mismo registro. Actualiza la bandeja.');
+        }
+        if (!anterior) filas.set(key, fila);
+      }
+      if (filas.size === anteriores) throw new Error('El servidor repitió una página. Actualiza la bandeja.');
+      desde += page.length;
     }
   }
 
@@ -43,14 +57,17 @@ export function crearFlujoVisitas(client) {
         lista('coord_mis_grupos_trabajadores', 'grupo_id,usuario_id'),
       ]);
       const propios = new Set(miembros.map(p => p.usuario_id));
-      return elegibles.filter(p => propios.has(p.usuario_id));
+      return elegibles.filter(p => p.activo !== false && propios.has(p.usuario_id));
     },
     pendientes: () => lista('coord_meliponarios_pendientes_visita', 'meliponario_id'),
     revisiones: () => lista('coord_bandeja_formularios_tecnicos', 'visita_tecnica_id'),
     visitasPropias: () => lista('mis_visitas_tecnicas_trabajador_detalle', 'asignacion_id'),
-    trabajadores: (registro, equipo) => lista('coord_trabajadores_grupo_visita', 'usuario_id', {
-      p_meliponario_id: id(registro), p_grupo_id: id(equipo),
-    }),
+    async trabajadores(registro, equipo) {
+      const filas = await lista('coord_trabajadores_grupo_visita', 'usuario_id', {
+        p_meliponario_id: id(registro), p_grupo_id: id(equipo),
+      });
+      return filas.filter(persona => persona.activo !== false);
+    },
     asignar(registro, equipo, trabajador, motivo, tipo = firstVisit) {
       if (!['levantamiento_tecnico', 'seguimiento', 'correccion_datos'].includes(tipo)) throw new Error('Selecciona un tipo de visita válido.');
       if (typeof motivo !== 'string' || Array.from(motivo.trim()).length < 10 || Array.from(motivo.trim()).length > 1000) throw new Error('Escribe un motivo de entre 10 y 1000 caracteres.');

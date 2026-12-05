@@ -22,7 +22,7 @@ function coordinatorRows(data) {
   return data.map(row => {
     if (!row || ![row.asignacion_id, row.meliponario_id, row.trabajador_id].every(validId)
       || !text(row.nombre_meliponario) || !date(row.fecha_asignacion)
-      || !['asignada', 'cancelada'].includes(row.estado) || seen.has(row.asignacion_id)
+      || !['asignada', 'cancelada', 'completada'].includes(row.estado) || seen.has(row.asignacion_id)
       || (row.estado === 'asignada' && active.has(row.meliponario_id))
       || (row.estado === 'cancelada' && (!date(row.fecha_cancelacion) || !text(row.motivo_cancelacion)))) throw invalid();
     seen.add(row.asignacion_id);

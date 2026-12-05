@@ -1,4 +1,5 @@
 import { crearApiEquipos } from './workTeamsApi.mjs';
+import { periodosSinDuplicados } from './workTeamModel.mjs';
 import { HISTORIAL_POR_PAGINA, unirCobertura } from './territoryCoverageModel.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -98,7 +99,7 @@ export function createTerritoryApi(client) {
       await authorize(userId, [1]);
       const data = await rpc('km_admin_catalogo_asignaciones', {});
       if (!Array.isArray(data.usuarios) || !Array.isArray(data.zonas) || !Array.isArray(data.asignaciones)) throw new TerritoryError('Respuesta de asignaciones incompleta.');
-      return data;
+      return { ...data, asignaciones: periodosSinDuplicados(data.asignaciones) };
     },
     async assign(userId, { id, usuarioId, zonaId, observaciones = '' }) {
       if (![id, usuarioId, zonaId].every(validId) || typeof observaciones !== 'string' || Array.from(observaciones).length > 2000) throw new TerritoryError('Revisa la cuenta, zona y observaciones.');

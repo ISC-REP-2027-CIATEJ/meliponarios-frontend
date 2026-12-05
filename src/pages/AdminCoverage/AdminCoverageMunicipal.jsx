@@ -6,8 +6,12 @@ export function DialogoCobertura({ tituloId, cancelar, children }) {
   const dialogo = useRef(null);
   useEffect(() => {
     const elemento = dialogo.current;
+    const origen = document.activeElement;
     elemento.showModal();
-    return () => { if (elemento.open) elemento.close(); };
+    return () => {
+      if (elemento.open) elemento.close();
+      if (origen?.isConnected && document.activeElement === document.body) origen.focus();
+    };
   }, []);
 
   return <dialog ref={dialogo} className="za-dialog ct-dialog" aria-labelledby={tituloId}

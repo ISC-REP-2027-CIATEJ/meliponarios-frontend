@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import {
   agruparAsignaciones, cuentasDisponibles, filtrarPersonas,
 } from '../src/pages/AdminAssignments/adminAssignmentsModel.mjs';
+import { periodosSinDuplicados } from '../src/features/territory/workTeamModel.mjs';
 
 const periodo = (id, usuario_id, zona, vigente, nombre = 'María') => ({
   id, usuario_id, zona, vigente, nombre, apellidos: 'Tun', rol_id: 3,
@@ -55,4 +56,15 @@ test('la cuenta vuelve al formulario al finalizar la última asignación vigente
   const vigente = periodo('b', 'persona', 'Zona Norte', true);
   assert.deepEqual(cuentasDisponibles({ usuarios, asignaciones: [historial, vigente] }), []);
   assert.deepEqual(cuentasDisponibles({ usuarios, asignaciones: [historial, { ...vigente, vigente: false }] }), usuarios);
+});
+
+test('el formulario ofrece solo perfiles disponibles de campo y excluye cuentas inactivas', () => {
+  const personas = [{ id: 'activo', rol_id: 4, activo: true }, { id: 'inactivo', rol_id: 3, activo: false }, { id: 'cliente', rol_id: 5, activo: true }];
+  assert.deepEqual(cuentasDisponibles({ usuarios: personas, asignaciones: [] }), [personas[0]]);
+});
+
+test('se omiten copias del mismo período, pero no se elige un estado si hay contradicción', () => {
+  const vigente = periodo('a', 'persona', 'Zona Centro', true);
+  assert.deepEqual(periodosSinDuplicados([vigente, { ...vigente }]), [vigente]);
+  assert.throws(() => periodosSinDuplicados([vigente, { ...vigente, vigente: false }]), /contradictorios/);
 });

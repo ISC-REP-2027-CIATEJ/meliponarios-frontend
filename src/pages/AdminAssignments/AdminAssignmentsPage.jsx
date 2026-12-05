@@ -5,6 +5,7 @@ import {
 } from '../../features/territory/territoryService';
 import Icon from '../Explore/Icon';
 import { ADMIN_COVERAGE_ROUTE } from '../../features/territory/territoryCoverageModel.mjs';
+import { etiquetasPersonal } from '../../features/territory/workTeamModel.mjs';
 import {
   agruparAsignaciones, cuentasDisponibles, filtrarPersonas, nombreCuenta,
 } from './adminAssignmentsModel.mjs';
@@ -55,6 +56,7 @@ function Workspace({ userId }) {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
+  const [errorOperacion, setErrorOperacion] = useState('');
   const [revision, setRevision] = useState(0);
   const [usuarioId, setUsuarioId] = useState('');
   const [zonaId, setZonaId] = useState('');
@@ -100,6 +102,7 @@ function Workspace({ userId }) {
   }, [accion]);
 
   const disponibles = useMemo(() => cuentasDisponibles(catalogo), [catalogo]);
+  const etiquetaDisponible = etiquetasPersonal(disponibles);
   const personas = useMemo(() => agruparAsignaciones(catalogo.asignaciones), [catalogo.asignaciones]);
   const seleccion = personas.some(persona => persona.id === personaId) ? personaId : '';
   const filtradas = filtrarPersonas(personas, { estado, personaId: seleccion, busqueda });
@@ -137,10 +140,11 @@ function Workspace({ userId }) {
     bloqueo.current = true;
     setGuardando(true);
     setAviso('');
+    setErrorOperacion('');
     try {
+      const actual = await obtenerAsignaciones(userId);
+      if (!montado.current) return;
       if (accion.tipo === 'asignar') {
-        const actual = await obtenerAsignaciones(userId);
-        if (!montado.current) return;
         const { usuarioId, zonaId } = accion.valores;
         const cuentaDisponible = cuentasDisponibles(actual).some(cuenta => cuenta.id === usuarioId);
         const zonaDisponible = actual.zonas.some(zona => zona.id === zonaId && permiteAsignar(zona));
@@ -154,6 +158,12 @@ function Workspace({ userId }) {
         }
         await asignarZona(userId, accion.valores);
       } else {
+        if (!actual.asignaciones.some(periodo => periodo.id === accion.id && periodo.vigente === true)) {
+          setCatalogo(actual);
+          setAccion(null);
+          setAviso('La asignación ya dejó de estar vigente. Consulta el historial.');
+          return;
+        }
         await finalizarAsignacion(userId, accion.id);
       }
       if (!montado.current) return;
@@ -170,9 +180,10 @@ function Workspace({ userId }) {
       recargar();
     } catch (fallo) {
       if (!montado.current) return;
-      setError(fallo.message || 'No se pudo confirmar la operación.');
+      setErrorOperacion(fallo.message || 'No se pudo confirmar la operación.');
       setAccion(null);
       if (fallo.uncertain || fallo.code === 'ACCESS_DENIED') setCatalogo(catalogoVacio);
+      recargar();
     } finally {
       bloqueo.current = false;
       if (montado.current) setGuardando(false);
@@ -192,7 +203,7 @@ function Workspace({ userId }) {
           <p>Consulta y asigna la cobertura de coordinadores y trabajadores de campo.</p>
         </div>
         <button className="za-button za-button--hero" type="button"
-          disabled={cargando || guardando} onClick={() => { setAviso(''); recargar(); }}>
+          disabled={cargando || guardando} onClick={() => { setAviso(''); setErrorOperacion(''); recargar(); }}>
           {cargando ? 'Actualizando…' : 'Actualizar asignaciones'}
         </button>
       </div>
@@ -208,6 +219,7 @@ function Workspace({ userId }) {
     </section>
 
     {aviso && <p className="za-notice" role="status">{aviso}</p>}
+    {errorOperacion && <p className="za-notice za-notice--error" role="alert">{errorOperacion}</p>}
     {error && <div className="za-notice za-notice--error" role="alert">
       <p>{error}</p><p>Actualiza las asignaciones antes de intentar otra operación.</p>
     </div>}
@@ -226,7 +238,7 @@ function Workspace({ userId }) {
               onChange={event => setUsuarioId(event.target.value)}>
               <option value="">Selecciona una persona</option>
               {disponibles.map(cuenta => <option key={cuenta.id} value={cuenta.id}>
-                {nombreCuenta(cuenta)} · {nombreRol(cuenta.rol_id)}
+                {etiquetaDisponible(cuenta)} · {nombreRol(cuenta.rol_id)}
               </option>)}
             </select>
           </div>
@@ -329,10 +341,10 @@ function Workspace({ userId }) {
       onCancel={event => { event.preventDefault(); if (!bloqueo.current) setAccion(null); }}>
       <h2 id="za-confirm-title">{accion?.tipo === 'asignar' ? 'Confirmar asignación' : 'Finalizar asignación'}</h2>
       {accion && <p>{accion.tipo === 'asignar'
-        ? <>{accion.nombre} tendrá acceso a las localidades de {accion.zona}.</>
+        ? <>Se registrará cobertura territorial para {accion.nombre} en {accion.zona}. El servidor valida las visitas y fichas que puede consultar esa cuenta.</>
         : <>Se retirará la cobertura que {accion.nombre} recibe por esta asignación a {accion.zona}. El período quedará en su historial.</>}</p>}
       <div className="za-dialog-actions">
-        <button className="za-button za-button--soft" type="button" disabled={guardando}
+        <button autoFocus className="za-button za-button--soft" type="button" disabled={guardando}
           onClick={() => setAccion(null)}>Cancelar</button>
         <button className={accion?.tipo === 'finalizar' ? 'za-button za-button--hero' : 'za-button za-button--primary'}
           type="button" disabled={guardando} onClick={guardar}>

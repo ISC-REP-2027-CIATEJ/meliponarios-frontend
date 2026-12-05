@@ -25,11 +25,15 @@ export async function bandejaCoordinacion(flujo) {
   }
   const assignments = anteriores.filter(r => validId(r.asignacion_id) && validId(r.meliponario_id)).map(r => {
     const v = porRegistro.get(r.meliponario_id);
+    const activa = v?.asignacion_activa_id === r.asignacion_id;
+    const cerrada = ['cancelada', 'completada'].includes(r.estado);
+    const contradictoria = activa && cerrada;
+    if (contradictoria) avisos.push('La agenda y el historial difieren sobre una asignación. Actualiza antes de tomar una acción.');
     return { id: r.asignacion_id, meliponarioId: r.meliponario_id, nombre: r.nombre_meliponario,
       trabajadorId: r.trabajador_id, trabajadorNombre: nombres.get(r.trabajador_id) || (v?.asignacion_activa_id === r.asignacion_id && v.trabajador_actual) || 'Nombre no disponible',
-      estado: r.estado, vigente: agenda.status === 'fulfilled' ? v?.asignacion_activa_id === r.asignacion_id : null,
-      cancelable: r.estado === 'asignada' && v?.asignacion_activa_id === r.asignacion_id,
-      tipoVisita: v?.asignacion_activa_id === r.asignacion_id ? v.tipo_visita_actual : null,
+      estado: r.estado, vigente: contradictoria ? null : cerrada ? false : v ? activa : null,
+      cancelable: r.estado === 'asignada' && activa,
+      tipoVisita: activa ? v.tipo_visita_actual : null,
       asignadaEn: r.fecha_asignacion, canceladaEn: r.fecha_cancelacion, motivoCancelacion: r.motivo_cancelacion };
   });
   for (const v of visitas) {
@@ -41,7 +45,7 @@ export async function bandejaCoordinacion(flujo) {
   const pending = solicitudes.filter(r => validId(r.meliponario_id) && !porRegistro.get(r.meliponario_id)?.asignacion_activa_id)
     .map(r => ({ id: r.meliponario_id, meliponarioId: r.meliponario_id, nombre: r.nombre, localidad: r.localidad,
       meliponario_id: r.meliponario_id, zona_id: r.zona_id, zona_nombre: r.zona_nombre }));
-  return { pending, assignments, agenda: visitas, zones: [...zonas.values()], avisos, fuentes: {
+  return { pending, assignments, agenda: visitas, zones: [...zonas.values()], avisos: [...new Set(avisos)], fuentes: {
     seguimientos: agenda.status === 'fulfilled' && Array.isArray(agenda.value),
     pendientes: pendientes.status === 'fulfilled',
     asignadas: agenda.status === 'fulfilled',
