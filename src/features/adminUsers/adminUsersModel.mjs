@@ -1,4 +1,5 @@
 export const ADMIN_USERS_ROUTE = 'administracion/usuarios';
+export const ADMIN_CREATE_ACCOUNT_ROUTE = 'administracion/usuarios/crear';
 export const ADMIN_ROLE_ID = 1;
 
 export function isAdminUser(user) {

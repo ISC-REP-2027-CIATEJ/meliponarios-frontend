@@ -7,7 +7,8 @@ import { PERFIL_ROUTE } from './features/profile/profileModel.mjs';
 import MfaPage from './pages/Security/MfaPage';
 import SessionCheck from './pages/Security/SessionCheck';
 import { FIELD_REVIEWS_ROUTE } from './features/fieldReviews/fieldReviewsModel.mjs';
-import { ADMIN_USERS_ROUTE } from './features/adminUsers/adminUsersModel.mjs';
+import { ADMIN_CREATE_ACCOUNT_ROUTE, ADMIN_USERS_ROUTE } from './features/adminUsers/adminUsersModel.mjs';
+import { NavigationRoute } from './components/navigationRoute';
 import { ADMIN_ESPECIES_ROUTE } from './features/adminSpecies/especiesModel.mjs';
 import { ADMIN_COVERAGE_ROUTE } from './features/territory/territoryCoverageModel.mjs';
 import { esRutaCliente } from './features/ownerMeliponarios/routes';
@@ -39,6 +40,7 @@ const ProfilePage = lazy(() => import('./pages/Profile/ProfilePage'));
 
 function paginaActual() {
   const pagina = window.location.hash.slice(1);
+  if (pagina === ADMIN_CREATE_ACCOUNT_ROUTE) return pagina;
   return pagina === PERFIL_ROUTE || pagina === SEGURIDAD_ROUTE || pagina === ADMIN_ESPECIES_ROUTE || esRutaReportes(pagina) || esRutaInvestigacion(pagina) || pagina === 'administracion/bajas' || pagina === 'agenda-visitas' || pagina === 'administracion/productos' || pagina === 'territorio/equipos' || pagina === ADMIN_COVERAGE_ROUTE || pagina === 'campo/asignaciones-tecnicas' || pagina === 'administracion/asignaciones' || pagina === FIELD_REVIEWS_ROUTE || pagina === ADMIN_USERS_ROUTE || esRutaCliente(pagina) || ["explorar", "mapa", "register", "login"].includes(pagina) ||
     pagina.startsWith("meliponario/")
     ? pagina
@@ -53,6 +55,12 @@ export default function App() {
 
 function AplicacionPrincipal() {
   const [page, setPage] = useState(paginaActual);
+  return <NavigationRoute.Provider value={page}>
+    <Paginas page={page} setPage={setPage}/>
+  </NavigationRoute.Provider>;
+}
+
+function Paginas({ page, setPage }) {
   const [filtros, setFiltros] = useState(filtrosIniciales);
   const [user, setUser] = useState(null);
   const [sessionReady, setSessionReady] = useState(false);
@@ -79,7 +87,7 @@ function AplicacionPrincipal() {
     };
     window.addEventListener("hashchange", actualizar);
     return () => window.removeEventListener("hashchange", actualizar);
-  }, []);
+  }, [setPage]);
 
   useEffect(() => {
     const control = observarSesion(supabase?.auth, getSession, {
@@ -168,8 +176,8 @@ function AplicacionPrincipal() {
     return <Suspense fallback={<main role="status" className="p-10">Cargando asignaciones técnicas.</main>}><TechnicalAssignmentsPage user={user} sessionReady={sessionReady} onLogout={cerrarSesion}/></Suspense>;
   if (page === FIELD_REVIEWS_ROUTE)
     return <Suspense fallback={<main role="status" className="p-10">Cargando solicitudes.</main>}><FieldReviewsPage user={user} sessionReady={sessionReady} onLogout={cerrarSesion}/></Suspense>;
-  if (page === ADMIN_USERS_ROUTE)
-    return <Suspense fallback={<main role="status" className="min-h-screen bg-[#f8f7f1] p-10 text-[#163e2c]">Preparando administración.</main>}><AdminUsersPage user={user} sessionReady={sessionReady} onLogout={cerrarSesion} onAccountChanged={actualizarCuentaAdministrativa}/></Suspense>;
+  if (page === ADMIN_USERS_ROUTE || page === ADMIN_CREATE_ACCOUNT_ROUTE)
+    return <Suspense fallback={<main role="status" className="min-h-screen bg-[#f8f7f1] p-10 text-[#163e2c]">Preparando administración.</main>}><AdminUsersPage key={page} user={user} sessionReady={sessionReady} onLogout={cerrarSesion} onAccountChanged={actualizarCuentaAdministrativa} creating={page === ADMIN_CREATE_ACCOUNT_ROUTE}/></Suspense>;
   if (esRutaCliente(page))
     return <Suspense fallback={<main role="status" className="min-h-screen bg-[#f8f7f1] p-10 text-[#163e2c]">Preparando tu espacio…</main>}><OwnerMeliponariosPage route={page} user={user} sessionReady={sessionReady} onLogout={cerrarSesion}/></Suspense>;
   if (page.startsWith("meliponario/"))

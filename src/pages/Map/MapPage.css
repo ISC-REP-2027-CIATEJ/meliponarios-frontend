@@ -64,7 +64,7 @@
   .map-page .km-header-inner { min-height: 54px; }
   .km-map-heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .km-map-grid { display: block; }
-  .km-map-view { height: max(540px, calc(100svh - 54px - var(--km-mobile-nav))); }
+  .km-map-view { height: max(540px, calc(100svh - 55px)); }
   .km-map-canvas { border: 0; border-radius: 0; }
   .km-map-filters { position: absolute; z-index: 20; inset: 12px 14px auto; }
   .km-map-filters .km-search { margin-bottom: 3px; }
@@ -77,11 +77,5 @@
   .km-map-sheet-toggle { display: inline-flex; min-height: 40px; white-space: nowrap; }
   .km-map-sheet[data-open="true"] .km-map-sheet-toggle svg { transform: rotate(180deg); }
   .km-map-sheet[data-open="false"] .km-map-records { display: none; }
-}
-@media (max-width: 740px) {
-  .map-page .km-header { border: 0; }
-  .map-page .km-header-inner { min-height: 0; }
-  .map-page .km-brand { display: none; }
-  .km-map-view { height: max(535px, calc(100svh - var(--km-mobile-nav))); }
 }
 @media (prefers-reduced-motion: reduce) { .map-page * { scroll-behavior: auto !important; } }
