@@ -8,11 +8,13 @@ export const ACCIONES_AUDITORIA = Object.freeze({
   creado: 'Creación', actualizado: 'Actualización', eliminado: 'Eliminación',
   rol_cambiado: 'Cambio de rol', estado_cambiado: 'Cambio de estado',
   reactivado: 'Reactivación', desactivado: 'Desactivación',
+  exportado: 'Exportación',
 });
 const ENTIDADES = Object.freeze({
   perfiles: 'Cuentas de usuario', meliponarios: 'Meliponarios', especies: 'Catálogo de especies',
   productos: 'Catálogo de productos', zonas: 'Zonas de trabajo', grupos_trabajo: 'Equipos de trabajo',
   visitas_tecnicas: 'Visitas técnicas', formularios_tecnicos: 'Fichas técnicas',
+  exportaciones_bitacora: 'Exportaciones de auditoría',
 });
 const ROLES = Object.freeze({ 1: 'Administrador general', 2: 'Investigador de consulta',
   3: 'Coordinador de campo', 4: 'Trabajador de campo', 5: 'Cliente' });
@@ -127,7 +129,8 @@ export function cambiosEvento(evento) {
   if (Array.isArray(evento.cambios_legibles)) return evento.cambios_legibles.map(cambio => ({
     campo: cambio.campo, etiqueta: texto(cambio.etiqueta) || nombreLegible(cambio.campo),
     anterior: cambio.anterior, nuevo: cambio.nuevo,
-    tieneAnterior: Object.hasOwn(cambio, 'anterior'), tieneNuevo: Object.hasOwn(cambio, 'nuevo'),
+    tieneAnterior: evento.operacion !== 'INSERT' && Object.hasOwn(cambio, 'anterior'),
+    tieneNuevo: evento.operacion !== 'DELETE' && Object.hasOwn(cambio, 'nuevo'),
   }));
   const anterior = objeto(evento.cambios?.anterior) ? evento.cambios.anterior : {};
   const nuevo = objeto(evento.cambios?.nuevo) ? evento.cambios.nuevo : {};
@@ -159,7 +162,7 @@ export function normalizarPaginaAuditoria(data, consulta, antesDeId = null) {
 export function normalizarExportacionAuditoria(data, consulta, formato) {
   if (!objeto(data) || !['csv', 'xlsx'].includes(formato) || data.formato !== formato ||
       !fechaHoraValida(data.generado_en) || !['string', 'number'].includes(typeof data.exportacion_id) ||
-      !String(data.exportacion_id) || !objeto(data.filtros)) throw incompleta();
+      !String(data.exportacion_id) || typeof data.filtros !== 'string') throw incompleta();
   const { eventos_exportados: incluidos, eventos_coincidentes: total, truncado, maximo } = data;
   if (![incluidos, total, maximo].every(Number.isSafeInteger) || incluidos < 0 || total < incluidos ||
       maximo < 1 || maximo > MAXIMO_EXPORTACION || incluidos !== Math.min(total, maximo) ||

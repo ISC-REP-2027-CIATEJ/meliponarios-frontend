@@ -5,6 +5,7 @@ import { ADMIN_COVERAGE_ROUTE } from '../features/territory/territoryCoverageMod
 import Icon from '../pages/Explore/Icon';
 import { esInvestigador } from '../features/research/inventarioModel.mjs';
 import { rutaReportes } from '../features/reports/reportRoutes.mjs';
+import ProfileAvatar from './ProfileAvatar';
 
 function ReportesAccountLink({ user }) {
   const ruta = rutaReportes(user);
@@ -121,7 +122,8 @@ export function OwnerHeader({ user, sessionReady = true, onLogout, onLogin, onEx
           : !user ? <NavLink to="login" icon="user" onNavigate={onLogin}>Iniciar sesión</NavLink>
           : <div ref={account} className="km-account">
             <button type="button" ref={toggle} className="km-nav-item" aria-label="Opciones de cuenta" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => { setOpen(value => !value); setError(''); }}>
-              <span className="km-account-avatar">{(user.name?.trim() || user.email || 'U').charAt(0).toUpperCase()}</span>
+              <ProfileAvatar actor={user.id} nombre={user.name || user.email} ruta={user.photoPath}
+                version={user.photoVersion} habilitado={sessionReady && !user.mfaRequired}/>
               <span className="km-account-label">{name}</span>
               <span className="km-account-chevron"><Icon name="chevron" size={14}/></span>
               <span className="km-account-mobile"><Icon name="user" size={21}/></span>
@@ -130,7 +132,10 @@ export function OwnerHeader({ user, sessionReady = true, onLogout, onLogin, onEx
             {open && <div id={id} className="km-account-popover">
               <div className="km-account-data"><strong>{name}</strong><p>{user.roleName || 'Rol no disponible'}</p>{user.email && <p>{user.email}</p>}</div>
               <ClientAccountLinks user={user}/>
-              <div className="km-account-links"><a href="#seguridad" className="km-button km-button--soft"><Icon name="user" size={18}/>Seguridad de la cuenta</a></div>
+              <div className="km-account-links">
+                <a href="#perfil" className="km-button km-button--soft"><Icon name="user" size={18}/>Mi perfil</a>
+                <a href="#seguridad" className="km-button km-button--soft"><Icon name="user" size={18}/>Seguridad de la cuenta</a>
+              </div>
               {error && <p className="km-status" role="alert">{error}</p>}
               <button type="button" className="km-button" disabled={closing || !onLogout} onClick={requestLogout}>{closing ? 'Cerrando sesión…' : 'Cerrar sesión'}</button>
             </div>}

@@ -43,6 +43,7 @@ export function AuditPanel({ usuario, api = apiReal }) {
   const [formatoActivo, trabajando] = useState('');
   const [reporte, guardarReporte] = useState(null);
   const [errorExportacion, avisarExportacion] = useState('');
+  const [diagnosticoExportacion, guardarDiagnostico] = useState(null);
   const [mensaje, informar] = useState('');
   const exportacion = useRef(null);
   const ocupado = useRef(false);
@@ -96,7 +97,7 @@ export function AuditPanel({ usuario, api = apiReal }) {
 
   function limpiarExportacion() {
     exportacion.current?.abort(); ocupado.current = false;
-    trabajando(''); guardarReporte(null); avisarExportacion(''); informar('');
+    trabajando(''); guardarReporte(null); avisarExportacion(''); guardarDiagnostico(null); informar('');
   }
   function editarFiltros(cambios) {
     limpiarExportacion(); editar(antes => ({ ...antes, ...cambios })); avisarFormulario('');
@@ -135,14 +136,17 @@ export function AuditPanel({ usuario, api = apiReal }) {
     if (ocupado.current || !datos || pendiente) return;
     const control = new AbortController();
     exportacion.current = control; ocupado.current = true; trabajando(formato);
-    avisarExportacion(''); informar(''); guardarReporte(null);
+    avisarExportacion(''); guardarDiagnostico(null); informar(''); guardarReporte(null);
     try {
       const nuevo = await api.exportar(usuario, consulta, formato, { signal: control.signal });
       if (control.signal.aborted) return;
       guardarReporte(nuevo);
       if (!nuevo.truncado) await guardarArchivo(nuevo, control);
     } catch (error) {
-      if (!control.signal.aborted) avisarExportacion(error.message || 'No se pudo preparar el reporte.');
+      if (!control.signal.aborted) {
+        avisarExportacion(error.message || 'No se pudo preparar el reporte.');
+        guardarDiagnostico(error.diagnostico || null);
+      }
     } finally {
       if (!control.signal.aborted) { ocupado.current = false; trabajando(''); }
     }
@@ -151,7 +155,7 @@ export function AuditPanel({ usuario, api = apiReal }) {
     if (ocupado.current || !reporte || pendiente) return;
     const control = new AbortController();
     exportacion.current = control; ocupado.current = true; trabajando(reporte.formato);
-    avisarExportacion(''); informar('');
+    avisarExportacion(''); guardarDiagnostico(null); informar('');
     try { await guardarArchivo(reporte, control); }
     catch (error) { if (!control.signal.aborted) avisarExportacion(error.message || 'No se pudo descargar el archivo.'); }
     finally { if (!control.signal.aborted) { ocupado.current = false; trabajando(''); } }
@@ -207,8 +211,13 @@ export function AuditPanel({ usuario, api = apiReal }) {
                   <button type="button" className={primario} disabled={!!formatoActivo} onClick={() => preparar('xlsx')}>Descargar Excel</button></div>
               </div>
               <p className="audit-help">Las descargas incluyen todos los eventos que coinciden con los filtros, hasta {numero(10000)} por archivo.</p>
-              {formatoActivo && <p role="status" className="audit-notice">Preparando {formatoActivo === 'xlsx' ? 'Excel' : 'CSV'} y comprobando tu sesión…</p>}
+              {formatoActivo && <p role="status" className="audit-notice">Preparando {formatoActivo === 'xlsx' ? 'Excel' : 'CSV'} con los filtros seleccionados…</p>}
               {errorExportacion && <p role="alert" className="audit-alert">{errorExportacion}</p>}
+              {diagnosticoExportacion && <details className="audit-export-summary"><summary>Ver detalle para soporte</summary>
+                <p><strong>Código:</strong> {diagnosticoExportacion.codigo}</p>
+                <p><strong>Operación:</strong> {diagnosticoExportacion.operacion}</p>
+                <p style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{diagnosticoExportacion.mensaje}</p>
+              </details>}
               {mensaje && <p role="status" className="audit-notice">{mensaje}</p>}
               {reporte && <div className={reporte.truncado ? 'audit-export-summary audit-export-summary--partial' : 'audit-export-summary'}>
                 <p><strong>{numero(reporte.incluidos)} eventos incluidos</strong> de {numero(reporte.total)} coincidentes · Generado: {instanteVisible(reporte.generadoEn)}</p>

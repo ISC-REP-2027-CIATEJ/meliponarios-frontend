@@ -107,6 +107,7 @@ function clienteSimulado({ mfa = {}, alConsultar } = {}) {
         : { eventos: [eventoAuditoria()], siguiente_antes_de_id: null };
       const promesa = Promise.resolve({ data: respuesta, error: null });
       promesa.abortSignal = () => promesa;
+      promesa.retry = () => promesa;
       return promesa;
     },
     from() { throw new Error('No se debe consultar una tabla privada al leer la bitácora.'); },

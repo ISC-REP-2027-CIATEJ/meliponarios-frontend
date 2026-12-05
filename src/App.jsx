@@ -3,6 +3,7 @@ import ConfirmEmailPage from "./pages/Register/ConfirmEmailPage";
 import { supabase, confirmacionCorreo, recuperacionPassword } from "./lib/supabase";
 import { observarSesion } from './features/auth/observarSesion.mjs';
 import { SEGURIDAD_ROUTE } from './features/auth/mfaModel.mjs';
+import { PERFIL_ROUTE } from './features/profile/profileModel.mjs';
 import MfaPage from './pages/Security/MfaPage';
 import SessionCheck from './pages/Security/SessionCheck';
 import { FIELD_REVIEWS_ROUTE } from './features/fieldReviews/fieldReviewsModel.mjs';
@@ -34,10 +35,11 @@ const AdminUsersPage = lazy(() => import('./pages/AdminUsers/AdminUsersPage'));
 const OwnerMeliponariosPage = lazy(() => import('./pages/Owner/OwnerMeliponariosPage'));
 const ResearchDashboardPage = lazy(() => import('./pages/Research/ResearchDashboardPage'));
 const ReportsPage = lazy(() => import('./pages/Reports/ReportsPage'));
+const ProfilePage = lazy(() => import('./pages/Profile/ProfilePage'));
 
 function paginaActual() {
   const pagina = window.location.hash.slice(1);
-  return pagina === SEGURIDAD_ROUTE || pagina === ADMIN_ESPECIES_ROUTE || esRutaReportes(pagina) || esRutaInvestigacion(pagina) || pagina === 'administracion/bajas' || pagina === 'agenda-visitas' || pagina === 'administracion/productos' || pagina === 'territorio/equipos' || pagina === ADMIN_COVERAGE_ROUTE || pagina === 'campo/asignaciones-tecnicas' || pagina === 'administracion/asignaciones' || pagina === FIELD_REVIEWS_ROUTE || pagina === ADMIN_USERS_ROUTE || esRutaCliente(pagina) || ["explorar", "mapa", "register", "login"].includes(pagina) ||
+  return pagina === PERFIL_ROUTE || pagina === SEGURIDAD_ROUTE || pagina === ADMIN_ESPECIES_ROUTE || esRutaReportes(pagina) || esRutaInvestigacion(pagina) || pagina === 'administracion/bajas' || pagina === 'agenda-visitas' || pagina === 'administracion/productos' || pagina === 'territorio/equipos' || pagina === ADMIN_COVERAGE_ROUTE || pagina === 'campo/asignaciones-tecnicas' || pagina === 'administracion/asignaciones' || pagina === FIELD_REVIEWS_ROUTE || pagina === ADMIN_USERS_ROUTE || esRutaCliente(pagina) || ["explorar", "mapa", "register", "login"].includes(pagina) ||
     pagina.startsWith("meliponario/")
     ? pagina
     : "explorar";
@@ -136,6 +138,10 @@ function AplicacionPrincipal() {
     onLogout={async () => { await cerrarSesion(); ir('login'); }}
     onBack={() => ir(esInvestigador(user) ? 'investigacion' : 'explorar')}/>;
 
+  if (page === PERFIL_ROUTE)
+    return <Suspense fallback={<main role="status" className="p-10">Preparando tu perfil…</main>}>
+      <ProfilePage user={user} sessionReady={sessionReady} onLogout={cerrarSesion} onAccountChanged={actualizarCuentaAdministrativa}/>
+    </Suspense>;
   if (esRutaReportes(page) || page === 'investigacion/inventario')
     return <Suspense fallback={<main role="status" className="p-10">Preparando reportes.</main>}><ReportsPage user={user} sessionReady={sessionReady} onLogout={cerrarSesion} route={page === 'investigacion/inventario' ? 'reportes/investigacion' : page}/></Suspense>;
   if (esRutaInvestigacion(page))

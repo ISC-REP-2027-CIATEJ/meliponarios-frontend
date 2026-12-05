@@ -1,4 +1,5 @@
 import { autorizarReporte } from '../reports/reportAccess.mjs';
+import { errorAuditoria } from './auditErrors.mjs';
 import { cancelarLectura, errorLectura } from '../reports/rpcPages.mjs';
 import { validId } from '../territory/territoryApi.mjs';
 import { argumentosAuditoria, idEvento, normalizarExportacionAuditoria, normalizarPaginaAuditoria,
@@ -10,11 +11,12 @@ export function crearAuditoriaApi(cliente) {
     cancelarLectura(signal);
     await autorizar(actor);
     cancelarLectura(signal);
-    let peticion = cliente.rpc(nombre, args);
+    let peticion = cliente.rpc(nombre, args, { get: false, head: false });
+    if (nombre === 'admin_exportar_bitacora') peticion = peticion.retry(false);
     if (signal) peticion = peticion.abortSignal(signal);
     const respuesta = await peticion;
     cancelarLectura(signal);
-    if (respuesta.error) throw errorLectura(respuesta.error);
+    if (respuesta.error) throw errorAuditoria(respuesta.error, nombre, respuesta.status);
     await autorizar(actor);
     cancelarLectura(signal);
     return respuesta.data;
