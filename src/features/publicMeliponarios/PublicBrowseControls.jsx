@@ -45,26 +45,27 @@ function opciones(values) {
   return [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es')).map(value => ({ value, label: value }));
 }
 
-export function PublicFilters({ items, filtros, update, clear }) {
+export function PublicFilters({ items, filtros, update, clear, inicio = false }) {
   const [more, setMore] = useState(false);
   const id = useId();
   const municipios = opciones(items.map(item => item.municipio));
   const localidades = opciones(items.filter(item => !filtros.municipio || item.municipio === filtros.municipio).map(item => item.localidad));
   const especies = opciones(items.flatMap(item => item.especies));
-  const productosDisponibles = items.some(item => item.productosDisponibles);
+  const productosDisponibles = items.some(item => item.productosDisponibles && (!inicio || item.productos.length > 0));
+  const hayExtras = !inicio || especies.length > 0 || productosDisponibles;
   return <>
-    <div className="km-filters" aria-label="Filtros de meliponarios">
+    <div className={inicio ? 'km-filters km-filters--inicio' : 'km-filters'} role="group" aria-label="Filtros de meliponarios">
       <FilterSelect icon="both" label="Municipio" value={filtros.municipio} options={municipios} onChange={municipio => update({ municipio, localidad: '' })}/>
       <FilterSelect icon="pin" label="Localidad" value={filtros.localidad} options={localidades} onChange={localidad => update({ localidad })}/>
-      <FilterSelect icon="honey" label="Oferta" value={filtros.oferta} options={ofertasPublicas} onChange={oferta => update({ oferta })}/>
-      <button type="button" className="km-button" aria-expanded={more} aria-controls={more ? id : undefined} onClick={() => setMore(value => !value)}><Icon name="filter" size={16}/>Filtros</button>
-      {Object.values(filtros).some(Boolean) && <button type="button" className="km-button km-button--quiet" onClick={clear}>Limpiar</button>}
+      {!inicio && <FilterSelect icon="honey" label="Oferta" value={filtros.oferta} options={ofertasPublicas} onChange={oferta => update({ oferta })}/>}
+      {hayExtras && <button type="button" className="km-button" aria-expanded={more} aria-controls={id} onClick={() => setMore(value => !value)}><Icon name="filter" size={16}/>{inicio ? 'Más filtros' : 'Filtros'}</button>}
+      {(inicio || Object.values(filtros).some(Boolean)) && <button type="button" className="km-button km-button--quiet" onClick={clear}>{inicio ? 'Limpiar filtros' : 'Limpiar'}</button>}
     </div>
-    {more && <div className="km-panel km-extra-filters" id={id}>
-      <label><input type="checkbox" checked={filtros.activos} onChange={event => update({ activos: event.target.checked })}/>Verificación técnica</label>
+    {hayExtras && <div className="km-panel km-extra-filters" id={id} hidden={!more}>
+      {!inicio && <label><input type="checkbox" checked={filtros.activos} onChange={event => update({ activos: event.target.checked })}/>Verificación técnica</label>}
       {especies.length ? <FilterSelect icon="bee" label="Especie" value={filtros.especie} options={especies} onChange={especie => update({ especie })}/> : null}
       {productosDisponibles && <label><input type="checkbox" checked={filtros.conProductos} onChange={event => update({ conProductos: event.target.checked })}/>Con productos</label>}
-      {(!especies.length || !productosDisponibles) && <p>Los filtros de especies y productos aparecen cuando esos datos están disponibles.</p>}
+      {!inicio && (!especies.length || !productosDisponibles) && <p>Los filtros de especies y productos aparecen cuando esos datos están disponibles.</p>}
     </div>}
   </>;
 }
