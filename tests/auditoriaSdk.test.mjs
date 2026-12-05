@@ -35,8 +35,8 @@ test('SDK instalado: contratos JSON de consulta, cursor bigint, catálogo y expo
       } else if (url.pathname === '/rest/v1/rpc/admin_exportar_bitacora') {
         const cuerpo = JSON.parse(opciones.body);
         protegido.push({ tipo: 'exportacion', cuerpo });
-        assert.equal(cuerpo.p_formato, 'xlsx'); assert(!Object.hasOwn(cuerpo, 'p_limite'));
-        data = exportacionAuditoria({ formato: 'xlsx' });
+        assert(['pdf', 'xlsx'].includes(cuerpo.p_formato)); assert(!Object.hasOwn(cuerpo, 'p_limite'));
+        data = exportacionAuditoria({ formato: cuerpo.p_formato });
       } else if (url.pathname === '/rest/v1/perfiles') {
         assert.equal(url.searchParams.get('select'), 'id,nombre,apellidos,rol_id,activo');
         assert.equal(url.searchParams.get('order'), 'id.asc');
@@ -59,7 +59,10 @@ test('SDK instalado: contratos JSON de consulta, cursor bigint, catálogo y expo
     assert.equal(catalogo[0].activo, false);
     const archivo = await api.exportar(actorAuditoria, filtrosAuditoria, 'xlsx');
     assert.equal(archivo.formato, 'xlsx'); assert.equal(archivo.incluidos, 1);
-    assert.equal(protegido.length, 2);
+    const pdf = await api.exportar(actorAuditoria, filtrosAuditoria, 'pdf');
+    assert.equal(pdf.formato, 'pdf');
+    assert.deepEqual(protegido.filter(item => item.tipo === 'exportacion').map(item => item.cuerpo.p_formato), ['xlsx', 'pdf']);
+    assert.equal(protegido.length, 3);
     assert(llamadas.indexOf('/rest/v1/rpc/kaabmap_mfa_estado') < llamadas.indexOf('/rest/v1/perfiles'));
   } finally { await cliente.auth.stopAutoRefresh(); }
 });

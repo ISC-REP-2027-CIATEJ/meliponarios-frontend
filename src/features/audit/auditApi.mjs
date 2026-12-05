@@ -31,7 +31,7 @@ export function crearAuditoriaApi(cliente) {
       return normalizarPaginaAuditoria(data, consulta, cursor);
     },
     async exportar(actor, entrada, formato, { signal } = {}) {
-      if (!['csv', 'xlsx'].includes(formato)) throw new Error('Elige CSV o Excel.');
+      if (!['pdf', 'xlsx'].includes(formato)) throw new Error('Elige PDF o Excel.');
       const consulta = validarFiltrosAuditoria(entrada);
       const data = await rpc(actor, 'admin_exportar_bitacora', {
         p_formato: formato, ...argumentosAuditoria(consulta),

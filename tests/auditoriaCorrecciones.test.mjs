@@ -1,19 +1,21 @@
 import test from 'node:test';
+import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { normalizarExportacionAuditoria, cambiosEvento, normalizarEventosAuditoria } from '../src/features/audit/auditModel.mjs';
 import { errorAuditoria } from '../src/features/audit/auditErrors.mjs';
-import { contenidoCsvAuditoria, crearArchivoAuditoria } from '../src/features/audit/exportarAuditoria.mjs';
+import { hojasAuditoria, crearArchivoAuditoria } from '../src/features/audit/exportarAuditoria.mjs';
 import { crearAuditoriaApi } from '../src/features/audit/auditApi.mjs';
 import { actorAuditoria, eventoAuditoria, exportacionAuditoria, filtrosAuditoria } from './fixtures/auditoria.mjs';
 
 test('regresión del contrato SQL recibido: filtros es texto y los eventos de exportación no traen cambios crudos', async () => {
   const fila = eventoAuditoria(); delete fila.cambios;
-  for (const formato of ['csv', 'xlsx']) {
+  for (const formato of ['pdf', 'xlsx']) {
     const respuesta = exportacionAuditoria({ formato, filtros: 'desde: 01/12/2026 00:00; hasta: 01/01/2027 00:00', eventos: [fila] });
     const reporte = normalizarExportacionAuditoria(respuesta, filtrosAuditoria, formato);
     assert.equal(typeof reporte.filtrosServidor, 'string');
-    assert(contenidoCsvAuditoria(reporte).includes('Trabajador de campo'));
-    assert((await crearArchivoAuditoria(reporte)).size > 0);
+    assert(hojasAuditoria(reporte)[1].data[1].some(celda => celda.value.includes('Trabajador de campo')));
+    const fuenteBase64 = (await readFile(new URL('../src/features/research/assets/DejaVuSans.ttf', import.meta.url))).toString('base64');
+    assert((await crearArchivoAuditoria(reporte, { fuenteBase64 })).size > 0);
   }
 });
 test('INSERT y DELETE: las claves JSON nulas no convierten un valor que no aplica en un dato vacío', () => {
@@ -46,7 +48,7 @@ test('la exportación usa POST, desactiva reintentos y entrega el error real des
       peticion.retry = valor => { llamadas.push({ reintentos: valor }); return peticion; };
       return peticion;
     } };
-  await assert.rejects(crearAuditoriaApi(cliente).exportar(actorAuditoria, filtrosAuditoria, 'csv'),
+  await assert.rejects(crearAuditoriaApi(cliente).exportar(actorAuditoria, filtrosAuditoria, 'pdf'),
     error => error.code === '23514' && error.diagnostico.mensaje === 'restricción concreta del servidor');
   assert.deepEqual(llamadas.find(llamada => llamada.nombre === 'admin_exportar_bitacora').opciones, { get: false, head: false });
   assert.equal(llamadas.filter(llamada => llamada.nombre === 'admin_exportar_bitacora').length, 1);

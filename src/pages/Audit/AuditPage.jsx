@@ -138,7 +138,8 @@ export function AuditPanel({ usuario, api = apiReal }) {
     exportacion.current = control; ocupado.current = true; trabajando(formato);
     avisarExportacion(''); guardarDiagnostico(null); informar(''); guardarReporte(null);
     try {
-      const nuevo = await api.exportar(usuario, consulta, formato, { signal: control.signal });
+      const exportado = await api.exportar(usuario, consulta, formato, { signal: control.signal });
+      const nuevo = { ...exportado, responsableFiltro: personas.find(persona => persona.id === consulta.actorId)?.nombre };
       if (control.signal.aborted) return;
       guardarReporte(nuevo);
       if (!nuevo.truncado) await guardarArchivo(nuevo, control);
@@ -207,11 +208,11 @@ export function AuditPanel({ usuario, api = apiReal }) {
             <section className="km-panel audit-results" aria-label="Resultados de auditoría" aria-busy={!!formatoActivo}>
               <div className="audit-section-heading"><div><p className="audit-eyebrow">Bitácora consultada</p><h2>Acciones registradas</h2>
                 <p>{numero(datos.eventos.length)} eventos en esta página · {fechaVisible(consulta.inicio)} al {fechaVisible(consulta.fin)}</p></div>
-                <div className="audit-export-buttons"><button type="button" className={boton} disabled={!!formatoActivo} onClick={() => preparar('csv')}>Descargar CSV</button>
+                <div className="audit-export-buttons"><button type="button" className={boton} disabled={!!formatoActivo} onClick={() => preparar('pdf')}>Descargar PDF</button>
                   <button type="button" className={primario} disabled={!!formatoActivo} onClick={() => preparar('xlsx')}>Descargar Excel</button></div>
               </div>
               <p className="audit-help">Las descargas incluyen todos los eventos que coinciden con los filtros, hasta {numero(10000)} por archivo.</p>
-              {formatoActivo && <p role="status" className="audit-notice">Preparando {formatoActivo === 'xlsx' ? 'Excel' : 'CSV'} con los filtros seleccionados…</p>}
+              {formatoActivo && <p role="status" className="audit-notice">Preparando {formatoActivo === 'xlsx' ? 'Excel' : 'PDF'} con los filtros seleccionados…</p>}
               {errorExportacion && <p role="alert" className="audit-alert">{errorExportacion}</p>}
               {diagnosticoExportacion && <details className="audit-export-summary"><summary>Ver detalle para soporte</summary>
                 <p><strong>Código:</strong> {diagnosticoExportacion.codigo}</p>

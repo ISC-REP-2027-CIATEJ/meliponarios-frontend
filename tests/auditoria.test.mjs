@@ -4,7 +4,7 @@ import { argumentosAuditoria, cambiosEvento, idEvento, inicioDiaMexico, normaliz
   normalizarExportacionAuditoria, normalizarPaginaAuditoria, periodoAuditoria, validarFiltrosAuditoria,
   valorCambio } from '../src/features/audit/auditModel.mjs';
 import { crearAuditoriaApi } from '../src/features/audit/auditApi.mjs';
-import { celdaCsv, contenidoCsvAuditoria, crearArchivoAuditoria, descargarAuditoria,
+import { crearArchivoAuditoria, descargarAuditoria,
   hojasAuditoria } from '../src/features/audit/exportarAuditoria.mjs';
 import { actorAuditoria, eventoAuditoria, exportacionAuditoria, filtrosAuditoria,
   personaAuditoria } from './fixtures/auditoria.mjs';
@@ -57,27 +57,29 @@ test('detalle: se conservan nombres y enmascaramiento del backend; vacío y no a
 test('exportación: valida conteos y marca un archivo parcial; rechaza cambios incompletos', () => {
   const parcial = normalizarExportacionAuditoria(exportacionAuditoria({
     eventos_coincidentes: 10001, truncado: true, maximo: 1,
-  }), filtrosAuditoria, 'csv');
+  }), filtrosAuditoria, 'pdf');
   assert.equal(parcial.total, 10001); assert.equal(parcial.truncado, true);
   assert.throws(() => normalizarExportacionAuditoria(exportacionAuditoria({
     eventos_exportados: 2,
-  }), filtrosAuditoria, 'csv'));
+  }), filtrosAuditoria, 'pdf'));
   assert.throws(() => normalizarExportacionAuditoria(exportacionAuditoria({
     eventos_coincidentes: 10001,
-  }), filtrosAuditoria, 'csv'));
+  }), filtrosAuditoria, 'pdf'));
   assert.throws(() => normalizarExportacionAuditoria(exportacionAuditoria(), filtrosAuditoria, 'xlsx'));
 });
 
-test('CSV: neutraliza fórmulas y conserva acentos, comillas, saltos y metadatos del reporte', () => {
-  assert.equal(celdaCsv(' =HYPERLINK("x")'), '"\' =HYPERLINK(""x"")"');
-  assert.equal(celdaCsv('\ttexto'), '"\'\ttexto"');
-  const reporte = normalizarExportacionAuditoria(exportacionAuditoria({
-    eventos: [eventoAuditoria({ actor_nombre: '=SUM(1,2)', descripcion: 'Teléfono "nuevo"\nSegunda línea' })],
-  }), filtrosAuditoria, 'csv');
-  const csv = contenidoCsvAuditoria(reporte);
-  assert(csv.startsWith('\uFEFF')); assert(csv.includes('"\'=SUM(1,2)"'));
-  assert(csv.includes('"Teléfono ""nuevo""\nSegunda línea"'));
-  assert(csv.includes('2026-12-01')); assert(csv.includes(reporte.exportacionId));
+test('reporte compacto: conserva seis columnas y elimina identificadores y metadatos repetidos', () => {
+  const reporte = normalizarExportacionAuditoria(exportacionAuditoria(), filtrosAuditoria, 'pdf');
+  const hojas = hojasAuditoria(reporte);
+  assert.equal(hojas[1].data[0].length, 6);
+  assert.deepEqual(hojas[1].data[0].map(celda => celda.value),
+    ['Fecha y hora (CDMX)', 'Responsable', 'Acción', 'Registro', 'Origen', 'Detalle']);
+  const texto = hojas.flatMap(hoja => hoja.data.flat().map(celda => celda?.value || '')).join('\n');
+  assert(texto.includes('Persona de prueba'));
+  assert(texto.includes('Trabajador de campo'));
+  assert(!texto.includes(reporte.exportacionId));
+  assert(!texto.includes(reporte.eventos[0].registro_id));
+  assert(!texto.includes('Valores anteriores'));
 });
 
 test('Excel real: texto tipado sin fórmulas y archivo compatible con la dependencia instalada', async () => {
@@ -85,8 +87,8 @@ test('Excel real: texto tipado sin fórmulas y archivo compatible con la depende
     formato: 'xlsx', eventos: [eventoAuditoria({ actor_nombre: '=SUM(1,2)' })],
   }), filtrosAuditoria, 'xlsx');
   const hojas = hojasAuditoria(reporte);
-  const celda = hojas[1].data[1][3];
-  assert.equal(celda.type, String); assert.equal(celda.value, '=SUM(1,2)');
+  const celda = hojas[1].data[1][1];
+  assert.equal(celda.type, String); assert(celda.value.startsWith('=SUM(1,2)'));
   const archivo = await crearArchivoAuditoria(reporte);
   const bytes = new Uint8Array(await archivo.arrayBuffer());
   assert.equal(bytes[0], 0x50); assert.equal(bytes[1], 0x4b);
@@ -119,7 +121,7 @@ test('permisos: sin MFA completo no se envía ninguna consulta ni exportación d
   const { cliente, llamadas } = clienteSimulado({ mfa: { aal: 'aal1', requiereVerificacion: true } });
   const api = crearAuditoriaApi(cliente);
   await assert.rejects(api.consultar(actorAuditoria, filtrosAuditoria), /dos pasos/);
-  await assert.rejects(api.exportar(actorAuditoria, filtrosAuditoria, 'csv'), /dos pasos/);
+  await assert.rejects(api.exportar(actorAuditoria, filtrosAuditoria, 'pdf'), /dos pasos/);
   await assert.rejects(api.personas(actorAuditoria), /dos pasos/);
   assert(llamadas.every(llamada => llamada.nombre === 'kaabmap_mfa_estado'));
 });
@@ -136,7 +138,7 @@ test('cancelación: una consulta abortada no inicia peticiones y un exportar no 
   await assert.rejects(api.consultar(actorAuditoria, filtrosAuditoria, { signal: control.signal }), { name: 'AbortError' });
   assert.equal(llamadas.length, 0);
   await api.consultar(actorAuditoria, filtrosAuditoria, { antesDeId: '200' });
-  await api.exportar(actorAuditoria, filtrosAuditoria, 'csv');
+  await api.exportar(actorAuditoria, filtrosAuditoria, 'pdf');
   const lectura = llamadas.find(llamada => llamada.nombre === 'admin_consultar_bitacora');
   const descarga = llamadas.find(llamada => llamada.nombre === 'admin_exportar_bitacora');
   assert.equal(lectura.args.p_antes_de_id, '200'); assert.equal(lectura.args.p_limite, 50);
@@ -146,7 +148,7 @@ test('cancelación: una consulta abortada no inicia peticiones y un exportar no 
 
 test('se vuelve a comprobar el acceso antes de ofrecer el archivo al navegador', async () => {
   let comprobaciones = 0;
-  const reporte = normalizarExportacionAuditoria(exportacionAuditoria(), filtrosAuditoria, 'csv');
+  const reporte = normalizarExportacionAuditoria(exportacionAuditoria({ formato: 'xlsx' }), filtrosAuditoria, 'xlsx');
   await assert.rejects(descargarAuditoria(reporte, async () => {
     comprobaciones++;
     if (comprobaciones === 2) throw new Error('El acceso de la cuenta cambió.');

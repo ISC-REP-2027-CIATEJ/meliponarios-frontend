@@ -160,7 +160,7 @@ export function normalizarPaginaAuditoria(data, consulta, antesDeId = null) {
 }
 
 export function normalizarExportacionAuditoria(data, consulta, formato) {
-  if (!objeto(data) || !['csv', 'xlsx'].includes(formato) || data.formato !== formato ||
+  if (!objeto(data) || !['pdf', 'xlsx'].includes(formato) || data.formato !== formato ||
       !fechaHoraValida(data.generado_en) || !['string', 'number'].includes(typeof data.exportacion_id) ||
       !String(data.exportacion_id) || typeof data.filtros !== 'string') throw incompleta();
   const { eventos_exportados: incluidos, eventos_coincidentes: total, truncado, maximo } = data;

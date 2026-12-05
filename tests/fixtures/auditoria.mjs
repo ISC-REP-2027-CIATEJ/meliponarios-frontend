@@ -13,7 +13,7 @@ export function eventoAuditoria(cambios = {}) {
     ...cambios };
 }
 export function exportacionAuditoria(cambios = {}) {
-  return { exportacion_id: '00000000-0000-4000-8000-000000000010', formato: 'csv',
+  return { exportacion_id: '00000000-0000-4000-8000-000000000010', formato: 'pdf',
     generado_en: '2026-12-04T00:35:00Z', eventos: [eventoAuditoria()],
     eventos_exportados: 1, eventos_coincidentes: 1, truncado: false, maximo: 10000,
     filtros: 'desde: 01/12/2026 00:00; hasta: 01/01/2027 00:00', ...cambios };
