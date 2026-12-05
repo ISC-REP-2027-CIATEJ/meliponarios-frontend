@@ -30,7 +30,7 @@ export default function RevisionRegistro({ record, userId, bloqueado }) {
   }
   return <section className="km-panel km-inset mb-5">
     <h2 className="text-xl font-bold">Revisión y publicación</h2>
-    <p className="mt-2 text-sm">La revisión básica, la verificación en campo y la validación técnica forman parte del proceso. Supabase determina cuándo aparece la ficha en el mapa.</p>
+    <p className="mt-2 text-sm">La revisión básica, la verificación en campo y la validación técnica forman parte del proceso. La ficha aparecerá en el mapa al cumplir los requisitos de publicación.</p>
     <ul className="my-4 grid gap-2 rounded-2xl bg-soft p-4">
       <li><strong>Registro básico</strong> · {record?.estado === 'aprobada' ? 'Aprobado' : (record?.estado || 'Por guardar').replaceAll('_',' ')}</li>
       <li><strong>Ficha técnica</strong> · Consulta el resultado de la visita con el equipo de campo.</li>

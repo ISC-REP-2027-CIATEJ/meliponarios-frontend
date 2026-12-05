@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import AuthLayout from '../../components/AuthLayout';
+import WorkspaceHeader from '../../components/WorkspaceHeader';
+import { OwnerHeader } from '../../components/ClientNavigation';
 import { mfaApi } from '../../services/authService';
 import { codigoTotpValido } from '../../features/auth/mfaModel.mjs';
 import './MfaPage.css';
@@ -88,12 +90,11 @@ export default function MfaPage({ user, obligatoria = false, onVerified, onLogou
   const pendienteReinicio = fase === 'pendiente' || fase === 'vinculando';
   const finalizar = () => ejecutar(async () => { await onVerified(); });
 
-  return <AuthLayout>
-    <section className="km-panel km-auth-card km-mfa" aria-labelledby="access-title" aria-busy={busy}>
+  const Titulo = requiere ? 'h1' : 'h2';
+  const contenido = <section className={requiere ? 'km-panel km-auth-card km-mfa' : 'km-panel km-inset km-mfa'} aria-labelledby="access-title" aria-busy={busy}>
       <span className="km-mfa-icon"><Shield check={completada}/></span>
-      <p className="km-mfa-eyebrow">SEGURIDAD DE LA CUENTA</p>
-      <h1 id="access-title" className="km-page-title">{completada ? 'Tu cuenta está protegida' :
-        fase === 'codigo' ? 'Verifica tu identidad' : 'Protege tu cuenta'}</h1>
+      <Titulo id="access-title" className="km-page-title">{completada ? 'Tu cuenta está protegida' :
+        fase === 'codigo' ? 'Verifica tu identidad' : 'Protege tu cuenta'}</Titulo>
       <p className="km-mfa-intro">{completada ? 'La verificación en dos pasos está activa y esta sesión ya fue verificada.' :
         fase === 'codigo' ? 'Abre tu aplicación de autenticación y escribe el código de KaabMap para continuar.' :
           admin ? 'Administración requiere verificación en dos pasos. Vincula una aplicación de autenticación para continuar.' :
@@ -163,6 +164,12 @@ export default function MfaPage({ user, obligatoria = false, onVerified, onLogou
         <div className="km-mfa-actions"><button className="km-button" onClick={() => reinicioDialog.current.close()}>Conservar vinculación</button>
           <button className="km-button km-button--primary" onClick={() => { reinicioDialog.current.close(); setEstado(null); setMostrarClave(false); void ejecutar(() => mfaApi.reiniciar(user.id, factor)); }}>Reiniciar vinculación</button></div>
       </dialog>
-    </section>
-  </AuthLayout>;
+    </section>;
+  return requiere ? <AuthLayout>{contenido}</AuthLayout> : <div className="km-with-nav">
+    <OwnerHeader user={user} onLogout={onLogout} current="seguridad"/>
+    <main className="km-container km-workspace">
+      <WorkspaceHeader title="Seguridad de la cuenta" description="Administra la verificación en dos pasos de tu cuenta."/>
+      {contenido}
+    </main>
+  </div>;
 }

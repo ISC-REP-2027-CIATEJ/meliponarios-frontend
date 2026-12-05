@@ -1,3 +1,5 @@
+import WorkspaceHeader from '../../components/WorkspaceHeader';
+import AccessState from '../../components/AccessState';
 import AdminAccountDialog from './AdminAccountDialog';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { OwnerHeader } from '../../components/ClientNavigation';
@@ -126,8 +128,8 @@ export default function AdminUsersPage({ user, sessionReady = true, onLogout, on
 
   return <div className="km-with-nav km-admin-users">
     <OwnerHeader user={user} sessionReady={sessionReady} onLogout={onLogout}/>
-    {!sessionReady ? <main className="mx-auto max-w-7xl px-5 py-16" role="status">Comprobando tu sesión…</main> : !allowed ? <main className="mx-auto max-w-2xl px-5 py-16"><div className="rounded-3xl border border-solid border-line bg-white p-8"><p className="text-xs font-bold uppercase tracking-widest text-bosque">Administración de usuarios</p><h1 className="mt-3 text-3xl font-bold">Acceso restringido</h1><p className="mt-4 leading-relaxed text-muted">Este apartado requiere una cuenta de administrador general activa.</p><a href={user ? '#explorar' : '#login'} className={`${primary} mt-6 no-underline`}>{user ? 'Volver a Explorar' : 'Iniciar sesión'}</a></div></main> : <main className="km-container km-workspace">
-        <div className="km-work-banner km-page-heading"><div><h1 className="km-page-title">Usuarios de KaabMap</h1><p className="mt-3 max-w-xl text-sm leading-relaxed text-muted">Consulta los perfiles y administra los permisos de acceso de tu equipo.</p></div><button type="button" className={button} disabled={loading || saving} onClick={() => { setNotice(''); refresh(); }}><span aria-hidden="true">↻</span>{loading ? 'Actualizando…' : 'Actualizar lista'}</button></div>
+    {!allowed ? <AccessState user={user} ready={sessionReady} section="Administración de usuarios" required="Esta sección requiere una cuenta de administrador general."/> : <main className="km-container km-workspace">
+        <WorkspaceHeader title="Usuarios de KaabMap" description="Consulta los perfiles y administra los permisos de acceso de tu equipo."><button type="button" className={button} disabled={loading || saving} onClick={() => { setNotice(''); refresh(); }}><span aria-hidden="true">↻</span>{loading ? 'Actualizando…' : 'Actualizar lista'}</button></WorkspaceHeader>
         {creating && (loading ? <p className="km-status" role="status">Preparando el formulario de cuenta…</p>
           : !error && !data.roles.length && <p className="km-status" role="alert">No hay roles disponibles para crear una cuenta.</p>)}
         <section aria-label="Resumen de usuarios" className="km-summary-grid">{[['Usuarios registrados', data.perfiles.length, 'Perfiles en la plataforma'], ['Activos', active, 'Con acceso habilitado'], ['Inactivos', data.perfiles.length - active, 'Con acceso deshabilitado'], ['Administradores activos', admins, 'Administración general']].map(([label, value, caption]) => <div key={label} className="km-panel km-summary-card"><p className="text-xs font-semibold text-muted">{label}</p><p className="mt-3 text-3xl font-bold tracking-tight">{loading || error ? '—' : value}</p><p className="mt-2 text-[11px] leading-relaxed text-muted">{caption}</p></div>)}</section>

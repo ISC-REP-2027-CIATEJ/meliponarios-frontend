@@ -107,7 +107,7 @@ test('rechaza datos, rutas y posiciones de imágenes ajenas o mal formadas', () 
   for (const data of [[{ ...foto(), ruta_storage: id(3) + '/foto.webp' }], [{ ...foto(), ruta_storage: mid + '/../foto.webp' }],
     [{ ...foto(), ruta_storage: mid + '/foto.webp?token=otro' }], [{ ...foto(), posicion: 6 }],
     [foto(2, 1), foto(3, 1)], Array.from({ length: 6 }, (_, i) => foto(i + 2, i + 1))]) {
-    assert.throws(() => normalizarFotosPropias(data, mid), /contrato/);
+    assert.throws(() => normalizarFotosPropias(data, mid), /comprobar las fotografías/);
   }
 });
 

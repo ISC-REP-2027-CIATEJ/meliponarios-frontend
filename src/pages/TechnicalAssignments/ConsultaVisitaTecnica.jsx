@@ -21,7 +21,7 @@ export default function ConsultaVisitaTecnica({ fila, user, ocupado = false, chi
   if (!actual) return <p role="status" className="vt-notice">Consultando la ficha y los registros de esta visita…</p>;
   if (actual.error) return <div className="vt-error" role="alert"><p>{actual.error}</p><button type="button" className="km-button" disabled={ocupado} onClick={refrescar}>Volver a consultar la visita</button></div>;
   return <div className="vt-consulta">
-    <div className="vt-section-toolbar"><p>Información correspondiente a esta visita.</p><button type="button" className="km-button" disabled={ocupado} onClick={refrescar}>Actualizar ficha y evidencias</button></div>
+    <div className="vt-section-toolbar"><button type="button" className="km-button" disabled={ocupado} onClick={refrescar}>Actualizar ficha y fotografías</button></div>
     <FichaTecnicaDetalle detalle={actual.data} fila={fila} actualizar={refrescar} ocupado={ocupado} pestana={pestana} elegirPestana={elegirPestana}/>
     {children?.(actual.data)}
   </div>;

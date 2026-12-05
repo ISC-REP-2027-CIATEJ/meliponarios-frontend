@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { OwnerHeader } from '../../components/ClientNavigation';
+import AccessState from '../../components/AccessState';
+import WorkspaceHeader from '../../components/WorkspaceHeader';
 import ProfileAvatar from '../../components/ProfileAvatar';
 import { perfilApi } from '../../features/profile/profileService';
 import { datosPerfil, prepararAvatar } from '../../features/profile/profileModel.mjs';
@@ -12,12 +14,8 @@ const formularioPerfil = perfil => ({ nombre: perfil.nombre, apellidos: perfil.a
 export default function ProfilePage({ user, sessionReady, onLogout, onAccountChanged }) {
   return <div className="field-review km-with-nav">
     <OwnerHeader user={user} sessionReady={sessionReady} onLogout={onLogout} current="perfil"/>
-    <main className="km-container km-workspace">
-      {!sessionReady ? <p role="status">Preparando tu perfil…</p> : !user ? <section className="km-panel km-inset">
-        <h1 className="km-page-title">Mi perfil</h1><p>Inicia sesión para consultar y editar tu información.</p>
-        <a className={primario} href="#login">Iniciar sesión</a>
-      </section> : <ProfilePanel key={user.id} user={user} onAccountChanged={onAccountChanged}/>}
-    </main>
+    {sessionReady && user ? <main className="km-container km-workspace"><ProfilePanel key={user.id} user={user} onAccountChanged={onAccountChanged}/></main>
+      : <AccessState user={user} ready={sessionReady} section="Mi perfil" required="Inicia sesión para consultar y editar tu perfil."/>}
   </div>;
 }
 
@@ -142,10 +140,9 @@ export function ProfilePanel({ user, onAccountChanged, api = perfilApi }) {
   }
 
   return <section className="profile-page" aria-label="Edición de mi perfil">
-    <header className="km-work-banner profile-heading"><div><p className="profile-eyebrow">Tu cuenta</p>
-      <h1 className="km-page-title">Mi perfil</h1><p>Actualiza tus datos personales y la fotografía con la que identificas tu cuenta.</p></div>
+    <WorkspaceHeader title="Mi perfil" description="Actualiza tus datos personales y la fotografía de tu cuenta.">
       <button className={boton} type="button" disabled={!!operacion} onClick={volverConsultar}>Volver a consultar</button>
-    </header>
+    </WorkspaceHeader>
     {!respuesta ? <p role="status" className="profile-notice">Consultando tu información…</p>
       : respuesta.error ? <div role="alert" className="profile-alert"><p>{respuesta.error}</p>
         <button className={boton} onClick={volverConsultar}>Reintentar</button></div>

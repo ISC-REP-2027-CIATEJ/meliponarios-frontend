@@ -14,6 +14,9 @@ export function crearSesionSegura(cliente, mfa) {
     if (seguridad.requiereMfa || mfa.verificando(usuario.id)) return { ...user, mfaRequired: true };
     const { data: perfil, error } = await cliente.from('perfiles').select('rol_id, activo, nombre, apellidos, foto_perfil_storage').eq('id', usuario.id).maybeSingle();
     if (error) throw new Error('No se pudo validar tu perfil. Vuelve a consultar tu sesión.');
+    if (perfil?.activo === false) {
+      throw Object.assign(new Error('Contacta con la administración para revisar el estado de tu cuenta.'), { code: 'ACCOUNT_INACTIVE' });
+    }
     if (!perfil || perfil.activo !== true || Number(perfil.rol_id) !== seguridad.roleId) {
       throw new Error('No encontramos un perfil activo con los permisos esperados para esta cuenta.');
     }

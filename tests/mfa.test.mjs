@@ -80,7 +80,7 @@ test('error del RPC no cierra sesión ni lo interpreta como usuario público', a
 test('perfil inactivo o con rol distinto nunca se autoriza', async () => {
   for (const profile of [{ rol_id: 1, activo: false }, { rol_id: 2, activo: true }]) {
     const e = entorno({ aal: 'aal2', factores: [factorTotp()], profile });
-    await assert.rejects(e.sesion.getSession(), /perfil activo/);
+    await assert.rejects(e.sesion.getSession(), profile.activo ? /perfil activo/ : { code: 'ACCOUNT_INACTIVE' });
   }
 });
 

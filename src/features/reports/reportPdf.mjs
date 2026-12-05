@@ -37,8 +37,7 @@ export async function crearDisenoPdf({ titulo, area, asunto, sello, pie, fuenteB
     const lineas = dividir(titulo, ancho - (sello ? 63 : 0), 17);
     const alto = 22 + lineas.length * 7;
     doc.setFillColor(c.bosque); doc.rect(0, 0, ancho + 2 * margen, alto, 'F');
-    doc.setFillColor(c.miel); doc.rect(margen, 8, 3, 3, 'F');
-    texto('KaabMap  /  ' + area, margen + 6, 11, 9, c.suave);
+    texto('KaabMap  /  ' + area, margen, 11, 9, c.suave);
     lineas.forEach((linea, i) => texto(linea, margen, 21 + i * 7, 17, c.blanco));
     if (sello) texto(sello, margen + ancho, 11, 8, c.suave, 'right');
     y = alto + 7;

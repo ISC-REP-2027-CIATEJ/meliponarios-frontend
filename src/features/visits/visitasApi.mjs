@@ -14,7 +14,7 @@ export function crearVisitasApi(cliente) {
   async function ejecutar(consulta) {
     const {data,error} = await consulta;
     if (error) throw new Error(['PGRST202','42883'].includes(error.code)
-      ? 'El servicio de agenda aún no está habilitado en este proyecto. Consulta con el responsable del backend.'
+      ? 'La agenda no está disponible en este momento.'
       : error.code === '42501' ? 'Tu cuenta ya no tiene acceso a estas visitas.' : 'No se pudo consultar la agenda. Actualiza para volver a intentarlo.');
     return data;
   }

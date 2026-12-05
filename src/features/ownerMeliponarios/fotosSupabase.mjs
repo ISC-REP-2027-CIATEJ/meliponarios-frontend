@@ -13,7 +13,7 @@ export class ErrorFotos extends Error {
   }
 }
 const falloLectura = () => new ErrorFotos('No pudimos consultar tus fotografías. Actualiza la galería e inténtalo de nuevo.');
-const datosInvalidos = () => new ErrorFotos('La respuesta de fotografías no coincide con el contrato esperado. Actualiza y consulta al backend si continúa.');
+const datosInvalidos = () => new ErrorFotos('No pudimos comprobar las fotografías de este registro. Actualiza la galería y avisa a la administración si continúa el problema.');
 
 export function normalizarFotosPropias(data, id) {
   if (!Array.isArray(data) || data.length > MAX_FOTOS || !UUID.test(id ?? '')) throw datosInvalidos();
@@ -39,7 +39,7 @@ export function validarFotoPreparada(value) {
   return { blob: value.blob, descripcion: descripcion || null };
 }
 
-function urlSegura(value, origen) {
+export function urlSegura(value, origen) {
   try {
     const url = new URL(value), base = new URL(origen);
     const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
@@ -47,7 +47,7 @@ function urlSegura(value, origen) {
       url.pathname.startsWith('/storage/v1/object/sign/' + BUCKET_FOTOS + '/') ? url.href : null;
   } catch { return null; }
 }
-function sinObjeto(error) {
+export function sinObjeto(error) {
   const status = Number(error?.statusCode || error?.status);
   return (error?.code || error?.error) === 'NoSuchKey' || [400, 404].includes(status) && /^(?:object not found|the specified key does not exist)\.?$/i.test(error?.message || '');
 }
@@ -123,7 +123,7 @@ export function crearApiFotos(client, { origenAlmacenamiento = '' } = {}) {
         if (error.code === '23514') throw new ErrorFotos('El servidor indica que ya hay cinco imágenes. Actualiza la galería.');
         if (error.code === '42501') throw new ErrorFotos('Tu cuenta no tiene permiso para añadir fotografías a este meliponario.');
         if (error.code === '22023') throw new ErrorFotos('El servidor rechazó el formato o la descripción de la fotografía.');
-        if (['PGRST202', '42883'].includes(error.code)) throw new ErrorFotos('El backend debe comprobar que la función de reserva esté disponible.');
+        if (['PGRST202', '42883'].includes(error.code)) throw new ErrorFotos('La carga de fotografías no está disponible en este momento.');
         throw new ErrorFotos('No pudimos confirmar la reserva. Actualiza y comprueba antes de repetir.', { requiereComprobar: true, fase: 'reserva' });
       }
       let reserva;

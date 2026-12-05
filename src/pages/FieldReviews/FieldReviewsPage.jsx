@@ -5,6 +5,11 @@ import { OwnerHeader } from '../../components/ClientNavigation';
 import { mapConfig } from '../Map/mapConfig';
 import { obtenerSolicitudesCampo, obtenerFichaCampo, tomarSolicitudCampo, resolverSolicitudCampo } from '../../features/territory/territoryService';
 import { REVIEW_STATES, REVIEW_TABS, REVIEW_CHECKS, canReview, minimumDataErrors, validateDecision, formatReviewDate, validCoordinates } from '../../features/fieldReviews/fieldReviewsModel.mjs';
+import ReviewPhotos from './ReviewPhotos';
+import WorkspaceHeader from '../../components/WorkspaceHeader';
+import AccessState from '../../components/AccessState';
+import { RecordFacts, RecordNote } from '../../components/RecordDetails';
+import { instanteVisible } from '../../features/visits/fechasVisita.mjs';
 import './FieldReviewsPage.css';
 
 const button = 'km-button';
@@ -22,7 +27,7 @@ function StateTag({ state }) {
 
 export default function FieldReviewsPage({ user, sessionReady = true, onLogout }) {
   return <div className="field-review km-with-nav"><OwnerHeader user={user} sessionReady={sessionReady} onLogout={onLogout}/>
-    {!sessionReady ? <main className="mx-auto max-w-6xl p-10" role="status">Comprobando tu sesión.</main> : ![3,4].includes(Number(user?.roleId)) ? <main className="mx-auto max-w-xl p-10"><h1 className="text-3xl font-bold">Solicitudes de campo</h1><p className="my-5 leading-relaxed">Este panel requiere una cuenta de coordinador o trabajador de campo activa. El administrador asigna las zonas desde Asignaciones.</p><a className={button} href={user ? '#explorar' : '#login'}>{user ? 'Volver a Explorar' : 'Iniciar sesión'}</a></main> : <RealWorkspace key={user.id} user={user}/>}
+    {sessionReady && [3,4].includes(Number(user?.roleId)) ? <RealWorkspace key={user.id} user={user}/> : <AccessState user={user} ready={sessionReady} section="Solicitudes básicas" required="Acceso para coordinadores y trabajadores de campo con una zona asignada."/>}
   </div>;
 }
 
@@ -72,7 +77,7 @@ function RealWorkspace({ user }) {
       if (action === 'tomar') await tomarSolicitudCampo(user.id, id);
       else await resolverSolicitudCampo(user.id, id, action === 'correccion' ? 'solicitar_correccion' : action, values.note);
       if (!live.current) return;
-      setNotice(action === 'tomar' ? 'Solicitud tomada en Supabase. Actualizando la ficha.' : 'Decisión registrada en Supabase. La publicación pública es un paso posterior.');
+      setNotice(action === 'tomar' ? 'Solicitud tomada. Estamos actualizando la ficha.' : 'Decisión registrada. La publicación pública es un paso posterior.');
       refresh();
       if (action === 'tomar') await open(id);
     } catch (failure) {
@@ -86,11 +91,10 @@ function RealWorkspace({ user }) {
   const effectiveUser = { ...user, roleId: data?.rol_id ?? user.roleId };
   const pages = Math.max(1, Math.ceil((data?.total || 0) / 20));
   return <main className="km-container km-workspace">
-    <nav className="km-tab-strip km-workspace-bar" aria-label="Trabajo de campo"><a className={primary} href="#campo/solicitudes" aria-current="page">Solicitudes básicas</a><a className={button} href="#campo/asignaciones-tecnicas">{Number(user.roleId) === 3 ? 'Asignar meliponarios' : 'Meliponarios asignados'}</a></nav>
-    <div className="km-work-banner km-page-heading"><div><h1 className="km-page-title">Solicitudes básicas de mis zonas</h1><p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">Las solicitudes básicas llegan automáticamente por las zonas asignadas a tu cuenta. La asignación de un meliponario para su visita técnica se realiza después de esta revisión.</p></div><button type="button" className={button} disabled={loading || busy} onClick={refresh}>{loading ? 'Actualizando…' : 'Actualizar bandeja'}</button></div>
+    <WorkspaceHeader title="Solicitudes básicas de mis zonas" description="Consulta los registros enviados en tus zonas y revisa sus datos antes de la visita técnica."><button type="button" className={button} disabled={loading || busy} onClick={refresh}>{loading ? 'Actualizando…' : 'Actualizar bandeja'}</button></WorkspaceHeader>
     {notice && <p className="mb-5 rounded-xl bg-soft p-4 text-sm" role="status">{notice}</p>}
-    {error && <div className="mb-5 rounded-xl bg-[#fff0e5] p-4 text-sm" role="alert"><p>{error}</p><p className="mt-2">Actualiza para comprobar el estado actual. No se repiten operaciones automáticamente.</p></div>}
-    {loading ? <p role="status" className="py-10">Consultando Supabase.</p> : data && <>
+    {error && <div className="mb-5 rounded-xl bg-[#fff0e5] p-4 text-sm" role="alert"><p>{error}</p><p className="mt-2">Actualiza la bandeja para comprobar el estado actual antes de continuar.</p></div>}
+    {loading ? <p role="status" className="py-10">Cargando solicitudes…</p> : data && <>
       <section className="mb-6 rounded-2xl bg-soft p-5" aria-label="Zonas asignadas"><h2 className="text-sm font-bold">Tus zonas activas</h2><p className="mt-2 text-sm leading-relaxed">{data.zonas.length ? data.zonas.map(zone => zone.nombre).join(' · ') : 'No tienes zonas activas asignadas. El administrador general debe asignarte una zona para recibir solicitudes.'}</p>{Number(effectiveUser.roleId) === 3 && <p className="mt-3 text-xs">Como coordinador puedes consultar las solicitudes. Las decisiones corresponden al trabajador de campo.</p>}</section>
       <section className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Estados de solicitudes">{REVIEW_TABS.map(tab => <button key={tab.id} type="button" disabled={busy} aria-pressed={status === tab.id} className="km-panel km-queue-filter" onClick={() => changeStatus(tab.id)}><span className="block text-sm text-[#68765e]">{tab.label}</span><span className="mt-2 block text-3xl font-bold">{data.contadores[tab.id]}</span></button>)}</section>
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.4fr)]">
@@ -109,13 +113,24 @@ function RequestDetails({ record, user, headingRef, onClose, onDecision, onTake,
   const total = record.abejas.reduce((sum, bee) => sum + bee.cajas + bee.jobones, 0);
   return <>
     <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><span className="text-xs font-semibold tracking-wider text-muted">FICHA · {record.folio}</span><button type="button" className={button} onClick={onClose}>Cerrar ficha</button></div>
-    <h2 id="request-details-title" ref={headingRef} tabIndex={-1} className="text-2xl font-extrabold tracking-tight">{record.nombre}</h2><div className="mb-6 mt-3 flex flex-wrap items-center gap-3"><StateTag state={record.estado}/><span className="text-xs text-[#69785f]">Intento {record.numeroIntento} · {formatReviewDate(record.enviadoEn)}</span></div>
-    <dl className="grid gap-4 rounded-2xl bg-[#f4f6f0] p-5 text-sm sm:grid-cols-2"><div><dt className="text-xs font-semibold text-[#6a795f]">Localidad</dt><dd className="ml-0 mt-1 font-semibold">{record.localidad}</dd></div><div><dt className="text-xs font-semibold text-[#6a795f]">Municipio</dt><dd className="ml-0 mt-1 font-semibold">{record.municipio}</dd></div><div><dt className="text-xs font-semibold text-[#6a795f]">Colonias declaradas</dt><dd className="ml-0 mt-1 font-semibold">{total} en cajas tecnificadas y jobones</dd></div><div><dt className="text-xs font-semibold text-[#6a795f]">Actividades</dt><dd className="ml-0 mt-1">{[record.vendeMiel && 'Venta de miel', record.recibeVisitas && 'Recibe visitas'].filter(Boolean).join(' · ') || 'Sin actividades indicadas'}</dd></div></dl>
-    <section className="mt-7"><h3 className="text-base font-bold">Descripción y referencia</h3><p className="mt-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-muted">{record.descripcion || 'Sin descripción.'}</p><p className="mt-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-muted">{record.referencia || 'Sin referencia de ubicación.'}</p></section>
+    <h2 id="request-details-title" ref={headingRef} tabIndex={-1} className="mb-4 wrap-anywhere text-2xl font-extrabold tracking-tight">{record.nombre}</h2>
+    <RecordFacts items={[
+      ['Envío registrado (CDMX)', instanteVisible(record.enviadoEn), true],
+      ['Estado de revisión', <StateTag key="estado" state={record.estado}/>], ['Intento', record.numeroIntento],
+      ['Localidad', record.localidad], ['Municipio', record.municipio],
+      ['Colonias declaradas', total + ' en cajas tecnificadas y jobones'],
+      ['Actividades', [record.vendeMiel && 'Venta de miel', record.recibeVisitas && 'Recibe visitas'].filter(Boolean).join(' · ') || 'Sin actividades indicadas'],
+    ]}/>
+    <section className="mt-7 grid gap-3" aria-label="Descripción y referencia">
+      <RecordNote title="Descripción">{record.descripcion || 'Sin descripción.'}</RecordNote>
+      <RecordNote title="Referencia de ubicación">{record.referencia || 'Sin referencia registrada.'}</RecordNote>
+    </section>
     <section className="mt-7"><h3 className="text-base font-bold">Especies y cantidades</h3>{record.abejas.length ? <div className="mt-3 overflow-x-auto rounded-xl border border-solid border-[#e0e6d9]"><table className="w-full border-collapse text-left text-sm"><caption className="sr-only">Especies declaradas por el cliente</caption><thead className="bg-[#f2f5ed] text-xs text-[#68775f]"><tr><th scope="col" className="p-3">Especie</th><th scope="col" className="p-3">Cajas</th><th scope="col" className="p-3">Jobones</th></tr></thead><tbody>{record.abejas.map(bee => <tr key={bee.especieId} className="border-0 border-t border-solid border-[#e0e6d9]"><th scope="row" className="p-3 font-medium italic">{bee.nombre}</th><td className="p-3">{bee.cajas}</td><td className="p-3">{bee.jobones}</td></tr>)}</tbody></table></div> : <p className="mt-3 text-sm text-[#935335]">No se declararon especies.</p>}</section>
     <section className="mt-7"><h3 className="mb-3 text-base font-bold">Ubicación declarada</h3>{validCoordinates(record.coordenadas) ? <><ReviewMap coordinates={record.coordenadas} name={record.nombre}/><p className="mt-3 text-xs text-[#68775f]">Latitud {record.coordenadas[0].toFixed(6)} · Longitud {record.coordenadas[1].toFixed(6)} · Captura: {record.metodoCaptura === 'gps' ? 'GPS' : 'mapa'}</p></> : <p className="rounded-xl bg-[#fff5df] p-4 text-sm text-[#805b22]">Falta la ubicación. Solicita al cliente que complete el punto antes de aprobar.</p>}</section>
-    <section className="mt-7 rounded-xl bg-[#f4f5ee] p-4"><h3 className="text-sm font-bold">Fotografías</h3><p className="mt-2 text-sm leading-relaxed text-[#68775f]">La carga y consulta de fotografías del registro todavía está pendiente de integración. Esta ficha muestra los datos reales disponibles.</p></section>
-    {record.comentarioRevision && <section className="mt-7 rounded-2xl bg-[#f3f5ed] p-5"><h3 className="text-sm font-bold">Comentario de revisión</h3><p className="mt-3 whitespace-pre-wrap break-words text-sm leading-relaxed">{record.comentarioRevision}</p>{record.revisadoEn && <p className="mt-3 text-xs text-[#68775f]">{formatReviewDate(record.revisadoEn)}</p>}</section>}
+    <ReviewPhotos record={record} user={user}/>
+    {record.comentarioRevision && <section className="mt-7" aria-label="Comentario de revisión">
+      <RecordNote title={record.revisadoEn ? 'Comentario de revisión · ' + instanteVisible(record.revisadoEn) : 'Comentario de revisión'}>{record.comentarioRevision}</RecordNote>
+    </section>}
     {Number(user.roleId) === 4 && record.estado === 'enviada' && !record.trabajadorRevisorId && <button type="button" className={`${primary} mt-6`} disabled={busy} onClick={() => { void onTake().catch(() => {}); }}>Tomar solicitud e iniciar revisión</button>}
     {editable ? <section className="mt-8 border-0 border-t border-solid border-line pt-7"><h3 className="text-lg font-bold">Validación de datos mínimos</h3><p className="mt-2 text-sm leading-relaxed text-[#68775f]">Confirma cada punto después de revisar la ficha. Todas las decisiones requieren un comentario.</p>
       {errors.length > 0 && <div className="mt-4 rounded-xl bg-[#fff4df] p-4 text-sm text-[#805b22]"><p className="font-semibold">Faltan datos para aprobar:</p><ul className="mb-0 mt-2 list-disc space-y-1 pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
@@ -134,7 +149,7 @@ function Modal({ titleId, extraClass = '', onCancel, children }) {
     element.showModal();
     return () => { if (element.open) element.close(); };
   }, []);
-  return <dialog ref={dialog} className={extraClass} aria-labelledby={titleId} onCancel={event => { event.preventDefault(); onCancel(); }}>{children}</dialog>;
+  return <dialog ref={dialog} className={'km-dialog ' + extraClass} aria-labelledby={titleId} onCancel={event => { event.preventDefault(); onCancel(); }}>{children}</dialog>;
 }
 
 function DecisionDialog({ record, user, decision, checks, onCancel, onConfirm }) {
@@ -155,7 +170,7 @@ function DecisionDialog({ record, user, decision, checks, onCancel, onConfirm })
     catch (failure) { if (live.current) setError(failure.message || 'No se pudo confirmar la decisión. Actualiza antes de reintentar.'); }
     finally { lock.current = false; if (live.current) setSaving(false); }
   }
-  return <Modal titleId="review-decision-title" onCancel={() => { if (!lock.current) onCancel(); }}><form onSubmit={submit}><p className="mb-3 text-xs font-bold tracking-[0.16em] text-bosque">REVISIÓN EN SUPABASE</p><h3 id="review-decision-title" className="text-2xl font-extrabold">{decisionLabels[decision]}</h3><p className="mt-4 break-words text-sm leading-relaxed">{record.nombre} · {record.folio}</p><p className="my-4 rounded-xl bg-soft p-4 text-sm leading-relaxed">{decision === 'correccion' ? 'El cliente podrá consultar las observaciones, corregir su registro y reenviarlo.' : decision === 'aprobar' ? 'Al confirmar se aprobará el registro básico. Después, el coordinador asignará el meliponario para la visita y la ficha técnica. Esta decisión no confirma su publicación. Las observaciones de revisión permanecerán privadas.' : 'Se conservará el motivo del rechazo para su consulta.'}</p><label htmlFor="review-note" className="mb-2 block text-sm font-semibold">Comentario de revisión (obligatorio)</label><textarea autoFocus id="review-note" className="review-field" maxLength={2000} value={note} disabled={saving} onChange={event => { setNote(event.target.value); setError(''); }} aria-describedby="review-note-help"/><p id="review-note-help" className="mt-2 text-xs text-[#69785f]">De 10 a 2000 caracteres. Explica la decisión y los datos que se deben corregir, si corresponde.</p>{error && <p role="alert" className="mt-4 text-sm text-[#9d4932]">{error}</p>}<div className="mt-6 flex flex-wrap justify-end gap-3"><button type="button" className={button} disabled={saving} onClick={onCancel}>Cancelar</button><button type="submit" className={primary} disabled={saving}>{saving ? 'Guardando…' : 'Confirmar decisión'}</button></div></form></Modal>;
+  return <Modal titleId="review-decision-title" onCancel={() => { if (!lock.current) onCancel(); }}><form onSubmit={submit}><h3 id="review-decision-title" className="text-2xl font-extrabold">{decisionLabels[decision]}</h3><p className="mt-4 break-words text-sm leading-relaxed">{record.nombre} · {record.folio}</p><p className="my-4 rounded-xl bg-soft p-4 text-sm leading-relaxed">{decision === 'correccion' ? 'El cliente podrá consultar las observaciones, corregir su registro y reenviarlo.' : decision === 'aprobar' ? 'Al confirmar se aprobará el registro básico. Después, el coordinador asignará el meliponario para la visita y la ficha técnica. Esta decisión no confirma su publicación. Las observaciones de revisión permanecerán privadas.' : 'Se conservará el motivo del rechazo para su consulta.'}</p><label htmlFor="review-note" className="mb-2 block text-sm font-semibold">Comentario de revisión (obligatorio)</label><textarea autoFocus id="review-note" className="review-field" maxLength={2000} value={note} disabled={saving} onChange={event => { setNote(event.target.value); setError(''); }} aria-describedby="review-note-help"/><p id="review-note-help" className="mt-2 text-xs text-[#69785f]">De 10 a 2000 caracteres. Explica la decisión y los datos que se deben corregir, si corresponde.</p>{error && <p role="alert" className="mt-4 text-sm text-[#9d4932]">{error}</p>}<div className="mt-6 flex flex-wrap justify-end gap-3"><button type="button" className={button} disabled={saving} onClick={onCancel}>Cancelar</button><button type="submit" className={primary} disabled={saving}>{saving ? 'Guardando…' : 'Confirmar decisión'}</button></div></form></Modal>;
 }
 
 function ReviewMap({ coordinates, name }) {

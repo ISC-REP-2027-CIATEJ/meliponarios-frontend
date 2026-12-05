@@ -3,6 +3,10 @@ import VisitWorkflow, { Asignar, Revision, Publicacion } from './VisitWorkflow';
 import SeguimientosPanel from './SeguimientosPanel';
 import { useEffect, useRef, useState } from 'react';
 import { OwnerHeader } from '../../components/ClientNavigation';
+import WorkspaceHeader from '../../components/WorkspaceHeader';
+import AccessState from '../../components/AccessState';
+import { RecordFacts, RecordNote, RecordState } from '../../components/RecordDetails';
+import { instanteVisible, ordenarAcontecimientos } from '../../features/visits/fechasVisita.mjs';
 import { supabase } from '../../lib/supabase';
 import { crearFlujoVisitas } from '../../features/technicalAssignments/visitWorkflow.mjs';
 import { etiquetasPersonal, nombrePersonal as nombreCompleto } from '../../features/territory/workTeamModel.mjs';
@@ -21,20 +25,13 @@ async function cargarCoordinador(userId) {
 const button = 'km-button';
 const primary = 'km-button km-button--primary';
 const card = 'km-panel km-inset';
-const formatDate = value => value && Number.isFinite(Date.parse(value))
-  ? new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Mexico_City' }).format(new Date(value))
-  : 'Sin fecha disponible';
 
 export default function TechnicalAssignmentsPage({ user, sessionReady, onLogout }) {
   const role = Number(user?.roleId);
   return <div className="field-review km-with-nav">
     <OwnerHeader user={user} sessionReady={sessionReady} onLogout={onLogout}/>
-    {!sessionReady ? <main role="status" className="mx-auto max-w-7xl p-10">Comprobando tu sesión.</main>
-      : ![3, 4].includes(role) ? <main className="mx-auto max-w-xl p-10">
-        <h1 className="text-3xl font-bold">Asignaciones técnicas</h1>
-        <p className="my-5 leading-relaxed">Este espacio requiere una cuenta activa de coordinador o trabajador de campo.</p>
-        <a href={user ? '#explorar' : '#login'} className={button}>{user ? 'Volver a Explorar' : 'Iniciar sesión'}</a>
-      </main> : <EntradaVisitas key={`${user.id}:${role}`} user={user} coordinator={role === 3}/>}
+    {sessionReady && [3, 4].includes(role) ? <EntradaVisitas key={`${user.id}:${role}`} user={user} coordinator={role === 3}/>
+      : <AccessState user={user} ready={sessionReady} section="Visitas técnicas" required="Entra con una cuenta de coordinación o trabajo de campo."/>}
   </div>;
 }
 
@@ -100,10 +97,11 @@ function Workspace({ user }) {
   }
 
   const assignments = data?.assignments || [];
+  const historia = ordenarAcontecimientos(assignments.filter(row => row.vigente !== true), 'asignadaEn');
   const rows = tab === 'pendientes' ? data?.pending || []
     : tab === 'revisiones' ? data?.revisiones || []
       : tab === 'seguimientos' ? data?.agenda || []
-    : assignments.filter(row => tab === 'asignadas' ? row.vigente === true : row.vigente !== true);
+    : tab === 'asignadas' ? assignments.filter(row => row.vigente === true) : [...historia.conFecha, ...historia.sinFecha];
   const filtros = [
     ['pendientes', 'Por asignar', data?.pending.length || 0],
     ['asignadas', 'Asignaciones vigentes', assignments.filter(row => row.vigente === true).length],
@@ -119,19 +117,14 @@ function Workspace({ user }) {
   const visible = filtered.slice((currentPage - 1) * 20, currentPage * 20);
 
   return <main className="km-container km-workspace">
-    <div className="km-work-banner km-page-heading">
-      <div>
-        <h1 className="km-page-title">Coordinación de meliponarios</h1>
-        <a className="km-button mt-3" href="#agenda-visitas">Agenda e historial de visitas</a>
-        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted">Asigna equipo y trabajador, consulta las visitas vigentes y revisa las fichas técnicas desde este espacio.</p>
-      </div>
+    <WorkspaceHeader title="Coordinación de meliponarios" description="Asigna equipo y trabajador, consulta las visitas vigentes y revisa las fichas técnicas.">
       <button type="button" className={button} disabled={loading || busy} onClick={refresh}>{loading ? 'Actualizando…' : 'Actualizar registros'}</button>
-    </div>
+    </WorkspaceHeader>
     {notice && <p role="status" className="mb-5 break-words rounded-2xl bg-soft p-4 text-sm">{notice}</p>}
     {errorOperacion && <p role="alert" className="km-status mb-5">{errorOperacion}</p>}
     {error && <div role="alert" className="mb-5 rounded-2xl bg-[#fff0e5] p-5 text-sm"><p>{error}</p><p className="mt-2">Actualiza para comprobar el resultado antes de intentar otra operación.</p></div>}
     {publica && <Publicacion registro={publica}/>}
-    {loading ? <p role="status" className="py-10">Consultando tus asignaciones en Supabase.</p> : data && <>
+    {loading ? <p role="status" className="py-10">Cargando tus asignaciones…</p> : data && <>
       {data.avisos?.map(aviso => <p key={aviso} role="status" className="mb-2">{aviso}</p>)}
       <>
         <section className="mb-6 rounded-2xl bg-soft p-5" aria-label="Zonas del coordinador">
@@ -151,11 +144,14 @@ function Workspace({ user }) {
             <input id="technical-search" className="review-field" type="search" maxLength={160} value={query} onChange={event => { setQuery(event.target.value); setPage(1); }}/></div>
         </div>
         {tab === 'pendientes' && <p className="mb-5 rounded-xl bg-soft p-4 text-sm leading-relaxed">Elige un meliponario con aprobación básica, después su equipo y el trabajador que realizará la primera visita.</p>}
-        {tab === 'revisiones' && <p className="mb-5 rounded-xl bg-soft p-4 text-sm">Esta bandeja contiene las fichas que Supabase permite consultar a tu cuenta. Toma la revisión de una ficha enviada para poder resolverla.</p>}
+        {tab === 'revisiones' && <p className="mb-5 rounded-xl bg-soft p-4 text-sm">Toma la revisión de una ficha enviada para poder resolverla.</p>}
         {tab === 'seguimientos' ? <SeguimientosPanel registros={visible} user={user} ocupado={busy} ejecutar={ejecutar}/>
           : tab === 'revisiones' ? <div className="grid gap-4">{visible.map(row => <article key={row.id} className="km-record-inset p-5">
           <h3 className="text-xl font-bold">{row.nombre}</h3>
-          <p className="mt-2 text-sm text-muted">{[row.trabajadorNombre, row.localidad, row.estado.replaceAll('_', ' ')].filter(Boolean).join(' · ')}</p>
+          <RecordFacts items={[
+            ['Responsable', row.trabajadorNombre || null], ['Ubicación', row.localidad || null],
+            ['Estado de la ficha técnica', <RecordState key="ficha" label={row.estado.replaceAll('_', ' ')}/>],
+          ]}/>
           <button type="button" className={button + ' mt-4'} disabled={busy} aria-expanded={abierta === row.id}
             onClick={() => abrir(abierta === row.id ? null : row.id)}>{abierta === row.id ? 'Cerrar ficha' : 'Revisar ficha técnica'}</button>
           {abierta === row.id && <div className="mt-5"><Revision fila={row} user={user} ocupado={busy} ejecutar={ejecutar}/></div>}
@@ -165,11 +161,16 @@ function Workspace({ user }) {
             : row.vigente === true ? 'Asignación vigente' : row.vigente === null ? 'Vigencia sin confirmar'
               : row.estado === 'cancelada' ? 'Cancelada' : 'Asignación finalizada'}</p>
           <h3 className="text-xl font-bold">{row.nombre}</h3>
-          {row.localidad && <p className="mt-2 text-sm text-muted">{[row.localidad, row.municipio].filter(Boolean).join(' · ')}</p>}
-          {row.trabajadorNombre && <p className="mt-2 break-all text-xs text-muted">Trabajador: {row.trabajadorNombre}</p>}
-          {row.asignadaEn && <p className="mt-3 text-sm">Asignación registrada: {formatDate(row.asignadaEn)}</p>}
-          {row.motivo && <p className="mt-3 whitespace-pre-wrap break-words text-sm text-muted">{row.motivo}</p>}
-          {row.estado === 'cancelada' && <><p className="mt-3 text-sm">Cancelada: {formatDate(row.canceladaEn)}</p><p className="mt-2 whitespace-pre-wrap break-words text-sm text-muted">{row.motivoCancelacion}</p></>}
+          <RecordFacts items={[
+            ['Ubicación', [row.localidad, row.municipio].filter(Boolean).join(' · ') || null],
+            ...(tab === 'pendientes' ? [] : [
+              ['Responsable', row.trabajadorNombre || null],
+              ['Asignación registrada (CDMX)', instanteVisible(row.asignadaEn), true],
+            ]),
+            ...(row.estado === 'cancelada' ? [['Cancelación registrada (CDMX)', instanteVisible(row.canceladaEn)]] : []),
+          ]}/>
+          <RecordNote title="Motivo de asignación">{row.motivo}</RecordNote>
+          <RecordNote title="Motivo de cancelación">{row.motivoCancelacion}</RecordNote>
           {tab === 'pendientes' && <button type="button" className={`${primary} mt-5`} disabled={busy} aria-expanded={abierta === row.id} onClick={() => abrir(abierta === row.id ? null : row.id)}>{abierta === row.id ? 'Cerrar selección' : 'Asignar equipo y trabajador'}</button>}
           {tab === 'pendientes' && abierta === row.id && <div className="mt-5">
             <Asignar registro={row} user={user} ocupado={busy} ejecutar={ejecutar}/>
@@ -262,8 +263,8 @@ function OperationDialog({ operation, busy, onCancel, onConfirm }) {
       </> : <div className="mt-5 rounded-2xl bg-soft p-4 text-sm leading-relaxed">
         {!cancel && elegido && <p className="break-words"><strong>Trabajador:</strong> {etiqueta(elegido)}</p>}
         <p className="mt-3 whitespace-pre-wrap break-words"><strong>Motivo:</strong> {reason.trim()}</p>
-        <p className="mt-4">{cancel ? 'Se cancelará esta asignación. El registro se conservará en el historial.' : 'Supabase cancelará la asignación vigente y registrará al nuevo trabajador en una sola operación.'}</p>
-        {!cancel && <p className="mt-3">Supabase seleccionará un equipo elegible al que pertenezca el trabajador en esta zona. Programa la nueva visita desde la cuenta asignada.</p>}
+        <p className="mt-4">{cancel ? 'Se cancelará esta asignación. El registro se conservará en el historial.' : 'Se cerrará la asignación vigente y se registrará al nuevo trabajador.'}</p>
+        {!cancel && <p className="mt-3">El nuevo responsable quedará asignado con uno de sus equipos de esta zona. Podrá programar la visita desde su cuenta.</p>}
       </div>}
       {error && <p className="mt-4 text-sm text-[#944c32]" role="alert">{error}</p>}
       <div className="mt-6 flex flex-wrap justify-end gap-3">

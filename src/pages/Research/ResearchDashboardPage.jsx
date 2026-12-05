@@ -1,10 +1,11 @@
+import WorkspaceHeader from '../../components/WorkspaceHeader';
+import AccessState from '../../components/AccessState';
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { OwnerHeader } from '../../components/ClientNavigation';
 import ReportDownloadButtons from '../../components/ReportDownloadButtons';
 import Icon from '../Explore/Icon';
 import { supabase, comprobarConfiguracion } from '../../lib/supabase';
 import { crearInventarioApi } from '../../features/research/inventarioApi.mjs';
-import { rutaReportes } from '../../features/reports/reportRoutes.mjs';
 import ResearchChart from './ResearchChart';
 import {
   FILTROS_INICIALES, NOTA_METODOLOGICA, RUTA_INVENTARIO, ESTADOS,
@@ -41,11 +42,8 @@ function Indicador({ nombre, valor, detalle, icono }) {
 export default function ResearchDashboardPage({ user, sessionReady, onLogout, route, reportes = false }) {
   return <div className="research-page km-with-nav">
     <OwnerHeader user={user} sessionReady={sessionReady} onLogout={onLogout} current={reportes ? "reportes" : "investigacion"}/>
-    {!sessionReady ? <main className="km-container research-access" role="status">Comprobando tu sesión…</main>
-      : !(esInvestigador(user) || reportes && Number(user?.roleId) === 1) ? <main className="km-container research-access"><div className="research-card">
-        <h1>Espacio de investigación</h1><p>Este panel está disponible para las cuentas con el rol Investigador de consulta.</p>
-        <a href={user ? '#explorar' : '#login'} className={primario}>{user ? 'Volver al inicio' : 'Iniciar sesión'}</a>
-      </div></main> : <Dashboard key={user.id + ":" + user.roleId} user={user} route={route} reportes={reportes}/>}
+    {sessionReady && (esInvestigador(user) || reportes && Number(user?.roleId) === 1) ? <Dashboard key={user.id + ":" + user.roleId} user={user} route={route} reportes={reportes}/>
+      : <AccessState user={user} ready={sessionReady} section="Investigación" required="El panel requiere una cuenta con permiso de consulta de investigación."/>}
   </div>;
 }
 
@@ -143,16 +141,10 @@ function Dashboard({ user, route, reportes }) {
     ? `${resumen[medida].faltantes} filas de especie sin dato` : 'Conteos registrados en las fichas';
 
   return <main className="km-container research-main">
-    <header className="km-panel research-work-banner km-report-heading">
-      <p className="research-eyebrow">{Number(user.roleId) === 1 ? "Administración general" : "Investigador de consulta"}</p>
-      <h1 className="km-page-title">{reportes ? Number(user.roleId) === 1 ? "Reportes de administración" : "Reportes de investigación" : "Panorama de los meliponarios"}</h1>
-      <p>Explora el territorio, compara las especies y prepara tu reporte de inventario.</p>
+    <WorkspaceHeader title={reportes ? Number(user.roleId) === 1 ? 'Reportes de administración' : 'Reportes de investigación' : 'Panorama de los meliponarios'}
+      description="Explora el territorio, compara las especies y prepara tu reporte de inventario.">
       <button type="button" className={boton} disabled={Boolean(exportando)} onClick={refrescar}>Actualizar inventario</button>
-    </header>
-    <nav className="research-sections" aria-label="Secciones de investigación">
-      <a hidden={Number(user.roleId) !== 2} className={!esInventario ? primario : boton} href="#investigacion" aria-current={!esInventario ? 'page' : undefined}>Panorama general</a>
-      <a className={esInventario ? primario : boton} href={'#' + rutaReportes(user)} aria-current={esInventario ? 'page' : undefined}>Reportes de inventario</a>
-    </nav>
+    </WorkspaceHeader>
 
     {!datos && <section className="research-connect">
       <span className="research-icon"><Icon name="layers" size={24}/></span>

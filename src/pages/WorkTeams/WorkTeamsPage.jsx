@@ -1,3 +1,7 @@
+import WorkspaceHeader from '../../components/WorkspaceHeader';
+import { RecordFacts, RecordNote } from '../../components/RecordDetails';
+import { instanteVisible } from '../../features/visits/fechasVisita.mjs';
+import AccessState from '../../components/AccessState';
 import { useEffect, useRef, useState } from 'react';
 import { OwnerHeader } from '../../components/ClientNavigation';
 import { normalizar } from '../../features/adminUsers/adminUsersModel.mjs';
@@ -9,18 +13,13 @@ import '../AdminAssignments/AdminAssignmentsPage.css';
 import './WorkTeamsPage.css';
 
 const porNombre = (a, b) => a.nombre.localeCompare(b.nombre, 'es-MX');
-const fecha = new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeZone: 'America/Mexico_City' });
 
 export default function WorkTeamsPage({ user, sessionReady, onLogout }) {
   const rol = Number(user?.roleId);
   return <div className="za-page km-with-nav eq-page">
     <OwnerHeader user={user} sessionReady={sessionReady} onLogout={onLogout}/>
-    {!sessionReady ? <main className="za-wrap" role="status">Comprobando sesión…</main>
-      : user?.id && [1, 3].includes(rol) ? <Equipos key={user.id + '-' + rol} userId={user.id} rol={rol}/>
-        : <main className="za-wrap za-panel za-restricted"><h1>Equipos de trabajo</h1>
-          <p>Acceso reservado a Administración y Coordinación de campo.</p>
-          <a className="za-button za-button--primary" href={user ? '#explorar' : '#login'}>{user ? 'Volver a Explorar' : 'Iniciar sesión'}</a>
-        </main>}
+    {sessionReady && user?.id && [1,3].includes(rol) ? <Equipos key={user.id + '-' + rol} userId={user.id} rol={rol}/>
+      : <AccessState user={user} ready={sessionReady} section="Equipos de trabajo" required="Los equipos están disponibles para administración y coordinación de campo."/>}
   </div>;
 }
 
@@ -98,7 +97,7 @@ function Equipos({ userId, rol }) {
   const disponible = equipoDisponible && zona?.activo;
   const recargar = () => setVersion(v => v + 1);
 
-  function abrir(titulo, texto, ejecutar, mensaje = 'Cambio guardado por Supabase.') { setDialogo({ titulo, texto, ejecutar, mensaje }); }
+  function abrir(titulo, texto, ejecutar, mensaje = 'Cambio guardado.') { setDialogo({ titulo, texto, ejecutar, mensaje }); }
   function cerrar() { if (!bloqueo.current) setDialogo(null); }
   async function confirmar(ejecutar, mensaje, seleccionarCreado = false) {
     if (bloqueo.current) return;
@@ -139,24 +138,17 @@ function Equipos({ userId, rol }) {
   }
 
   return <main className="za-wrap eq-wrap">
-    <header className="za-hero eq-hero">
-      <nav className="za-nav" aria-label="Territorio">
-        <a href={admin ? '#administracion/cobertura' : '#campo/asignaciones-tecnicas'}>{admin ? 'Zonas y cobertura' : 'Visitas técnicas'}</a>
-        <a href={admin ? '#administracion/asignaciones' : '#campo/solicitudes'}>{admin ? 'Asignaciones' : 'Solicitudes básicas'}</a>
-        <a href="#territorio/equipos" aria-current="page">Equipos</a>
-      </nav>
-      <div className="za-hero-body"><div><h1>{admin ? 'Equipos de trabajo' : 'Mis equipos'}</h1>
-        <p>{admin ? 'Organiza el personal de campo por zona y coordinador.' : 'Consulta tus integrantes y asígnales cobertura en la zona del equipo.'}</p></div>
-        <div className="eq-actions"><button className="za-button za-button--soft" disabled={!actual || guardando} onClick={recargar}>Actualizar</button>
+    <WorkspaceHeader title={admin ? 'Equipos de trabajo' : 'Mis equipos'}
+      description={admin ? 'Organiza el personal de campo por zona y coordinador.' : 'Consulta tus integrantes y asígnales cobertura.'}>
+      <div className="eq-actions"><button className="za-button za-button--soft" disabled={!actual || guardando} onClick={recargar}>Actualizar</button>
           {admin && <button className="za-button eq-prominent" disabled={!directorio || guardando || !accionesEquipo.crear}
             onClick={() => setDialogo({ formulario: true })}>Crear equipo</button>}</div>
-      </div>
-    </header>
+    </WorkspaceHeader>
     {aviso && <p role={aviso.error ? 'alert' : 'status'} className={'za-notice' + (aviso.error ? ' za-notice--error' : '')}>{aviso.texto}</p>}
     {!actual && <p role="status" className="za-empty">Consultando equipos…</p>}
     {actual?.error && <p role="alert" className="za-notice za-notice--error">{actual.error}</p>}
     {directorio && <>
-      {admin && !accionesEquipo.crear && <p className="za-notice">La creación de equipos requiere confirmar la acción de Supabase indicada en la guía.</p>}
+      {admin && !accionesEquipo.crear && <p className="za-notice">La creación de equipos no está disponible en este momento.</p>}
       <div className="eq-grid"><section className="za-panel eq-panel">
         <h2>Directorio</h2>
         <label>Buscar equipo o zona<input type="search" className="za-control" value={buscar} disabled={guardando}
@@ -176,10 +168,14 @@ function Equipos({ userId, rol }) {
         <div className="eq-between"><div><h2>{grupo.nombre}</h2><span className="eq-label">{grupo.activo ? 'Equipo activo' : 'Equipo inactivo'}</span></div>
           {admin && <button className="za-button za-button--soft" disabled={guardando || !accionesEquipo.editar}
             onClick={() => setDialogo({ formulario: true, original: grupo })}>Editar equipo</button>}</div>
-        <p><strong>Zona</strong> · {zona?.nombre || 'Nombre no disponible'}{zona?.activo === false && ' · Zona inactiva'}</p>
-        {admin && <p><strong>Coordinador</strong> · {grupo.coordinador_id ? nombrePersona(responsable) : 'Pendiente de asignar'}
-          {responsable && <> · {responsable.activo ? estadoCobertura(coberturaVigente(directorio.cobertura, responsable.id, grupo.zona_id)) : 'Cuenta inactiva'}</>}</p>}
-        {grupo.descripcion && <p>{grupo.descripcion}</p>}
+        <RecordFacts items={[
+          ['Zona', zona?.nombre || null],
+          ...(zona?.activo === false ? [['Estado de la zona', 'Inactiva']] : []),
+          ...(admin ? [['Coordinador responsable', grupo.coordinador_id ? nombrePersona(responsable) : 'Pendiente de asignar']] : []),
+          ...(admin && responsable ? [['Cobertura del responsable', responsable.activo
+            ? estadoCobertura(coberturaVigente(directorio.cobertura, responsable.id, grupo.zona_id)) : 'Cuenta inactiva']] : []),
+        ]}/>
+        <RecordNote title="Descripción del equipo">{grupo.descripcion}</RecordNote>
         <h3>Integrantes vigentes</h3>
         <p className="eq-muted">La membresía organiza el equipo. La cobertura territorial y la asignación a una visita se consultan por separado. El servidor valida quién puede abrir o revisar cada ficha.</p>
         {!detalle && <p role="status">Cargando integrantes…</p>}
@@ -206,7 +202,7 @@ function Equipos({ userId, rol }) {
           {!detalle.filas.length && <p className="za-empty">Este equipo todavía no tiene integrantes vigentes.</p>}
           {admin && !opciones.length && <p className="eq-muted">No hay trabajadores activos disponibles para agregar a este equipo.</p>}
           {!admin && <button className="za-button za-button--primary" disabled={!disponible || !detalle.filas.some(p => p.enZona === false && p.activo !== false)}
-            onClick={() => abrir('Sincronizar cobertura', 'Solicitar a Supabase la cobertura de ' + zona.nombre + ' para los integrantes elegibles de ' + grupo.nombre + '.',
+            onClick={() => abrir('Sincronizar cobertura', 'Asignar la cobertura de ' + zona.nombre + ' para los integrantes elegibles de ' + grupo.nombre + '.',
               () => servicioEquipos().sincronizarZona(userId, id, grupo.zona_id),
               resultado => 'Asignaciones nuevas: ' + resultado.asignaciones_creadas + ' · Ya vigentes: ' + resultado.asignaciones_ya_vigentes)}>Sincronizar equipo con su zona</button>}
         </>}
@@ -261,7 +257,7 @@ function FormularioEquipo({ original, directorio, cancelar, guardar, guardando, 
             {etiquetaResponsable(p)}{!p.activo ? ' · Cuenta inactiva' : coberturaVigente(directorio.cobertura, p.id, datos.zonaId) === false ? ' · Sin cobertura vigente' : ''}
           </option>)}</select></label>
         <p id="eq-coord-requisito" className="eq-muted">{!directorio.cobertura
-          ? 'No se pudo confirmar la cobertura. Supabase verifica la asignación del coordinador al guardar.'
+          ? 'No se pudo confirmar la cobertura. La asignación del coordinador se comprobará al guardar.'
           : zonaDisponible && !disponibles.length ? 'Esta zona aún no tiene coordinadores activos con cobertura vigente. Usa Asignaciones para registrar la cobertura.'
             : 'Elige un coordinador activo con asignación territorial vigente en la zona elegida.'}</p>
       </>}
@@ -295,9 +291,14 @@ function Historial({ userId, id }) {
     {abierto && <>{!actual && <p role="status">Cargando historial…</p>}
       {actual?.error && <p role="alert">{actual.error}</p>}
       {actual?.datos && <>{!actual.datos.filas.length && <p>Sin movimientos en esta página.</p>}
-        <ul className="eq-people">{actual.datos.filas.map(f => <li key={f.evento_id}><div>
-          <strong>{f.tipo_evento.replaceAll('_',' ')}</strong><small>{[f.actor_nombre, f.trabajador_nombre].filter(Boolean).join(' · ')}</small></div>
-          <time dateTime={f.fecha_evento}>{fecha.format(new Date(f.fecha_evento))}</time></li>)}</ul>
+        <ol className="km-timeline">{actual.datos.filas.map(evento => <li className="km-record-inset grid gap-2 p-3" key={evento.evento_id}>
+          <strong>{evento.tipo_evento.replaceAll('_', ' ')}</strong>
+          <RecordFacts items={[
+            ['Registrado (CDMX)', instanteVisible(evento.fecha_evento), true],
+            ...(evento.actor_nombre ? [['Registró el cambio', evento.actor_nombre]] : []),
+            ...(evento.trabajador_nombre ? [['Integrante', evento.trabajador_nombre]] : []),
+          ]}/>
+        </li>)}</ol>
         <div className="eq-actions"><button className="za-button za-button--soft" disabled={!pagina} onClick={() => setPagina(v => v - 1)}>Anterior</button>
           <span>Página {pagina + 1}</span><button className="za-button za-button--soft" disabled={!actual.datos.siguiente} onClick={() => setPagina(v => v + 1)}>Siguiente</button></div>
       </>}

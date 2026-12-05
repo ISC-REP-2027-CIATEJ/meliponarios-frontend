@@ -57,7 +57,7 @@ export default function EstadoOperativo({ record, userId, bloqueado, onActividad
         {Object.entries(estadosOperativos).map(([valor, nombre]) => <option key={valor} value={valor}>{nombre}</option>)}
       </select>
     </label>
-    <p className="my-3 text-sm text-muted">Fuera de operación retira el registro de las consultas públicas. Al volver a Activo, el backend comprueba los requisitos de publicación.</p>
+    <p className="my-3 text-sm text-muted">Fuera de operación retira el registro de las consultas públicas. Al volver a Activo, se comprueban los requisitos de publicación.</p>
     {bloqueado && <p className="my-2 text-sm">Termina de guardar los otros cambios para actualizar el estado.</p>}
     <div className="flex flex-wrap gap-2">
       <button className="km-button km-button--primary" disabled={!sucio || bloqueado || ocupado || incierto} onClick={() => ejecutar(true)}>Guardar estado</button>

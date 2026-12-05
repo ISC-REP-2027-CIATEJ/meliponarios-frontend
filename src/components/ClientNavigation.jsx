@@ -1,4 +1,5 @@
 import { useContext, useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ADMIN_CREATE_ACCOUNT_ROUTE, ADMIN_USERS_ROUTE, isAdminUser } from '../features/adminUsers/adminUsersModel.mjs';
 import { ADMIN_ESPECIES_ROUTE } from '../features/adminSpecies/especiesModel.mjs';
 import { SEGURIDAD_ROUTE } from '../features/auth/mfaModel.mjs';
@@ -83,7 +84,7 @@ function NavigationDrawer({ user, page, onExplore, dialog, id, onClose }) {
     }
   }
 
-  return <dialog ref={dialog} id={id} className="km-drawer" aria-labelledby={id + '-title'} onClose={onClose}
+  return createPortal(<dialog ref={dialog} id={id} className="km-drawer" aria-labelledby={id + '-title'} onClose={onClose}
       onPointerDown={event => { pointerOnBackdrop.current = event.target === event.currentTarget; }}
       onClick={event => {
         if (pointerOnBackdrop.current && event.target === event.currentTarget) dialog.current.close();
@@ -112,7 +113,7 @@ function NavigationDrawer({ user, page, onExplore, dialog, id, onClose }) {
           })}
         </nav>
       </div>
-  </dialog>;
+  </dialog>, document.body);
 }
 
 function AccountMenu({ user, onLogout }) {
@@ -199,8 +200,11 @@ export function OwnerHeader({ user, sessionReady = true, onLogout, onLogin, onEx
       <div className="km-header-start">
         <button type="button" className="km-nav-item km-menu-toggle" aria-label="Abrir menú"
           aria-controls={id} aria-expanded={open} onClick={event => {
+            const drawer = dialog.current;
+            if (!drawer?.isConnected || drawer.open) return;
             event.currentTarget.focus({ preventScroll: true });
-            dialog.current.showModal();
+            if (!drawer.isConnected) return;
+            drawer.showModal();
             setOpen(true);
           }}>
           <Icon name="menu" size={22}/><span className="km-menu-label">Menú</span>

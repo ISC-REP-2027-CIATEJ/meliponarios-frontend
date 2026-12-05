@@ -1,8 +1,10 @@
+import WorkspaceHeader from '../../components/WorkspaceHeader';
+import AccessState from '../../components/AccessState';
 import { useEffect, useRef, useState } from 'react';
 import { OwnerHeader } from '../../components/ClientNavigation';
 import { isAdminUser } from '../../features/adminUsers/adminUsersModel.mjs';
 import {
-  ADMIN_COVERAGE_ROUTE, HISTORIAL_POR_PAGINA, LOCALIDADES_POR_PAGINA, SIN_ZONA,
+  HISTORIAL_POR_PAGINA, LOCALIDADES_POR_PAGINA, SIN_ZONA,
   filtrarLocalidades, unirCobertura, zonasDestino,
 } from '../../features/territory/territoryCoverageModel.mjs';
 import {
@@ -27,18 +29,8 @@ const nombreZona = zona => zona?.nombre ?? 'Sin zona';
 export default function AdminCoveragePage({ user, sessionReady, onLogout }) {
   return <div className="za-page km-with-nav ct-page">
     <OwnerHeader user={user} sessionReady={sessionReady} onLogout={onLogout}/>
-    {!sessionReady ? <main className="za-wrap"><p role="status">Comprobando sesión…</p></main>
-      : isAdminUser(user) ? <Cobertura key={user.id} userId={user.id}/>
-        : <main className="za-wrap">
-          <section className="za-panel za-restricted">
-            <h1>Cobertura territorial</h1>
-            <p>El acceso está reservado al administrador general.</p>
-            <a className="za-button za-button--primary" href={user ? '#explorar' : '#login'}>
-              {user ? 'Volver a Explorar' : 'Iniciar sesión'}
-            </a>
-          </section>
-        </main>}
-  </div>;
+    {sessionReady && isAdminUser(user) ? <Cobertura key={user.id} userId={user.id}/>
+      : <AccessState user={user} ready={sessionReady} section="Zonas y cobertura" required="Esta sección está disponible para el administrador general."/>}</div>;
 }
 
 function Cobertura({ userId }) {
@@ -221,18 +213,7 @@ function Cobertura({ userId }) {
   }
 
   return <main className="za-wrap">
-    <section className="za-hero" aria-labelledby="ct-title">
-      <nav className="za-nav" aria-label="Administración">
-        <a href="#administracion/usuarios">Usuarios</a>
-        <a href="#administracion/asignaciones">Asignaciones</a>
-        <a href={'#' + ADMIN_COVERAGE_ROUTE} aria-current="page">Zonas y cobertura</a>
-        <a href="#territorio/equipos">Equipos de trabajo</a>
-      </nav>
-      <div className="za-hero-body">
-        <div>
-          <h1 id="ct-title">Zonas y cobertura</h1>
-          <p>Organiza las zonas de trabajo por municipio o por localidad.</p>
-        </div>
+    <WorkspaceHeader title="Zonas y cobertura" description="Organiza las zonas de trabajo por municipio o por localidad.">
         <div className="ct-hero-buttons">
           <button className="za-button za-button--soft" type="button" disabled={cargando || guardando}
             onClick={() => { setAviso(null); recargar(); }}>
@@ -243,13 +224,12 @@ function Cobertura({ userId }) {
             <span aria-hidden="true">+</span> Crear zona
           </button>
         </div>
-      </div>
-      <dl className="za-totals" aria-label="Resumen de cobertura">
+      </WorkspaceHeader>
+    <dl className="za-totals" aria-label="Resumen de cobertura">
         <div><dt>Municipios</dt><dd>{cargando || !catalogo ? '—' : catalogo.municipios.length}</dd></div>
         <div><dt>Zonas activas</dt><dd>{cargando || !catalogo ? '—' : zonasActivas}</dd></div>
         <div><dt>Zonas archivadas</dt><dd>{cargando || !catalogo ? '—' : zonasArchivadas}</dd></div>
       </dl>
-    </section>
 
     {aviso && <p className={aviso.error ? 'za-notice za-notice--error' : 'za-notice'}
       role={aviso.error ? 'alert' : 'status'}>{aviso.texto}</p>}

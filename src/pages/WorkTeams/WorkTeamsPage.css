@@ -1,9 +1,4 @@
 .eq-page, .ct-page { background: var(--km-canvas); }
-.eq-page .eq-hero, .ct-page .za-hero { background: var(--km-brand); color: #fff; }
-.eq-page .eq-hero h1, .ct-page .za-hero h1 { color: #fff; }
-.eq-page .eq-hero h1, .ct-page .za-hero h1 { font-family: inherit; }
-.eq-page .za-nav a[aria-current="page"], .ct-page .za-nav a[aria-current="page"] { background: #e6f1e6; border-color: #e6f1e6; color: #174531; }
-.eq-page .eq-hero p, .ct-page .za-hero-body p { color: #e2ede5; }
 .eq-page .eq-prominent, .ct-page .eq-prominent { color: #034632; background: #f1f8ee; border-color: #d7e6d5; }
 .ct-page .eq-prominent:hover, .eq-page .eq-prominent:hover { background: #e0efdc; }
 .eq-grid { display: grid; grid-template-columns: minmax(210px,.7fr) minmax(0,1.6fr); gap: 18px; margin-block: 18px; align-items: start; }

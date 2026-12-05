@@ -103,7 +103,7 @@ export function crearApiEquipos({ client, authorize, rpc, readRows, failure, val
       const limite = 8;
       const desde = pagina * limite;
       const { data, error } = await client.rpc('historial_grupo_trabajo', { p_grupo_id: grupoId })
-        .order('fecha_evento', { ascending: false }).order('evento_id')
+        .order('fecha_evento', { ascending: true, nullsFirst: false }).order('evento_id')
         .range(desde, desde + limite);
       if (error) throw failure(error);
       if (!Array.isArray(data)) throw new Error('No se pudo comprobar el historial.');

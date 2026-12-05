@@ -1,3 +1,6 @@
+import WorkspaceHeader from '../../components/WorkspaceHeader';
+import { RecordFacts, RecordNote } from '../../components/RecordDetails';
+import AccessState from '../../components/AccessState';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { OwnerHeader } from '../../components/ClientNavigation';
 import { supabase,comprobarConfiguracion } from '../../lib/supabase';
@@ -10,10 +13,8 @@ const api=crearBajasApi(supabase);
 export default function AdminDeactivationsPage({user,sessionReady,onLogout}) {
   return <div className="field-review km-with-nav">
     <OwnerHeader user={user} sessionReady={sessionReady} onLogout={onLogout}/>
-    {!sessionReady?<main className="km-container km-workspace" role="status">Comprobando sesión…</main>
-      :Number(user?.roleId)!==1?<main className="km-container km-workspace"><h1 className="km-page-title">Solicitudes de baja</h1>
-        <p className="my-4">Este espacio requiere una cuenta activa de administrador general.</p><a href={user?'#explorar':'#login'} className="km-button">Continuar</a></main>
-        :<Bandeja key={user.id} user={user}/>}
+    {sessionReady && Number(user?.roleId) === 1 ? <Bandeja key={user.id} user={user}/>
+      : <AccessState user={user} ready={sessionReady} section="Solicitudes de baja" required="Las solicitudes se revisan con una cuenta de administrador general."/>}
   </div>;
 }
 function Bandeja({user}) {
@@ -80,7 +81,7 @@ function Bandeja({user}) {
         marcar(false);fallar('La solicitud sigue pendiente. Revisa tus datos antes de volver a confirmar.');
       }else{
         abrir({...seleccion,resolucion:'resultado-por-confirmar'});
-        fallar('La solicitud dejó de aparecer entre las pendientes. El resultado de esa resolución requiere consultarse con el responsable del backend.');
+        fallar('La solicitud dejó de aparecer entre las pendientes. Consulta con la administración para confirmar cómo se resolvió.');
       }
     }catch(error){if(vivo.current)fallar(error.message);}
     finally{candado.current=false;if(vivo.current)esperar(false);}
@@ -90,9 +91,8 @@ function Bandeja({user}) {
   const ultima=Math.max(0,Math.ceil(filas.length/12)-1);
   const actual=Math.min(pagina,ultima);
   return <main className="km-container km-workspace">
-    <header className="km-work-banner km-page-heading"><div><h1 className="km-page-title">Solicitudes de baja</h1>
-      <p className="mt-3 text-sm text-muted">Consulta los registros que sus propietarios solicitaron desactivar.</p></div>
-      <button className="km-button" disabled={estado.cargando||ocupado} onClick={refrescar}>Actualizar solicitudes</button></header>
+    <WorkspaceHeader title="Solicitudes de baja" description="Consulta los registros que sus propietarios solicitaron desactivar.">
+      <button className="km-button" disabled={estado.cargando||ocupado} onClick={refrescar}>Actualizar solicitudes</button></WorkspaceHeader>
     <section className="km-panel km-inset">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
         <h2 className="text-xl font-bold">Pendientes {(estado.cargando||estado.error)?'—':estado.filas.length}</h2>
@@ -111,10 +111,10 @@ function Bandeja({user}) {
           <button className="km-button" disabled={actual===ultima} onClick={()=>ir(actual+1)}>Siguiente</button></nav>}
       </>}
     </section>
-    {seleccion&&<dialog ref={dialogo} aria-labelledby="baja-detalle-titulo" onCancel={e=>{e.preventDefault();cerrar();}}>
+    {seleccion&&<dialog className="km-dialog" ref={dialogo} aria-labelledby="baja-detalle-titulo" onCancel={e=>{e.preventDefault();cerrar();}}>
       <h2 id="baja-detalle-titulo" className="text-2xl font-bold">{seleccion.nombre}</h2>
-      <p className="mt-3">{seleccion.cliente}</p><p className="mt-2 text-sm">{instanteVisible(seleccion.fecha)}</p>
-      <h3 className="mt-5 font-bold">Motivo de la solicitud</h3><p className="my-3 whitespace-pre-wrap">{seleccion.motivo}</p>
+      <RecordFacts items={[['Propietario', seleccion.cliente], ['Solicitud registrada (CDMX)', instanteVisible(seleccion.fecha), true]]}/>
+      <RecordNote title="Motivo de la solicitud">{seleccion.motivo}</RecordNote>
       {seleccion.resolucion ? <p role="status" className="my-4 rounded-xl bg-soft p-4">{seleccion.resolucion==='aprobar'
         ?'Solicitud aprobada. Se está comprobando el retiro de la ficha pública.'
           :seleccion.resolucion==='rechazar'?'Solicitud rechazada y comentario guardado.':'La solicitud ya no está en la bandeja pendiente.'}</p>
@@ -127,7 +127,7 @@ function Bandeja({user}) {
           <button className="km-button km-button--primary justify-self-start" disabled={ocupado||incierto||!decision||Array.from(comentario.trim()).length<10}>Confirmar resolución</button>
           {incierto&&<button type="button" className="km-button justify-self-start" disabled={ocupado} onClick={comprobarResolucion}>Comprobar solicitud</button>}
         </form>}
-      {seleccion.comentario&&<p className="my-3 whitespace-pre-wrap">{seleccion.comentario}</p>}
+      {seleccion.comentario&&<RecordNote title="Comentario de resolución">{seleccion.comentario}</RecordNote>}
       {errorOperacion&&<p role="alert" className="my-3 text-[#944c32]">{errorOperacion}</p>}
       <ConsultaPublica key={seleccion.id+':'+(seleccion.resolucion||'pendiente')} registro={seleccion.registro} solicitud={seleccion.id} usuario={user.id} aprobada={seleccion.resolucion==='aprobar'}/>
       <button className="km-button mt-5" disabled={ocupado} onClick={cerrar}>Cerrar</button>

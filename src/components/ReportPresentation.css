@@ -1,6 +1,4 @@
-.km-report-heading { border-top: 4px solid var(--km-brand); }
-.km-report-heading h1, .km-report-export h2 { color: var(--km-brand); text-wrap: balance; }
-.km-report-heading h1 { font-size: clamp(1.75rem, 4vw, 2.8rem); line-height: 1.12; }
+.km-report-export h2 { color: var(--km-brand); text-wrap: balance; }
 .km-report-panel { min-width: 0; }
 .km-report-panel :is(select, input:not([type="checkbox"], [type="radio"])) {
   min-width: 0;

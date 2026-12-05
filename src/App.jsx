@@ -6,6 +6,8 @@ import { SEGURIDAD_ROUTE } from './features/auth/mfaModel.mjs';
 import { PERFIL_ROUTE } from './features/profile/profileModel.mjs';
 import MfaPage from './pages/Security/MfaPage';
 import SessionCheck from './pages/Security/SessionCheck';
+import AccessState from './components/AccessState';
+import { OwnerHeader } from './components/ClientNavigation';
 import { FIELD_REVIEWS_ROUTE } from './features/fieldReviews/fieldReviewsModel.mjs';
 import { ADMIN_CREATE_ACCOUNT_ROUTE, ADMIN_USERS_ROUTE } from './features/adminUsers/adminUsersModel.mjs';
 import { NavigationRoute } from './components/navigationRoute';
@@ -91,7 +93,7 @@ function Paginas({ page, setPage }) {
   useEffect(() => {
     const control = observarSesion(supabase?.auth, getSession, {
       onUser(value) { setUser(value); setSessionError(''); setSessionReady(true); },
-      onError(error) { setSessionError(error.message); setSessionReady(true); },
+      onError(error) { setSessionError(error); setSessionReady(true); },
       onChecking() { setSessionReady(false); setSessionError(''); },
       pausar: actor => mfaApi?.verificando(actor) ?? false,
     });
@@ -144,6 +146,10 @@ function Paginas({ page, setPage }) {
     key={user.id} user={user} obligatoria={Boolean(user.mfaRequired)} onVerified={completarMfa}
     onLogout={async () => { await cerrarSesion(); ir('login'); }}
     onBack={() => ir(esInvestigador(user) ? 'investigacion' : 'explorar')}/>;
+  if (page === SEGURIDAD_ROUTE) return <div className="km-with-nav">
+    <OwnerHeader current={SEGURIDAD_ROUTE}/>
+    <AccessState ready section="Seguridad de la cuenta" required="Inicia sesión para administrar la seguridad de tu cuenta."/>
+  </div>;
 
   if (page === PERFIL_ROUTE)
     return <Suspense fallback={<main role="status" className="p-10">Preparando tu perfil…</main>}>

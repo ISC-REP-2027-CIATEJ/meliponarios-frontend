@@ -1,4 +1,7 @@
 import ConsultaVisitaTecnica from './ConsultaVisitaTecnica';
+import WorkspaceHeader from '../../components/WorkspaceHeader';
+import { RecordFacts, RecordNote, RecordState } from '../../components/RecordDetails';
+import { fechaVisible } from '../../features/visits/fechasVisita.mjs';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { comprobarConfiguracion, supabase } from '../../lib/supabase';
 import { servicioEquipos } from '../../features/territory/territoryService';
@@ -89,7 +92,7 @@ export function Asignar({ registro, user, ocupado, ejecutar }) {
         {filas.map(p => <option key={p.usuario_id} value={p.usuario_id}>{etiqueta(p)}</option>)}</select></label>}</Lectura>}
     <label>Tipo de visita<select className="review-field" required value={tipo} onChange={e => setTipo(e.target.value)}>{permitidos.map(t => <option key={t} value={t}>{TIPOS_VISITA[t]}</option>)}</select></label>
     <label>Motivo de la visita<textarea required minLength={10} maxLength={1000} className="review-field" value={motivo} onChange={e => setMotivo(e.target.value)}/></label>
-    <p className="vt-note">Supabase determina qué trabajadores son elegibles para esta visita. La persona asignada programa la fecha y la hora.</p>
+    <p className="vt-note">La lista incluye a las personas que pueden realizar esta visita. La persona asignada programa la fecha y la hora.</p>
     <p className="vt-note">Motivo de 10 a 1000 caracteres.</p>
     <button className={primario} disabled={ocupado || !valido}>Revisar asignación</button></fieldset></form>
     {confirmacion && <ConfirmacionVisita titulo="Confirmar asignación de visita" texto={confirmacion.texto}
@@ -108,7 +111,7 @@ export function Revision({ fila, user, ocupado, ejecutar }) {
     const aprobar = decision === 'aprobar';
     if (!comentarioValido) return;
     setConfirmacion({ titulo: aprobar ? 'Aprobar ficha técnica' : 'Solicitar corrección',
-      texto: aprobar ? 'Supabase evaluará si la ficha reúne las condiciones para publicarse.' : 'La ficha volverá al trabajador con el comentario escrito.',
+      texto: aprobar ? 'Se comprobará si la ficha reúne las condiciones para publicarse.' : 'La ficha volverá al trabajador con el comentario escrito.',
       ejecutar: () => ejecutar(() => flujo.resolver(visita, decision, comentario), aprobar ? 'Ficha técnica aprobada.' : 'Ficha devuelta para corrección.',
         aprobar ? { id: fila.meliponario_id, nombre: fila.nombre_meliponario } : null) });
   };
@@ -144,12 +147,9 @@ export default function VisitWorkflow({ user }) {
   const [abierta, abrir] = useState(null);
   const resultado = useLectura(flujo.visitasPropias, version);
   return <main className="km-container km-workspace">
-    <header className="km-work-banner km-page-heading"><div>
-      <h1 className="km-page-title">Mis visitas de campo</h1>
-      <a className="km-button mt-3" href="#agenda-visitas">Programación y calendario</a>
-      <p className="mt-2">Aquí aparecen las visitas que Supabase asignó a tu cuenta. Para capturar o corregir una ficha usa la misma cuenta en la app de campo.</p>
-    </div><button className={boton} onClick={() => { abrir(null); setPagina(0); refrescar(v => v + 1); }}>Actualizar bandeja</button></header>
-    <a className={boton + ' mb-4'} href="#campo/solicitudes">Solicitudes básicas</a>
+    <WorkspaceHeader title="Mis visitas de campo" description="Consulta las visitas asignadas a tu cuenta. Para capturar o corregir una ficha, usa la aplicación de campo con la misma cuenta.">
+      <button className={boton} onClick={() => { abrir(null); setPagina(0); refrescar(v => v + 1); }}>Actualizar bandeja</button>
+    </WorkspaceHeader>
     <section className={panel}><h2 className="text-xl font-bold">Meliponarios asignados</h2>
       <label>Buscar meliponario<input className="review-field" type="search" value={buscar} onChange={e => { setBuscar(e.target.value); setPagina(0); }}/></label>
       <Lectura resultado={resultado}>{filas => {
@@ -159,9 +159,14 @@ export default function VisitWorkflow({ user }) {
         return <>{!encontradas.length && <p>{buscar ? 'Sin coincidencias.' : 'No hay visitas asignadas para tu cuenta y cobertura actuales.'}</p>}
           {encontradas.slice(actual * 12, actual * 12 + 12).map(f => <article className="km-record-inset grid gap-3 p-5" key={f.asignacion_id}>
             <h3 className="text-lg font-bold">{f.nombre || f.nombre_meliponario}</h3>
-            <p>{[f.zona_nombre, f.localidad || f.localidad_nombre, fecha(f.fecha_visita), titulo(f.estado_formulario || f.tipo_visita)].filter(Boolean).join(' · ')}</p>
-            {f.motivo_asignacion && <p>{f.motivo_asignacion}</p>}
-            {f.comentario_correccion && <p><strong>Corrección solicitada. </strong>{f.comentario_correccion}</p>}
+            <RecordFacts items={[
+              ['Ubicación', [f.localidad || f.localidad_nombre, f.zona_nombre].filter(Boolean).join(' · ') || null],
+              ['Fecha registrada de la visita', fechaVisible(fecha(f.fecha_visita)), true],
+              ['Tipo de visita', TIPOS_VISITA[f.tipo_visita] || titulo(f.tipo_visita) || null],
+              ['Estado de la ficha técnica', <RecordState key="ficha" label={titulo(f.estado_formulario) || 'Pendiente de captura'}/>],
+            ]}/>
+            <RecordNote title="Motivo de asignación">{f.motivo_asignacion}</RecordNote>
+            <RecordNote title="Corrección solicitada">{f.comentario_correccion}</RecordNote>
             {f.visita_tecnica_id && user?.id && <><button type="button" className={boton} aria-expanded={abierta === f.asignacion_id} onClick={() => abrir(abierta === f.asignacion_id ? null : f.asignacion_id)}>{abierta === f.asignacion_id ? 'Cerrar ficha de visita' : 'Ver ficha, monitoreo y fotografías'}</button>
               {abierta === f.asignacion_id && <ConsultaVisitaTecnica key={f.visita_tecnica_id} fila={f} user={user}/>}</>}
           </article>)}

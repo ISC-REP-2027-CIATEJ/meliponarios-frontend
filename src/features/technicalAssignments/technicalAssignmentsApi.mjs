@@ -10,7 +10,7 @@ const invalid = () => new TerritoryError('La respuesta de asignaciones está inc
 
 function failure(error, write = false) {
   if (error?.code === '42501') return new TerritoryError('Tu cuenta o tu zona ya no permite esta operación. Actualiza y comprueba tu sesión.', 'ACCESS_DENIED');
-  if (['PGRST202', '42883'].includes(error?.code)) return new TerritoryError('El servicio de asignaciones técnicas no está disponible en este proyecto. Comunícalo al responsable del backend.', 'CONTRACT_MISSING');
+  if (['PGRST202', '42883'].includes(error?.code)) return new TerritoryError('La operación de asignaciones técnicas no está disponible en este momento.', 'CONTRACT_MISSING');
   if (write && !error?.code) return new TerritoryError('No se pudo confirmar si se guardó la operación. Actualiza y revisa el listado antes de volver a enviarla.', 'RESULT_UNKNOWN', true);
   return new TerritoryError(error?.message || 'No se pudo consultar el servicio de asignaciones.', error?.code || 'NETWORK_ERROR');
 }

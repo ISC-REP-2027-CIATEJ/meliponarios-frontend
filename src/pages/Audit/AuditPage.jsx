@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { OwnerHeader } from '../../components/ClientNavigation';
+import WorkspaceHeader from '../../components/WorkspaceHeader';
+import AccessState from '../../components/AccessState';
 import ReportDownloadButtons from '../../components/ReportDownloadButtons';
 import { supabase, comprobarConfiguracion } from '../../lib/supabase';
 import { crearAuditoriaApi } from '../../features/audit/auditApi.mjs';
@@ -20,13 +22,9 @@ const inicial = () => {
 export default function AuditPage({ user, sessionReady, onLogout }) {
   return <div className="field-review km-with-nav audit-page">
     <OwnerHeader user={user} sessionReady={sessionReady} onLogout={onLogout} current="reportes"/>
-    <main className="km-container km-workspace">
-      {!sessionReady ? <p role="status">Comprobando el acceso a auditoría…</p>
-        : Number(user?.roleId) !== 1 ? <section className="km-panel km-inset">
-          <h1 className="km-page-title">Auditoría</h1><p>Entra con una cuenta de administrador general para consultar esta bitácora.</p>
-          <a className={primario} href={user ? '#explorar' : '#login'}>{user ? 'Volver al inicio' : 'Iniciar sesión'}</a>
-        </section> : <AuditPanel key={user.id} usuario={user.id}/>}
-    </main>
+    {sessionReady && Number(user?.roleId) === 1
+      ? <main className="km-container km-workspace"><AuditPanel key={user.id} usuario={user.id}/></main>
+      : <AccessState user={user} ready={sessionReady} section="Auditoría" required="La bitácora está disponible para el administrador general."/>}
   </div>;
 }
 
@@ -164,12 +162,7 @@ export function AuditPanel({ usuario, api = apiReal }) {
   }
 
   return <section className="audit-panel" aria-label="Bitácora del administrador general">
-    <header className="km-work-banner audit-heading km-report-heading">
-      <div><p className="audit-eyebrow">Administración general · Reportes</p>
-        <h1 className="km-page-title">Auditoría de la plataforma</h1>
-        <p>Consulta quién realizó cada acción, cuándo ocurrió y qué información cambió.</p>
-      </div><span className="audit-heading-label">Historial de acciones</span>
-    </header>
+    <WorkspaceHeader title="Auditoría de la plataforma" description="Consulta quién realizó cada acción, cuándo ocurrió y qué información cambió."/>
     <form className="km-panel audit-filters km-report-panel" onSubmit={consultar}>
       <div className="audit-section-heading"><div><h2>¿Qué período quieres revisar?</h2><p>Las fechas y horas se muestran en horario de Ciudad de México.</p></div></div>
       <fieldset className="audit-filter-grid" disabled={!!formatoActivo}>

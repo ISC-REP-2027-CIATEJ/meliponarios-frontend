@@ -21,7 +21,7 @@ function ImagenAmpliada({ fotos, inicial, cerrar }) {
     return () => { if (el.open) el.close(); };
   }, []);
   function mover(nuevo) { if (nuevo >= 0 && nuevo < fotos.length) { cambiar(nuevo); fallar(false); } }
-  return <dialog ref={dialogo} className="vt-photo-dialog" aria-labelledby="vt-photo-title"
+  return <dialog ref={dialogo} className="km-dialog vt-photo-dialog" aria-labelledby="vt-photo-title"
     onCancel={event => { event.preventDefault(); cerrar(); }}
     onClick={event => { if (event.target === event.currentTarget) cerrar(); }}
     onKeyDown={event => {

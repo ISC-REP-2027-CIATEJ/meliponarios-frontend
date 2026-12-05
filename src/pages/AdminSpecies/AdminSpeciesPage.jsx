@@ -1,3 +1,5 @@
+import WorkspaceHeader from '../../components/WorkspaceHeader';
+import AccessState from '../../components/AccessState';
 import { useEffect, useRef, useState } from 'react';
 import { OwnerHeader } from '../../components/ClientNavigation';
 import { isAdminUser } from '../../features/adminUsers/adminUsersModel.mjs';
@@ -88,12 +90,10 @@ function Catalogo({ user, api }) {
   const filas = filtrarEspecies(datos || [], busqueda, estado), paginas = Math.max(1, Math.ceil(filas.length / ESPECIES_POR_PAGINA));
   const actual = Math.min(pagina, paginas - 1), activas = datos?.filter(row => row.activo).length || 0;
   return <main className="km-container km-workspace ce-page">
-    <header className="km-work-banner km-page-heading">
-      <div><p className="ce-eyebrow">Administración general</p><h1 className="km-page-title">Catálogo de especies</h1>
-        <p>Administra las especies que se utilizan en los meliponarios y las visitas técnicas.</p></div>
+    <WorkspaceHeader title="Catálogo de especies" description="Administra las especies que se utilizan en los meliponarios y las visitas técnicas.">
       <div className="ce-actions"><button type="button" className="km-button" disabled={ocupado || !datos && !errorLista} onClick={actualizar}><Icon name="refresh" size={18}/>Actualizar</button>
         <button type="button" className="km-button km-button--primary" disabled={ocupado || !datos} onClick={() => editar('editar')}>Crear especie</button></div>
-    </header>
+    </WorkspaceHeader>
     {mensaje && <p role="status" className="km-status ce-notice">{mensaje}</p>}
     {datos && <dl className="ce-summary" aria-label="Resumen del catálogo">
       <div className="km-panel"><dt>Especies registradas</dt><dd>{datos.length}</dd></div>
@@ -140,11 +140,7 @@ function Catalogo({ user, api }) {
 
 export default function AdminSpeciesPage({ user, sessionReady, onLogout, api = catalogoEspecies }) {
   return <div className="km-with-nav"><OwnerHeader user={user} sessionReady={sessionReady} onLogout={onLogout}/>
-    {!sessionReady ? <main className="km-container ce-access" role="status">Comprobando sesión…</main>
-      : isAdminUser(user) && !user.mfaRequired ? <Catalogo key={user.id} user={user} api={api}/>
-        : <main className="km-container ce-access"><h1 className="km-page-title">Catálogo de especies</h1>
-          <p>Este espacio requiere una cuenta de administrador general con verificación en dos pasos.</p>
-          <a className="km-button" href={user?.mfaRequired ? '#seguridad' : user ? '#explorar' : '#login'}>
-            {user?.mfaRequired ? 'Verificar cuenta' : user ? 'Volver a Explorar' : 'Iniciar sesión'}</a></main>}
+    {sessionReady && isAdminUser(user) && !user.mfaRequired ? <Catalogo key={user.id} user={user} api={api}/>
+      : <AccessState user={user} ready={sessionReady} section="Catálogo de especies" required="El catálogo se administra con una cuenta de administrador general con verificación en dos pasos.">{user?.mfaRequired && <a className="km-button km-button--primary" href="#seguridad">Verificar cuenta</a>}</AccessState>}
   </div>;
 }

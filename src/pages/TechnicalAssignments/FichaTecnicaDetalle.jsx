@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { RecordFacts, RecordState } from '../../components/RecordDetails';
 import Icon from '../Explore/Icon';
 import { etiquetaFicha, formatoDatoFicha, limpiarFicha } from '../../features/technicalAssignments/fichaPresentacion.mjs';
 import { CAMPOS_MONITOREO, TIPOS_VISITA } from '../../features/technicalAssignments/complementosVisitaModel.mjs';
@@ -34,17 +35,18 @@ export default function FichaTecnicaDetalle({ detalle, fila, actualizar = () => 
   const datos = [
     ['Tipo de visita', TIPOS_VISITA[fila.tipo_visita] || 'Visita técnica'],
     ['Trabajador de campo', fila.trabajadorNombre || fila.trabajador_nombre || 'Nombre no disponible'],
-    ['Fecha de la visita', visita.fecha_visita ? formatoDatoFicha(visita.fecha_visita, 'fecha_visita') : 'Sin fecha registrada'],
+    ['Fecha de la visita', visita.fecha_visita ? formatoDatoFicha(visita.fecha_visita, 'fecha_visita') : 'Sin fecha registrada', true],
     ['Enviada el', visita.fecha_envio ? formatoDatoFicha(visita.fecha_envio, 'fecha_envio') : 'Sin fecha de envío'],
+    ['Estado de la ficha técnica', <RecordState key="ficha" label={formatoDatoFicha(visita.estado || fila.estado)}/>],
+    ...(fila.estado_asignacion ? [['Estado de la asignación', <RecordState key="asignacion" label={formatoDatoFicha(fila.estado_asignacion)}/>]] : []),
   ];
   return <section className="ft-detail" aria-label="Información de la ficha técnica">
     <header className="ft-summary">
       <span className="km-icon-tile"><Icon name="records" size={23}/></span>
       <div className="ft-summary-title"><p className="ft-eyebrow">Revisión de campo</p>
         <h4>Ficha técnica del meliponario</h4></div>
-      <span className="km-tag">{formatoDatoFicha(visita.estado || fila.estado)}</span>
     </header>
-    <dl className="ft-metadata">{datos.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    <RecordFacts items={datos}/>
     <nav className="ft-tabs" aria-label="Secciones de la ficha técnica">
       <button type="button" className="km-button" aria-pressed={tab === 'respuestas'} onClick={() => setTab('respuestas')}><Icon name="records" size={17}/>Cuestionario</button>
       <button type="button" className="km-button" aria-pressed={tab === 'datos'} onClick={() => setTab('datos')}><Icon name="bee" size={17}/>Visita e inventario</button>
