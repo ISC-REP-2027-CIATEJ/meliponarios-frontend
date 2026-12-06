@@ -1,0 +1,11 @@
+body { margin: 0; background: #f6f8f5; }
+.demo-visitas { max-width: 1120px; margin: 0 auto; padding: 2rem 1.25rem 4rem; color: #163e2c; }
+.demo-banner { padding: 1.7rem 2rem; border-radius: 1rem; background: #064b39; color: white; }
+.demo-banner h1 { font-size: clamp(1.7rem,4vw,2.4rem); font-weight: 800; line-height: 1.2; margin: .5rem 0 1rem; }
+.demo-banner p { font-size: 1rem; line-height: 1.65; }
+.demo-banner .demo-label { font-size: .875rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 750; }
+.demo-controles { margin: 1.5rem 0; max-width: 650px; }
+.demo-controles label { display: grid; gap: .65rem; font-size: 1rem; font-weight: 650; }
+.demo-controles .review-field { width: 100%; min-height: 48px; border: 1px solid #c7d9cc; border-radius: .75rem; padding: .75rem 2.5rem .75rem 1rem; color: #163e2c; background-color: white; font: inherit; appearance: none; background-image: linear-gradient(45deg,transparent 50%,#165136 50%),linear-gradient(135deg,#165136 50%,transparent 50%); background-position: calc(100% - 20px) 50%,calc(100% - 15px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+.demo-ficha { padding: 1.4rem; }
+.demo-ficha > h2 { margin-bottom: 1rem; font-size: 1.4rem; font-weight: 750; }

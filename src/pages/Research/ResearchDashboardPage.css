@@ -156,7 +156,6 @@
 .research-criteria { display: grid; grid-template-columns: 1fr 1fr; gap: 17px; background: #f3f6f0; padding: 18px; border-radius: 9px; }
 .research-criteria dt { font-size: 10px; color: #678271; margin-bottom: 4px; }
 .research-criteria dd { font-size: 12px; overflow-wrap: anywhere; }
-.research-export-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 25px; }
 .research-report-scope { border: 1px solid #d7e4d8; padding: 14px; margin: 20px 0 0; border-radius: 10px; display: grid; gap: 13px; }
 .research-report-scope legend { padding: 0 7px; font-size: 12px; font-weight: 600; }
 .research-report-scope label { display: flex; align-items: center; gap: 9px; font-size: 12px; }

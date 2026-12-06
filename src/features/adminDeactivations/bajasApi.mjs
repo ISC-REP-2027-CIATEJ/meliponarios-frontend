@@ -50,7 +50,7 @@ export function crearBajasApi(cliente) {
         const {data,error}=await cliente.rpc('admin_bandeja_desactivaciones_meliponario')
           .order('fecha_solicitud',{ascending:false}).order('solicitud_id').range(solicitudes.length,solicitudes.length+99);
         if(error)throw new Error(['PGRST202','42883'].includes(error.code)
-          ? 'El servicio de solicitudes de baja aún no está habilitado. Consulta con el responsable del backend.'
+          ? 'Las solicitudes de baja no están disponibles en este momento.'
           : 'No se pudieron consultar las solicitudes de baja. Actualiza para volver a intentarlo.');
         if(!Array.isArray(data))throw new Error('La respuesta de solicitudes está incompleta.');
         if(!data.length)return solicitudes;

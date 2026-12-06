@@ -1,4 +1,5 @@
 import { crearApiEquipos } from './workTeamsApi.mjs';
+import { periodosSinDuplicados } from './workTeamModel.mjs';
 import { HISTORIAL_POR_PAGINA, unirCobertura } from './territoryCoverageModel.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -14,9 +15,9 @@ export class TerritoryError extends Error {
 
 function failure(error, write = false) {
   if (error?.code === '42501') return new TerritoryError('Tu cuenta o asignación ya no permite esta operación. Vuelve a iniciar sesión y actualiza la bandeja.', 'ACCESS_DENIED');
-  if (['PGRST202', '42883'].includes(error?.code)) return new TerritoryError('El proyecto no reconoce esta operación territorial. Comprueba la versión de la interfaz con el equipo de backend.', 'CONTRACT_MISSING');
+  if (['PGRST202', '42883'].includes(error?.code)) return new TerritoryError('Esta operación territorial no está disponible. Si el problema continúa, contacta con la administración.', 'CONTRACT_MISSING');
   if (write && !error?.code) return new TerritoryError('No se pudo confirmar el resultado. Actualiza y comprueba el estado antes de intentar otra operación.', 'RESULT_UNKNOWN', true);
-  return new TerritoryError(error?.message || 'No se pudo consultar Supabase.', error?.code || 'NETWORK_ERROR');
+  return new TerritoryError(error?.message || 'No se pudo completar la consulta.', error?.code || 'NETWORK_ERROR');
 }
 
 export function createTerritoryApi(client) {
@@ -98,7 +99,7 @@ export function createTerritoryApi(client) {
       await authorize(userId, [1]);
       const data = await rpc('km_admin_catalogo_asignaciones', {});
       if (!Array.isArray(data.usuarios) || !Array.isArray(data.zonas) || !Array.isArray(data.asignaciones)) throw new TerritoryError('Respuesta de asignaciones incompleta.');
-      return data;
+      return { ...data, asignaciones: periodosSinDuplicados(data.asignaciones) };
     },
     async assign(userId, { id, usuarioId, zonaId, observaciones = '' }) {
       if (![id, usuarioId, zonaId].every(validId) || typeof observaciones !== 'string' || Array.from(observaciones).length > 2000) throw new TerritoryError('Revisa la cuenta, zona y observaciones.');
@@ -181,7 +182,7 @@ export function createTerritoryApi(client) {
       const { data, count, error } = await client.from('historial_zonas_localidades')
         .select('id,zona_anterior_id,zona_nueva_id,tipo_cambio,fecha_cambio,motivo', { count: 'exact' })
         .eq('localidad_id', localidadId)
-        .order('fecha_cambio', { ascending: false }).order('id', { ascending: false })
+        .order('fecha_cambio', { ascending: true, nullsFirst: false }).order('id', { ascending: true })
         .range(inicio, inicio + HISTORIAL_POR_PAGINA - 1);
       if (error) throw failure(error);
       if (!Array.isArray(data) || !Number.isSafeInteger(count) || count < data.length) {
@@ -227,7 +228,7 @@ export function createTerritoryApi(client) {
       return { id: data.id, meliponarioId: data.meliponario_id, folio: data.id.slice(0, 8), nombre: data.nombre,
         estado: data.estado, localidadId: data.localidad_id, localidad: data.localidad, municipio: data.municipio,
         descripcion: data.descripcion, referencia: data.referencia, vendeMiel: data.vende_miel, recibeVisitas: data.recibe_visitas,
-        coordenadas: data.coordenadas, metodoCaptura: data.metodo_captura, abejas: data.abejas, fotos: [],
+        coordenadas: data.coordenadas, metodoCaptura: data.metodo_captura, abejas: data.abejas,
         numeroIntento: data.numero_intento, enviadoEn: data.fecha_envio, trabajadorRevisorId: data.trabajador_revisor_id,
         comentarioRevision: last?.comentario || '', revisadoEn: last?.fecha || null, revisiones: data.revisiones };
     },

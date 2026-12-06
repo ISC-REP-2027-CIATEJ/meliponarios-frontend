@@ -110,7 +110,7 @@ test('una cuenta ajena al rol administrador no consulta ni cambia cobertura', as
   assert.equal(escrituras.length, 0);
 });
 
-test('el historial queda limitado a la localidad y se pagina del cambio más reciente al más antiguo', async () => {
+test('el historial queda limitado a la localidad y se pagina del cambio más antiguo al más reciente', async () => {
   const historial_zonas_localidades = Array.from({ length: HISTORIAL_POR_PAGINA + 2 }, (_, i) => ({
     id: id(300 + i), localidad_id: i === 0 ? id(200) : localidad,
     zona_anterior_id: null, zona_nueva_id: zonaA, fecha_cambio: '2026-11-' + String(1 + i).padStart(2, '0'),
@@ -120,8 +120,8 @@ test('el historial queda limitado a la localidad y se pagina del cambio más rec
   const primero = await api.coverageHistory(admin, localidad);
   const segundo = await api.coverageHistory(admin, localidad, 2);
   assert.equal(primero.total, HISTORIAL_POR_PAGINA + 1);
-  assert.equal(primero.registros[0].id, id(300 + HISTORIAL_POR_PAGINA + 1));
-  assert.equal(segundo.registros[0].id, id(301));
+  assert.equal(primero.registros[0].id, id(301));
+  assert.equal(segundo.registros[0].id, id(300 + HISTORIAL_POR_PAGINA + 1));
   assert.equal(segundo.registros.length, 1);
   assert.ok(consultas.filter(row => row.tabla === 'historial_zonas_localidades').every(row => !row.columnas.includes('realizado_por')));
 });

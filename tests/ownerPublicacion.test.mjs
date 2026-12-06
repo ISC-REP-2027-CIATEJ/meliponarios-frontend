@@ -109,7 +109,7 @@ test('una ficha pendiente sigue privada aunque tenga ambos permisos', () => {
 test('si todas las condiciones están guardadas pero no hay ficha pública lo distingue', () => {
   const saved = { ...form(), estadoSolicitud: 'aprobada', tieneUbicacion: true, visibilidad: 'publico', fechaAutorizacion: 'fecha', publicada: false };
   assert.equal(motivosPublicacion(saved).length, 1);
-  assert.match(motivosPublicacion(saved)[0], /consulta pública/);
+  assert.match(motivosPublicacion(saved)[0], /aún no aparece en Explorar/);
   assert.deepEqual(motivosPublicacion({ ...saved, publicada: true }), []);
 });
 

@@ -1,11 +1,13 @@
 import { createClient } from '@supabase/supabase-js';
 import { comprobarConfiguracion } from '../../lib/supabase';
 import { crearApiPublica, crearClienteLecturaPublica } from './publicApi.mjs';
+import { crearApiCercanos } from './cercanosApi.mjs';
 
 import { completarInventario, completarListado, rutaFotoProducto } from './inventarioPublico.mjs';
 
 let cliente;
 let api;
+let cercanos;
 const cacheFotos = new Map();
 export function invalidarFotosPublicas(id) { cacheFotos.delete(id); }
 function preparar() {
@@ -15,9 +17,15 @@ function preparar() {
       const url = import.meta.env.VITE_SUPABASE_URL;
       cliente = crearClienteLecturaPublica(createClient, url, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
       api = crearApiPublica(cliente, { origenAlmacenamiento: url });
+      cercanos = crearApiCercanos(cliente);
     }
     return api;
   } catch { throw new Error('El catálogo público todavía no está disponible. Inténtalo más tarde.'); }
+}
+
+export async function obtenerMeliponariosCercanos(entrada, opciones) {
+  preparar();
+  return cercanos.buscar(entrada, opciones);
 }
 
 export async function obtenerMeliponariosPublicos() {

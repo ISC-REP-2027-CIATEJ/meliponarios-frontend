@@ -9,6 +9,7 @@ const base = { id: grupo, zona_id: zona, coordinador_id: actor, nombre: 'Equipo 
 function simular(rol, opciones = {}) {
   const escrituras = [];
   const consultas = [];
+  const cobertura = opciones.cobertura ?? [{ id: uid(30), zona_id: zona, usuario_id: actor, vigente: true }];
   const tablas = {
     grupos_trabajo: [base, { ...base, id: uid(10), coordinador_id: otro }],
     grupos_trabajo_miembros: [
@@ -17,6 +18,7 @@ function simular(rol, opciones = {}) {
     ],
     perfiles: [{ id: trabajador, rol_id: 4, activo: true }, { id: actor, rol_id: 3, activo: true }],
     zonas: [{ id: zona, nombre: 'Zona de prueba', activo: true }],
+    asignaciones_zona: cobertura.map(fila => ({ ...fila, fecha_inicio: '2020-01-01', fecha_fin: fila.vigente ? null : '2021-01-01' })),
     coord_mis_grupos_trabajadores: [{ grupo_id: grupo, usuario_id: trabajador }],
     coord_listar_personal_zona: [{ zona_id: zona, usuario_id: trabajador, asignacion_id: uid(30) }],
     historial_grupo_trabajo: Array.from({ length: 9 }, (_, i) => ({ evento_id: uid(100+i) })),
@@ -30,6 +32,7 @@ function simular(rol, opciones = {}) {
       eq(campo, valor) { filtros[campo] = valor; return obj; },
       async maybeSingle() { return { data: filtrar(tablas[origen],filtros)[0] ?? null, error: null }; },
       async range(desde,hasta) { consultas.push({ origen, desde, filtros: { ...filtros } });
+        if (opciones.errorLectura === origen) return { error: { message: 'Sin lectura territorial' } };
         return { data: filtrar(tablas[origen],filtros).slice(desde,hasta+1), error: null }; },
     };
     return obj;
@@ -40,7 +43,13 @@ function simular(rol, opciones = {}) {
       if (id !== actor || !permitidos.includes(rol)) throw new Error('Sin permiso');
       return rol;
     },
-    rpc: async (nombre,args) => { escrituras.push({ nombre,args }); return grupo; },
+    rpc: async (nombre,args,_write, validar) => {
+      escrituras.push({ nombre,args });
+      const resultado = opciones.escribir ? await opciones.escribir(nombre,args,tablas)
+        : nombre === 'asignar_grupo_trabajo_zona' ? { asignaciones_creadas: 1, asignaciones_ya_vigentes: 2 } : grupo;
+      if (validar && !validar(resultado)) throw new Error('No se pudo confirmar el resultado.');
+      return resultado;
+    },
     readRows: async (origen,campos,_key, filtros = {}) => {
       consultas.push({origen,campos,filtros});
       return filtrar(tablas[origen],filtros);
@@ -78,6 +87,53 @@ test('la misma persona puede incorporarse a un segundo equipo', async () => {
   }});
 });
 
+test('se puede agregar a un trabajador sin cobertura y la membresía aparece sin crear cobertura', async () => {
+  const servicio = simular(1, { tablas: { grupos_trabajo_miembros: [] }, escribir(_nombre, args, tablas) {
+    tablas.grupos_trabajo_miembros.push({ id: uid(70), grupo_id: grupo, trabajador_id: trabajador,
+      fecha_inicio: '2020-01-01', fecha_fin: null });
+    assert.equal(args.p_agregar, true);
+    return uid(70);
+  }});
+  await servicio.api.cambiarMiembro(actor, grupo, trabajador, true);
+  const datos = await servicio.api.directorio(actor);
+  assert.equal(datos.cobertura.some(p => p.usuario_id === trabajador), false);
+  assert.deepEqual((await servicio.api.integrantes(actor, grupo)).map(p => p.usuario_id), [trabajador]);
+  await assert.rejects(servicio.api.cambiarMiembro(actor, grupo, trabajador, true), /ya pertenece/);
+  assert.equal(servicio.escrituras.length, 1);
+});
+
+test('un trabajador inactivo queda fuera del alta y un período histórico no equivale a membresía vigente', async () => {
+  const { api, escrituras } = simular(1, { tablas: {
+    perfiles: [{ id: trabajador, rol_id: 4, activo: false }],
+    grupos_trabajo_miembros: [{ id: uid(20), grupo_id: grupo, trabajador_id: trabajador, fecha_inicio: '2020-01-01', fecha_fin: '2021-01-01' }],
+  }});
+  assert.deepEqual(await api.integrantes(actor, grupo), []);
+  await assert.rejects(api.cambiarMiembro(actor, grupo, trabajador, true), /ya no está activo/);
+  assert.equal(escrituras.length, 0);
+});
+
+test('una cobertura finalizada del coordinador no habilita la creación del equipo', async () => {
+  const { api, escrituras } = simular(1, { cobertura: [{ id: uid(30), zona_id: zona, usuario_id: actor, vigente: false }] });
+  await assert.rejects(api.guardarGrupo(actor,null,{ zonaId:zona,coordinadorId:actor,nombre:'Equipo',descripcion:'' }), /vigente/);
+  assert.equal(escrituras.length, 0);
+});
+
+test('si no se puede leer la cobertura se conserva la membresía como consulta independiente', async () => {
+  const { api } = simular(3, { errorLectura: 'coord_listar_personal_zona' });
+  const [persona] = await api.integrantes(actor, grupo);
+  assert.equal(persona.usuario_id, trabajador);
+  assert.equal(persona.enZona, null);
+});
+
+test('se rechaza repetir cobertura vigente y se conserva el rechazo del servidor al retirarla', async () => {
+  const { api, escrituras } = simular(3, { escribir() { throw new Error('Operación rechazada por Supabase'); } });
+  await assert.rejects(api.asignarPersonal(actor, grupo, zona, trabajador, true), /ya tiene cobertura/);
+  assert.equal(escrituras.length, 0);
+  await assert.rejects(api.asignarPersonal(actor, grupo, zona, trabajador, false), /rechazada/);
+  assert.equal(escrituras.length, 1);
+  assert.equal((await api.integrantes(actor, grupo))[0].enZona, true);
+});
+
 test('la acción de creación procede del contrato y solo escribe una vez', async () => {
   const { api, escrituras } = simular(1);
   await api.guardarGrupo(actor,null,{ zonaId:zona,coordinadorId:actor,nombre:' Equipo ',descripcion:'' });
@@ -111,13 +167,21 @@ test('el coordinador solo actúa dentro del grupo y de la zona que confirmó', a
 
 test('sincronizar delega el grupo completo a Supabase, sin escrituras en bucle', async () => {
   const { api, escrituras } = simular(3);
-  await api.sincronizarZona(actor,grupo,zona);
+  const resultado = await api.sincronizarZona(actor,grupo,zona);
+  assert.deepEqual(resultado, { asignaciones_creadas: 1, asignaciones_ya_vigentes: 2 });
   assert.deepEqual(escrituras,[{nombre:'asignar_grupo_trabajo_zona',args:{p_grupo_id:grupo}}]);
 });
 
 test('un cambio concurrente de responsable impide editar datos obsoletos', async () => {
   const { api, escrituras } = simular(1);
   await assert.rejects(api.guardarGrupo(actor,{ ...base, coordinador_id: otro },
-    { zonaId:zona,coordinadorId:actor,nombre:'A',descripcion:'' }),/equipo cambió/);
+    { zonaId:zona,coordinadorId:actor,nombre:'Equipo',descripcion:'' }),/equipo cambió/);
   assert.equal(escrituras.length,0);
+});
+
+test('el administrador conserva la zona original al editar', async () => {
+  const { api, escrituras } = simular(1);
+  await assert.rejects(api.guardarGrupo(actor, base,
+    { zonaId:uid(44),coordinadorId:actor,nombre:'Equipo',descripcion:'' }),/zona original/);
+  assert.equal(escrituras.length, 0);
 });

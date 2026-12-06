@@ -12,8 +12,11 @@ export function crearSesionSegura(cliente, mfa) {
       roleId: seguridad.roleId, roleName: rolesPorId[seguridad.roleId], mfaRequired: seguridad.requiereMfa };
     // No consultar perfiles, reportes ni otros RPC mientras el backend exige MFA.
     if (seguridad.requiereMfa || mfa.verificando(usuario.id)) return { ...user, mfaRequired: true };
-    const { data: perfil, error } = await cliente.from('perfiles').select('rol_id, activo').eq('id', usuario.id).maybeSingle();
+    const { data: perfil, error } = await cliente.from('perfiles').select('rol_id, activo, nombre, apellidos, foto_perfil_storage').eq('id', usuario.id).maybeSingle();
     if (error) throw new Error('No se pudo validar tu perfil. Vuelve a consultar tu sesión.');
+    if (perfil?.activo === false) {
+      throw Object.assign(new Error('Contacta con la administración para revisar el estado de tu cuenta.'), { code: 'ACCOUNT_INACTIVE' });
+    }
     if (!perfil || perfil.activo !== true || Number(perfil.rol_id) !== seguridad.roleId) {
       throw new Error('No encontramos un perfil activo con los permisos esperados para esta cuenta.');
     }
@@ -21,7 +24,13 @@ export function crearSesionSegura(cliente, mfa) {
     if (final.error || final.data?.session?.user?.id !== usuario.id) {
       throw new Error('La sesión cambió. Vuelve a iniciar sesión antes de continuar.');
     }
-    return user;
+    const nombreActual = typeof perfil.nombre === 'string' ? perfil.nombre.trim() : nombre;
+    const apellidosActuales = typeof perfil.apellidos === 'string' ? perfil.apellidos.trim() : apellidos;
+    const foto = typeof perfil.foto_perfil_storage === 'string' &&
+      ['jpg', 'png', 'webp'].some(ext => perfil.foto_perfil_storage === 'perfiles/' + usuario.id + '/avatar.' + ext)
+      ? perfil.foto_perfil_storage : null;
+    return { ...user, name: [nombreActual, apellidosActuales].filter(Boolean).join(' '),
+      photoPath: foto, photoVersion: Date.now() };
   }
   return {
     async login(email, password) {

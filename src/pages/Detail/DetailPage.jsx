@@ -14,7 +14,7 @@ const panel = 'km-panel km-inset';
 const boton = 'km-button';
 const primario = 'km-button km-button--primary';
 
-export default function DetailPage({ id, onBack, onExplore, onMap, onLogin, user, sessionReady = true, onLogout }) {
+export default function DetailPage({ id, onBack, onExplore, onLogin, user, sessionReady = true, onLogout }) {
   const publicacion = usePublicFicha(id);
   const sitio = publicacion.item;
   const telefono = enlaceTelefono(sitio?.telefonoContacto);
@@ -36,7 +36,7 @@ export default function DetailPage({ id, onBack, onExplore, onMap, onLogin, user
   }
 
   return <div className="detail-page km-with-nav">
-    <OwnerHeader onExplore={onExplore} onMap={onMap} onLogin={onLogin} user={user} sessionReady={sessionReady} onLogout={onLogout}/>
+    <OwnerHeader onExplore={onExplore} onLogin={onLogin} user={user} sessionReady={sessionReady} onLogout={onLogout}/>
     <main ref={inicio} tabIndex={-1} className="km-container km-workspace">
       <div className="km-heading-row">
         <button type="button" className={boton} onClick={onBack}><Icon name="back" size={18}/>Volver</button>

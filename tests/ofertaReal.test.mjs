@@ -76,7 +76,7 @@ test('la selección por nombre contiene solo personal del equipo elegible para e
     const elegibles = nombre === 'coord_trabajadores_para_visita';
     if (elegibles) assert.equal(args.p_meliponario_id,id(20));
     else assert.equal(nombre,'coord_mis_grupos_trabajadores');
-    const filas = (elegibles ? [1,2] : [2,3]).map(persona);
+    const filas = elegibles ? [1,2].map(persona) : [2,3].map(n => ({ ...persona(n), grupo_id: id(30) }));
     return { order(){return this;},range(n){return {data:n ? [] : filas};} };
   };
   assert.deepEqual(await crearFlujoVisitas({rpc}).candidatos(id(20)),[persona(2)]);

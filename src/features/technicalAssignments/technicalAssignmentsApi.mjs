@@ -10,7 +10,7 @@ const invalid = () => new TerritoryError('La respuesta de asignaciones está inc
 
 function failure(error, write = false) {
   if (error?.code === '42501') return new TerritoryError('Tu cuenta o tu zona ya no permite esta operación. Actualiza y comprueba tu sesión.', 'ACCESS_DENIED');
-  if (['PGRST202', '42883'].includes(error?.code)) return new TerritoryError('El servicio de asignaciones técnicas no está disponible en este proyecto. Comunícalo al responsable del backend.', 'CONTRACT_MISSING');
+  if (['PGRST202', '42883'].includes(error?.code)) return new TerritoryError('La operación de asignaciones técnicas no está disponible en este momento.', 'CONTRACT_MISSING');
   if (write && !error?.code) return new TerritoryError('No se pudo confirmar si se guardó la operación. Actualiza y revisa el listado antes de volver a enviarla.', 'RESULT_UNKNOWN', true);
   return new TerritoryError(error?.message || 'No se pudo consultar el servicio de asignaciones.', error?.code || 'NETWORK_ERROR');
 }
@@ -22,7 +22,7 @@ function coordinatorRows(data) {
   return data.map(row => {
     if (!row || ![row.asignacion_id, row.meliponario_id, row.trabajador_id].every(validId)
       || !text(row.nombre_meliponario) || !date(row.fecha_asignacion)
-      || !['asignada', 'cancelada'].includes(row.estado) || seen.has(row.asignacion_id)
+      || !['asignada', 'cancelada', 'completada'].includes(row.estado) || seen.has(row.asignacion_id)
       || (row.estado === 'asignada' && active.has(row.meliponario_id))
       || (row.estado === 'cancelada' && (!date(row.fecha_cancelacion) || !text(row.motivo_cancelacion)))) throw invalid();
     seen.add(row.asignacion_id);

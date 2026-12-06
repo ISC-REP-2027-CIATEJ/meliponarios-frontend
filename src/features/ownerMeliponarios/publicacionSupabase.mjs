@@ -53,7 +53,7 @@ export function motivosPublicacion(state) {
   if (!texto(state.nombreContacto) || !texto(state.telefonoContacto)) motivos.push('Faltan el nombre o el teléfono de contacto público.');
   if (!state.fechaAutorizacion) motivos.push('Falta guardar las autorizaciones de publicación.');
   if (state.visibilidad !== 'publico') motivos.push('La visibilidad guardada en el servidor sigue siendo privada.');
-  if (!motivos.length && state.publicada === false) motivos.push('La consulta pública todavía no devuelve esta ficha. Actualiza y, si continúa así, pide al backend revisar sus reglas de publicación.');
+  if (!motivos.length && state.publicada === false) motivos.push('La ficha aún no aparece en Explorar. Actualiza y contacta con la administración si el problema continúa.');
   return motivos;
 }
 
@@ -67,7 +67,7 @@ function errorGuardado(error, incierto = false) {
   if (incierto || !error?.code) return new ErrorPublicacion('No pudimos confirmar el guardado. No lo repetiremos automáticamente. Pulsa Actualizar y comprobar antes de volver a guardar.', { resultadoIncierto: true });
   if (error.code === '42501') return new ErrorPublicacion('La cuenta debe estar activa y ser propietaria del meliponario para cambiar sus autorizaciones.');
   if (['22023', '23514'].includes(error.code)) return new ErrorPublicacion('El servidor rechazó los datos de publicación. Revisa las autorizaciones, el nombre y el teléfono.');
-  if (['PGRST202', '42883'].includes(error.code)) return new ErrorPublicacion('La función de publicación no está disponible en este proyecto. El backend debe comprobar su instalación.');
+  if (['PGRST202', '42883'].includes(error.code)) return new ErrorPublicacion('La publicación no está disponible en este momento.');
   return new ErrorPublicacion('El servidor rechazó el guardado de publicación. Actualiza para comprobar el estado.');
 }
 

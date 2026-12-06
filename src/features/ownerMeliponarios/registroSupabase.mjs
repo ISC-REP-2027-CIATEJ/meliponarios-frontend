@@ -15,8 +15,8 @@ export class ErrorRegistro extends Error {
 
 function errorServidor(error, contexto, incierto = false) {
   const conocidos = new Map([
-    ['Localidad fuera de cobertura territorial activa', 'La localidad no tiene una zona de atención activa de Yucatán. El backend debe confirmar su cobertura.'],
-    ['La localidad no tiene una zona activa de atencion', 'La localidad no tiene una zona de atención activa de Yucatán. El backend debe confirmar su cobertura.'],
+    ['Localidad fuera de cobertura territorial activa', 'Esta localidad aún no tiene una zona de atención activa en Yucatán.'],
+    ['La localidad no tiene una zona activa de atencion', 'Esta localidad aún no tiene una zona de atención activa en Yucatán.'],
     ['Solo se permite editar borradores o correcciones', 'El servidor indica que este registro ya no está disponible para editar. Actualiza Mis meliponarios.'],
     ['Meliponario inexistente o ajeno', 'No encontramos ese registro entre los meliponarios de tu cuenta.'],
     ['Especie inexistente o inactiva', 'Un tipo de abeja dejó de estar disponible. Actualiza los catálogos antes de guardar.'],
@@ -94,7 +94,7 @@ async function leerTodas(crearConsulta, contexto) {
     filas.push(...respuesta.data);
     offset += respuesta.data.length;
   }
-  throw new ErrorRegistro('El catálogo es demasiado grande para recuperarlo en una sola operación. Consulta al backend.');
+  throw new ErrorRegistro('No pudimos cargar todo el catálogo. Si sigue ocurriendo, contacta con la administración.');
 }
 
 async function leerPorIds(client, tabla, columnas, campo, ids, orden = 'id') {
@@ -160,7 +160,7 @@ export function crearApiRegistroSupabase(client) {
         leerTodas(() => client.from('municipios').select('id,nombre').eq('activo', true).eq('clave_entidad', '31').order('nombre').order('id'), 'No pudimos cargar los municipios reales.'),
         leerTodas(() => client.from('especies').select('id,nombre_cientifico,nombre_comun').eq('activo', true).order('nombre_cientifico').order('id'), 'No pudimos cargar los tipos de abejas reales.'),
       ]);
-      if (!municipios.length) throw new ErrorRegistro('Tu sesión no recibió municipios activos. El backend debe comprobar los datos y permisos de lectura para Cliente.');
+      if (!municipios.length) throw new ErrorRegistro('El catálogo de municipios no está disponible. Inténtalo de nuevo más tarde.');
       return { municipios, localidades: [], abejas: abejas.map(item => ({ id: item.id, nombre: item.nombre_cientifico, nombreComun: item.nombre_comun ?? '' })), modo: 'supabase' };
     },
     async localidades(userId, municipioId) {
@@ -171,7 +171,7 @@ export function crearApiRegistroSupabase(client) {
     },
     async listar(userId) {
       await autorizar(userId);
-      const meliponarios = await leerTodas(() => client.from('meliponarios').select('id,responsable_principal_id,localidad_id,nombre,descripcion,referencia_ubicacion,ofrece_venta_miel,ofrece_visitas,estado_operativo,visibilidad,telefono_contacto_publico,fecha_creacion,fecha_actualizacion').eq('responsable_principal_id', userId).order('id'), 'No pudimos recuperar tus meliponarios desde Supabase.');
+      const meliponarios = await leerTodas(() => client.from('meliponarios').select('id,responsable_principal_id,localidad_id,nombre,descripcion,referencia_ubicacion,ofrece_venta_miel,ofrece_visitas,estado_operativo,visibilidad,telefono_contacto_publico,fecha_creacion,fecha_actualizacion').eq('responsable_principal_id', userId).order('id'), 'No pudimos consultar tus meliponarios.');
       if (!meliponarios.length) return [];
       const ids = meliponarios.map(item => item.id);
       const [solicitudes, localidades, abejas, puntos, ubicaciones] = await Promise.all([

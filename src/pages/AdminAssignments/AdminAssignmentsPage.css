@@ -17,52 +17,13 @@
 
 .za-wrap :where(h1, h2, h3, h4, p, dl, dd) { margin: 0; }
 
-.za-hero {
-  display: grid;
-  gap: 24px;
-  padding: clamp(18px, 3.5vw, 34px);
-  border-radius: var(--km-radius);
-  color: white;
-  background: var(--km-brand-dark);
-  box-shadow: var(--km-shadow);
-}
-
-.za-nav { display: flex; flex-wrap: wrap; gap: 8px; }
-
-.za-nav a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 40px;
-  padding: 7px 15px;
-  border: 1px solid #ffffff73;
-  border-radius: 999px;
-  color: #fffdf4;
-  font-size: 0.875rem;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.za-nav a:hover { background: #ffffff20; }
-.za-nav a[aria-current="page"] { border-color: white; background: white; color: var(--km-brand); }
-
-.za-hero-body, .za-list-controls, .za-person-header, .za-pagination, .za-dialog-actions {
+.za-list-controls, .za-person-header, .za-pagination, .za-dialog-actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
 }
-
-.za-hero-body { align-items: flex-end; }
-
-.za-hero h1 {
-  color: inherit;
-  font-size: clamp(1.85rem, 4vw, 3rem);
-  line-height: 1.05;
-  letter-spacing: -0.035em;
-}
-
-.za-hero-body p { margin-top: 10px; max-width: 43rem; color: #e4eee2; line-height: 1.5; }
 
 .za-totals {
   display: grid;
@@ -181,7 +142,6 @@
   outline-offset: 3px;
 }
 
-.za-hero :where(button, a):focus-visible { outline-color: #7be0b0; }
 .za-notice, .za-form-message, .za-empty {
   padding: 12px 14px;
   border-radius: 12px;
@@ -324,7 +284,6 @@
 @media (max-width: 450px) {
   .za-filters { grid-template-columns: minmax(0, 1fr); }
   .za-panel-heading { padding: 14px; }
-  .za-hero { gap: 18px; }
   .za-person-header { align-items: flex-start; }
 }
 

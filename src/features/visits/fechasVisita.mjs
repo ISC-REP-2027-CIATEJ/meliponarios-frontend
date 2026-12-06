@@ -38,3 +38,13 @@ export function instanteVisible(valor) {
     timeZone:'America/Mexico_City',dateStyle:'medium',timeStyle:'short',
   }).format(new Date(valor)) : 'Sin fecha';
 }
+
+export function ordenarAcontecimientos(filas, campo) {
+  const conFecha = [], sinFecha = [];
+  for (const fila of filas) {
+    const fecha = Date.parse(fila[campo]);
+    if (Number.isFinite(fecha)) conFecha.push({ fecha, fila });
+    else sinFecha.push(fila);
+  }
+  return { conFecha: conFecha.sort((a, b) => a.fecha - b.fecha).map(item => item.fila), sinFecha };
+}

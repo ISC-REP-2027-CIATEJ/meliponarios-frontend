@@ -16,14 +16,28 @@ export function crearFlujoVisitas(client) {
   }
 
   async function lista(nombre, clave, parametros = {}) {
-    const rows = [];
+    const filas = new Map();
+    const campos = clave.split(',');
+    let desde = 0;
     for (;;) {
       let consulta = client.rpc(nombre, parametros);
-      for (const campo of clave.split(',')) consulta = consulta.order(campo);
-      const page = await leer(consulta.range(rows.length, rows.length + listSize - 1));
+      for (const campo of campos) consulta = consulta.order(campo);
+      const page = await leer(consulta.range(desde, desde + listSize - 1));
       if (!Array.isArray(page)) throw new Error('La respuesta de la bandeja está incompleta.');
-      if (!page.length) return rows;
-      rows.push(...page);
+      if (!page.length) return [...filas.values()];
+      const anteriores = filas.size;
+      for (const fila of page) {
+        const ids = campos.map(campo => fila?.[campo]);
+        if (!ids.every(validId)) throw new Error('La respuesta de la bandeja no identifica todos los registros.');
+        const key = ids.join(':');
+        const anterior = filas.get(key);
+        if (anterior && JSON.stringify(anterior) !== JSON.stringify(fila)) {
+          throw new Error('El servidor mostró datos contradictorios para un mismo registro. Actualiza la bandeja.');
+        }
+        if (!anterior) filas.set(key, fila);
+      }
+      if (filas.size === anteriores) throw new Error('El servidor repitió una página. Actualiza la bandeja.');
+      desde += page.length;
     }
   }
 
@@ -43,19 +57,23 @@ export function crearFlujoVisitas(client) {
         lista('coord_mis_grupos_trabajadores', 'grupo_id,usuario_id'),
       ]);
       const propios = new Set(miembros.map(p => p.usuario_id));
-      return elegibles.filter(p => propios.has(p.usuario_id));
+      return elegibles.filter(p => p.activo !== false && propios.has(p.usuario_id));
     },
     pendientes: () => lista('coord_meliponarios_pendientes_visita', 'meliponario_id'),
     revisiones: () => lista('coord_bandeja_formularios_tecnicos', 'visita_tecnica_id'),
     visitasPropias: () => lista('mis_visitas_tecnicas_trabajador_detalle', 'asignacion_id'),
-    trabajadores: (registro, equipo) => lista('coord_trabajadores_grupo_visita', 'usuario_id', {
-      p_meliponario_id: id(registro), p_grupo_id: id(equipo),
-    }),
-    asignar(registro, equipo, trabajador, motivo) {
-      if (!motivo?.trim()) throw new Error('Escribe el motivo de la visita.');
+    async trabajadores(registro, equipo) {
+      const filas = await lista('coord_trabajadores_grupo_visita', 'usuario_id', {
+        p_meliponario_id: id(registro), p_grupo_id: id(equipo),
+      });
+      return filas.filter(persona => persona.activo !== false);
+    },
+    asignar(registro, equipo, trabajador, motivo, tipo = firstVisit) {
+      if (!['levantamiento_tecnico', 'seguimiento', 'correccion_datos'].includes(tipo)) throw new Error('Selecciona un tipo de visita válido.');
+      if (typeof motivo !== 'string' || Array.from(motivo.trim()).length < 10 || Array.from(motivo.trim()).length > 1000) throw new Error('Escribe un motivo de entre 10 y 1000 caracteres.');
       return guardar('coord_asignar_visita_grupo', {
         p_meliponario_id: id(registro), p_grupo_id: id(equipo), p_trabajador_id: id(trabajador),
-        p_tipo_visita: firstVisit, p_motivo: motivo.trim(),
+        p_tipo_visita: tipo, p_motivo: motivo.trim(),
       });
     },
     async detalle(visita) {
@@ -72,7 +90,7 @@ export function crearFlujoVisitas(client) {
     tomar: visita => guardar('coord_tomar_formulario_tecnico', { p_visita_tecnica_id: id(visita) }),
     resolver(visita, decision, comentario) {
       if (!['aprobar', 'solicitar_correccion'].includes(decision)) throw new Error('Decisión desconocida.');
-      if (decision === 'solicitar_correccion' && !comentario?.trim()) throw new Error('Explica qué debe corregir el trabajador.');
+      if (typeof comentario !== 'string' || Array.from(comentario.trim()).length < 10 || Array.from(comentario.trim()).length > 2000) throw new Error('Escribe un comentario de revisión de entre 10 y 2000 caracteres.');
       return guardar('coord_resolver_formulario_tecnico', {
         p_visita_tecnica_id: id(visita), p_decision: decision, p_comentario: comentario.trim() || null,
       });

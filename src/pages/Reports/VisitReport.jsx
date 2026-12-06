@@ -111,7 +111,7 @@ function Reportes({ usuario, rol, version }) {
       <span className="coordinator-report-tag">Excel y PDF</span>
     </header>
 
-    <form className="km-panel coordinator-query" onSubmit={consultar}>
+    <form className="km-panel coordinator-query km-report-panel" onSubmit={consultar}>
       <fieldset className="coordinator-source"><legend>1. Elige qué consultar</legend>
         <button type="button" aria-pressed={borrador.fuente === 'actividad'} onClick={() => editarConsulta({ fuente: 'actividad', todoHistorial: false })}><strong>{rol === 4 ? 'Mi actividad de campo' : 'Actividad de coordinación'}</strong><span>Visitas, cobertura y detalle técnico disponible</span></button>
         {(rol === 4 ? [['agenda', 'Mi calendario', 'Mis visitas con fecha programada'], ['asignaciones', 'Mis asignaciones vigentes', 'Incluye las pendientes de programar']] : [['agenda', 'Agenda del equipo', 'Visitas con fecha programada'], ['historial', 'Historial de un meliponario', 'Asignaciones y estado de sus fichas']]).map(([fuente, nombre, descripcion]) =>
@@ -153,7 +153,7 @@ function Reportes({ usuario, rol, version }) {
       : respuesta?.error ? <div role="alert" className="coordinator-alert"><p>{respuesta.error}</p><button className={boton} onClick={() => actualizar(valor => valor + 1)}>Volver a consultar</button></div>
         : !datos ? <p role="status" className="coordinator-notice">Consultando todas las visitas del período.</p>
           : <>
-            <section className="km-panel coordinator-filters" aria-label="Filtros del reporte">
+            <section className="km-panel coordinator-filters km-report-panel" aria-label="Filtros del reporte">
               <div className="coordinator-section-heading"><h3>3. Filtra los resultados</h3><button className="coordinator-text-button" type="button" onClick={() => { filtrar({ ...FILTROS_REPORTE_VISITAS }); seleccionar({ clave, ids: [] }); cambiarPagina(1); }}>Limpiar filtros</button></div>
               <div className="coordinator-filter-grid">
                 {[...(rol === 4 ? [] : [['trabajador', 'Trabajador', opciones.trabajadores]]), ['localidad', 'Localidad', opciones.localidades], ['tipo', 'Tipo de visita', opciones.tipos], ['asignacion', 'Estado de asignación', opciones.asignaciones], ['ficha', 'Estado de ficha', opciones.fichas]].map(([campo, titulo, lista]) =>
@@ -179,7 +179,7 @@ function Reportes({ usuario, rol, version }) {
               <div className="coordinator-selection"><span>{numero(elegidas.length)} seleccionadas</span><button type="button" className="coordinator-text-button" disabled={!filas.length} onClick={() => seleccionar({ clave, ids: filas.map(fila => fila.id) })}>Seleccionar todos los resultados filtrados</button>
                 {elegidas.length > 0 && <button type="button" className="coordinator-text-button" onClick={() => seleccionar({ clave, ids: [] })}>Quitar selección</button>}</div>
               {!filas.length ? <p className="coordinator-empty">No hay visitas con estos criterios. Prueba con otro período o limpia los filtros.</p> : <>
-                <div className="coordinator-table-scroll" tabIndex="0" role="region" aria-label="Tabla desplazable de visitas"><table>
+                <div className="coordinator-table-scroll km-report-table" tabIndex="0" role="region" aria-label="Tabla desplazable de visitas"><table>
                   <caption className="sr-only">{rol === 4 ? "Mis visitas consultadas" : "Visitas consultadas para el reporte del coordinador"}</caption>
                   <thead><tr><th scope="col"><input type="checkbox" aria-label="Seleccionar las visitas de esta página" checked={visibles.length > 0 && visibles.every(fila => ids.has(fila.id))} onChange={event => seleccionarPagina(event.target.checked)}/></th>
                     {columnasReporteVisitas(consulta.fuente, rol).map(columna => <th scope="col" key={columna.id}>{columna.titulo}</th>)}</tr></thead>
@@ -228,7 +228,7 @@ function VistaPrevia({ contexto, cerrar }) {
     } catch (fallo) { avisar(fallo.message || 'No se pudo preparar el archivo. Vuelve a intentar.'); }
     finally { ocupado.current = false; trabajando(''); }
   }
-  return <dialog ref={dialogo} className="coordinator-preview" aria-labelledby="coordinator-preview-title" aria-describedby="coordinator-preview-description">
+  return <dialog ref={dialogo} className="coordinator-preview km-dialog km-report-export" aria-labelledby="coordinator-preview-title" aria-describedby="coordinator-preview-description">
     <header><div><p className="coordinator-eyebrow">Vista previa del reporte</p><h2 id="coordinator-preview-title">{reporte.rol === 4 ? "Mis visitas" : "Visitas de tu equipo"}</h2></div><button type="button" className={boton} autoFocus disabled={!!formatoActivo} onClick={cerrar}>Cerrar</button></header>
     <p id="coordinator-preview-description">Elige el alcance. Los totales y las gráficas del archivo se recalculan con estas visitas.</p>
     <fieldset disabled={!!formatoActivo} className="coordinator-export-options"><legend>¿Qué visitas quieres exportar?</legend>
@@ -240,9 +240,10 @@ function VistaPrevia({ contexto, cerrar }) {
     {reporte.contexto && <p className="coordinator-state-note">La descarga incluye el contexto actual de la cuenta en una sección aparte y {reporte.fichas.length} fichas con detalle consultable de las {reporte.filas.length} visitas elegidas.</p>}
     <dl className="coordinator-preview-criteria">{reporte.criterios.filter(([nombre]) => ['Tipo de consulta', 'Período', 'Meliponario', 'Trabajador', 'Ficha técnica'].includes(nombre)).map(([nombre, valor]) => <div key={nombre}><dt>{nombre}</dt><dd>{valor}</dd></div>)}</dl>
     <p className="coordinator-state-note">{reporte.nota}</p>
-    <div className="coordinator-preview-actions"><button className={primario} disabled={!!formatoActivo} onClick={() => descargar('xlsx')}>{formatoActivo === 'xlsx' ? 'Preparando Excel…' : 'Descargar Excel'}</button><button className={boton} disabled={!!formatoActivo} onClick={() => descargar('pdf')}>{formatoActivo === 'pdf' ? 'Preparando PDF…' : 'Descargar PDF'}</button></div>
-    {formatoActivo && <p role="status">Preparando el archivo y comprobando tu sesión.</p>}
-    {mensaje && <p role="status" className="coordinator-notice">{mensaje}</p>}
-    {error && <p role="alert" className="coordinator-alert">{error}</p>}
+    <ReportDownloadButtons activo={formatoActivo} descargar={descargar}/>
+    {formatoActivo && <p role="status" className="km-report-state">Preparando el archivo y comprobando tu sesión.</p>}
+    {mensaje && <p role="status" className="coordinator-notice km-report-state">{mensaje}</p>}
+    {error && <p role="alert" className="coordinator-alert km-report-state">{error}</p>}
   </dialog>;
 }
+import ReportDownloadButtons from '../../components/ReportDownloadButtons';

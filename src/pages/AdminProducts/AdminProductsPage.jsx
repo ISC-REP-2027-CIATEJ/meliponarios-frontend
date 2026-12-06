@@ -1,3 +1,5 @@
+import WorkspaceHeader from '../../components/WorkspaceHeader';
+import AccessState from '../../components/AccessState';
 import { useEffect, useRef, useState } from 'react';
 import { OwnerHeader } from '../../components/ClientNavigation';
 import { isAdminUser, normalizar } from '../../features/adminUsers/adminUsersModel.mjs';
@@ -101,9 +103,8 @@ function Catalogo({ user }) {
   const paginas = Math.max(1, Math.ceil(filas.length/12));
   const actual = Math.min(pagina, paginas-1);
   return <main className="km-container km-workspace cp-page">
-    <header className="km-work-banner km-page-heading"><div><h1 className="km-page-title">Catálogo de productos</h1>
-      <p>Administra los productos que los propietarios podrán elegir para sus meliponarios.</p></div>
-      <button className={primario} disabled={!lista} onClick={() => editar('editar')}>Crear producto</button></header>
+    <WorkspaceHeader title="Catálogo de productos" description="Administra los productos que los propietarios podrán elegir para sus meliponarios.">
+      <button className={primario} disabled={!lista} onClick={() => editar('editar')}>Crear producto</button></WorkspaceHeader>
     <section className="km-panel km-inset"><div className="cp-filtros">
       <label>Buscar producto<input type="search" value={buscar} onChange={e => { setBuscar(e.target.value); setPagina(0); }}/></label>
       <label>Estado<select value={estado} onChange={e => { setEstado(e.target.value); setPagina(0); }}>
@@ -134,9 +135,6 @@ function Catalogo({ user }) {
 
 export default function AdminProductsPage({ user, sessionReady, onLogout }) {
   return <div className="km-with-nav"><OwnerHeader user={user} sessionReady={sessionReady} onLogout={onLogout}/>
-    {!sessionReady ? <main className="km-container p-8" role="status">Comprobando sesión…</main> : isAdminUser(user)
-      ? <Catalogo key={user.id} user={user}/>
-      : <main className="km-container p-8"><h1 className="km-page-title">Acceso reservado</h1>
-        <p>Para administrar el catálogo necesitas una cuenta de administrador general.</p>
-        <a className={boton} href={user ? '#explorar' : '#login'}>{user ? 'Volver a Explorar' : 'Iniciar sesión'}</a></main>}</div>;
+    {sessionReady && isAdminUser(user) ? <Catalogo key={user.id} user={user}/>
+      : <AccessState user={user} ready={sessionReady} section="Catálogo de productos" required="El catálogo se administra con una cuenta de administrador general."/>}</div>;
 }

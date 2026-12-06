@@ -161,8 +161,10 @@ test('Excel usa texto explícito para nombres que parecen fórmulas y números p
   const datos = dataset(); datos.filas[0].nombre = '=HYPERLINK("https://example.invalid")';
   const reporte = crearReporteCoordinador({ datos, seleccion: [datos.filas[0].id], incluirGraficas: false });
   const hojas = prepararExcelCoordinador(reporte);
-  assert.equal(hojas[1].data[6][0].type, String); assert.match(hojas[1].data[6][0].value, /^=/);
-  assert.equal(hojas[0].data[5][3].type, Number); assert.equal(hojas[0].data[5][3].value, 1);
+  const visitas = hojas.find(hoja => hoja.sheet === 'Visitas');
+  assert.equal(visitas.data[visitas.stickyRowsCount][0].type, String); assert.match(visitas.data[visitas.stickyRowsCount][0].value, /^=/);
+  const [ , total ] = hojas.find(hoja => hoja.sheet === 'Resumen').data.find(fila => fila[0]?.value === 'Visitas del alcance');
+  assert.equal(total.type, Number); assert.equal(total.value, 1);
   const blob = await crearExcelCoordinador(reporte); assert.ok(blob.size > 3000);
   const bytes = new Uint8Array(await blob.arrayBuffer()); assert.deepEqual([...bytes.slice(0, 2)], [80, 75]);
   assert.match(nombreReporteCoordinador(reporte, 'xlsx'), /agenda_seleccionados_1_\d+\.xlsx$/);

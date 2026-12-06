@@ -103,6 +103,12 @@ test('asignación cancelada conserva historial y permite volver a asignar', asyn
   assert.equal(result.pending.length, 1); assert.equal(result.assignments[0].estado, 'cancelada');
 });
 
+test('la visita completada por aprobación técnica permanece en el historial', async () => {
+  const { api } = fixture({ assignments: [assigned({ estado: 'completada' })] });
+  const datos = await api.coordinator(actor);
+  assert.equal(datos.assignments[0].estado, 'completada');
+});
+
 test('consulta completa páginas de cien solicitudes', async () => {
   const f = fixture({ rows: Array.from({ length: 101 }, (_, i) => basic(100 + i)) });
   const result = await f.api.coordinator(actor);
@@ -126,7 +132,7 @@ test('asignaciones vigentes duplicadas bloquean una lectura ambigua', async () =
 });
 
 test('estado técnico que el contrato no define se rechaza', async () => {
-  const f = fixture({ assignments: [assigned({ estado: 'completada' })] });
+  const f = fixture({ assignments: [assigned({ estado: 'desconocida' })] });
   await assert.rejects(f.api.coordinator(actor), { code: 'INVALID_RESPONSE' });
 });
 

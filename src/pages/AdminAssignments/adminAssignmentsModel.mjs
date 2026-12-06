@@ -6,7 +6,7 @@ export function cuentasDisponibles({ usuarios, asignaciones }) {
   const asignados = new Set(
     asignaciones.filter(asignacion => asignacion.vigente).map(asignacion => asignacion.usuario_id),
   );
-  return usuarios.filter(cuenta => !asignados.has(cuenta.id));
+  return usuarios.filter(cuenta => cuenta.activo !== false && [3, 4].includes(Number(cuenta.rol_id)) && !asignados.has(cuenta.id));
 }
 
 export function agruparAsignaciones(asignaciones) {
