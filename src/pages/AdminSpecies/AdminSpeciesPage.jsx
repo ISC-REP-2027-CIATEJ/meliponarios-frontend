@@ -5,6 +5,7 @@ import { OwnerHeader } from '../../components/ClientNavigation';
 import { isAdminUser } from '../../features/adminUsers/adminUsersModel.mjs';
 import { catalogoEspecies } from '../../features/adminSpecies/especiesService';
 import { ESPECIES_POR_PAGINA, filtrarEspecies, prepararNombresEspecie } from '../../features/adminSpecies/especiesModel.mjs';
+import { mediosEspecie } from '../../features/adminSpecies/mediosEspecie.mjs';
 import Icon from '../Explore/Icon';
 import './AdminSpeciesPage.css';
 
@@ -56,6 +57,50 @@ function EditorEspecie({ especie, ocupado, bloqueado, error, cerrar, guardar }) 
   </form></DialogoEspecie>;
 }
 
+function EditorMultimedia({ especie, api, ocupado, bloqueado, error, cerrar, guardar }) {
+  const [cambios, setCambios] = useState({});
+  return <DialogoEspecie cerrar={cerrar}><form className="ce-editor" onSubmit={event => {
+    event.preventDefault();
+    if (!ocupado && !bloqueado) void guardar(cambios);
+  }}>
+    <h2 id="ce-dialog-title">Imagen y audio de la especie</h2>
+    <p><i>{especie.nombre_cientifico}</i></p>
+    <fieldset className="grid gap-4" disabled={ocupado || bloqueado}>
+      {Object.entries(mediosEspecie).map(([tipo, config]) => {
+        const url = api.urlMedio(especie, tipo);
+        const etiqueta = tipo === 'imagen' ? 'Imagen' : 'Audio';
+        const retirar = cambios[tipo] === 'quitar';
+        return <div key={tipo} className="km-record-inset grid gap-2 p-3">
+          <h3 className="font-semibold">{etiqueta}</h3>
+          {url ? tipo === 'imagen'
+            ? <img className="max-h-32 max-w-full rounded object-contain" src={url} alt={'Imagen actual de ' + especie.nombre_cientifico}/>
+            : <audio className="max-w-full" controls preload="none" aria-label={'Audio actual de ' + especie.nombre_cientifico} src={url}/>
+            : <p className="ce-secondary">{tipo === 'imagen' ? 'Sin imagen asociada.' : 'Sin audio asociado.'}</p>}
+          <label htmlFor={'ce-' + tipo}>{url ? 'Reemplazar ' : 'Elegir '}{tipo}</label>
+          <input type="file" id={'ce-' + tipo} className="km-field max-w-full" disabled={retirar}
+            aria-describedby={'ce-formato-' + tipo} accept={Object.keys(config.formatos).join(',')}
+            onChange={event => {
+              const archivo = event.target.files[0];
+              setCambios(actual => ({ ...actual, [tipo]: archivo ?? null }));
+            }}/>
+          <p id={'ce-formato-' + tipo} className="ce-secondary">{config.ayuda}</p>
+          {url && <label><input type="checkbox" checked={retirar} onChange={event => {
+            const quitar = event.target.checked;
+            if (quitar) event.currentTarget.form.elements.namedItem('ce-' + tipo).value = '';
+            setCambios(actual => ({ ...actual, [tipo]: quitar ? 'quitar' : null }));
+          }}/> Retirar {tipo}</label>}
+        </div>;
+      })}
+    </fieldset>
+    {error && <p role="alert" className="km-status">{error}</p>}
+    <div className="ce-actions">
+      <button type="button" className="km-button" disabled={ocupado} onClick={cerrar}>Cerrar</button>
+      <button type="submit" className="km-button km-button--primary"
+        disabled={ocupado || bloqueado || !Object.values(cambios).some(Boolean)}>{ocupado ? 'Guardando…' : 'Guardar imagen y audio'}</button>
+    </div>
+  </form></DialogoEspecie>;
+}
+
 function Catalogo({ user, api }) {
   const [revision, refrescar] = useState(0), [datos, setDatos] = useState(null), [errorLista, setErrorLista] = useState('');
   const [busqueda, buscar] = useState(''), [estado, setEstado] = useState('todas'), [pagina, paginar] = useState(0);
@@ -78,10 +123,12 @@ function Catalogo({ user, api }) {
     const seleccion = operacion;
     try {
       if (seleccion.tipo === 'estado') await api.cambiarEstado(user.id, seleccion.especie);
+      else if (seleccion.tipo === 'multimedia') await api.guardarMultimedia(user.id, seleccion.especie, nombres);
       else await api.guardar(user.id, seleccion.especie, nombres);
       if (!montado.current) return;
       avisar(seleccion.tipo === 'estado' ? (seleccion.especie.activo ? 'Especie desactivada. Sus registros históricos se conservan.' : 'Especie activada.')
-        : seleccion.especie ? 'Nombres de la especie actualizados.' : 'Especie creada y disponible en el catálogo.');
+        : seleccion.tipo === 'multimedia' ? 'Archivos de la especie actualizados.'
+          : seleccion.especie ? 'Nombres de la especie actualizados.' : 'Especie creada y disponible en el catálogo.');
       abrir(null); setDatos(null); setErrorLista(''); refrescar(n => n + 1);
     } catch (fallo) {
       if (montado.current) { setError(fallo.message); bloquear(Boolean(fallo.bloqueante || fallo.incierto)); }
@@ -114,6 +161,7 @@ function Catalogo({ user, api }) {
             <h2><i>{row.nombre_cientifico}</i></h2><p>{row.nombre_comun || 'Sin nombre común'}</p>
             <p className="ce-secondary">Actualizada: {fecha(row.fecha_actualizacion)}</p>
             <div className="ce-actions"><button type="button" className="km-button" disabled={ocupado} onClick={() => editar('editar', row)}>Editar</button>
+              {Object.hasOwn(row, 'imagen_storage') && <button type="button" className="km-button" disabled={ocupado} onClick={() => editar('multimedia', row)}>Imagen y audio</button>}
               <button type="button" className="km-button km-button--soft" disabled={ocupado} onClick={() => editar('estado', row)}>{row.activo ? 'Desactivar' : 'Activar'}</button></div>
           </article>)}</div>
         {!filas.length && <div className="km-empty"><span className="km-icon-tile"><Icon name="bee" size={28}/></span>
@@ -126,6 +174,8 @@ function Catalogo({ user, api }) {
     </section>
     <p className="ce-preserve"><Icon name="records" size={20}/>Las especies inactivas se conservan en fichas e inventarios anteriores y dejan de estar disponibles para registros nuevos.</p>
     {operacion?.tipo === 'editar' && <EditorEspecie especie={operacion.especie} ocupado={ocupado} bloqueado={bloqueado} error={error} cerrar={cerrar} guardar={guardar}/>}
+    {operacion?.tipo === 'multimedia' && <EditorMultimedia especie={operacion.especie} api={api} ocupado={ocupado} bloqueado={bloqueado}
+      error={error} cerrar={cerrar} guardar={guardar}/>}
     {operacion?.tipo === 'estado' && <DialogoEspecie cerrar={cerrar}><div className="ce-editor">
       <h2 id="ce-dialog-title">{operacion.especie.activo ? 'Desactivar especie' : 'Activar especie'}</h2>
       <p>Confirma el cambio de estado de <strong><i>{operacion.especie.nombre_cientifico}</i></strong>.</p>

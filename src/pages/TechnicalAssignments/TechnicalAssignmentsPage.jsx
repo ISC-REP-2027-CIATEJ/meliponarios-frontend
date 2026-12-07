@@ -9,9 +9,8 @@ import { RecordFacts, RecordNote, RecordState } from '../../components/RecordDet
 import { instanteVisible, ordenarAcontecimientos } from '../../features/visits/fechasVisita.mjs';
 import { supabase } from '../../lib/supabase';
 import { crearFlujoVisitas } from '../../features/technicalAssignments/visitWorkflow.mjs';
-import { etiquetasPersonal, nombrePersonal as nombreCompleto } from '../../features/territory/workTeamModel.mjs';
 import {
-  asignarMeliponarioTecnico, cancelarAsignacionTecnica,
+  cancelarAsignacionTecnica,
 } from '../../features/technicalAssignments/technicalAssignmentsService';
 import '../FieldReviews/FieldReviewsPage.css';
 
@@ -87,13 +86,8 @@ function Workspace({ user }) {
   }
   function save(values) {
     if (!operation) return;
-    if (operation.type === 'cancelar') {
-      return ejecutar(() => cancelarAsignacionTecnica(user.id, { asignacionId: operation.row.id, motivo: values.motivo }),
-        'Cancelación confirmada. Se conserva el historial.');
-    }
-    return ejecutar(() => asignarMeliponarioTecnico(user.id, {
-      meliponarioId: operation.row.meliponarioId, trabajadorId: values.trabajadorId, motivo: values.motivo,
-    }), 'Trabajador actualizado. Consulta las asignaciones vigentes y el historial.');
+    return ejecutar(() => cancelarAsignacionTecnica(user.id, { asignacionId: operation.id, motivo: values.motivo }),
+      'Cancelación confirmada. Se conserva el historial.');
   }
 
   const assignments = data?.assignments || [];
@@ -176,10 +170,8 @@ function Workspace({ user }) {
             <Asignar registro={row} user={user} ocupado={busy} ejecutar={ejecutar}/>
           </div>}
           {row.cancelable && <div className="mt-5 flex flex-wrap gap-3">
-            {['levantamiento_tecnico', 'seguimiento'].includes(row.tipoVisita) &&
-              <button type="button" className={button} disabled={busy} onClick={() => setOperation({ type: 'reasignar', row })}>Cambiar trabajador</button>}
-            <button type="button" className={`${button} !text-[#944c32]`} disabled={busy} onClick={() => setOperation({ type: 'cancelar', row })}>Cancelar asignación</button>
-            {row.tipoVisita === 'correccion_datos' && <p className="w-full text-sm text-muted">Si la corrección necesita otra persona, cancela esta asignación y crea una nueva corrección desde Monitoreo y seguimientos.</p>}
+            <button type="button" className={`${button} !text-[#944c32]`} disabled={busy} onClick={() => setOperation(row)}>Cancelar asignación</button>
+            <p className="w-full text-sm text-muted">Si la visita requiere otro responsable, puedes cancelar esta asignación y crear otra cuando esté disponible. La cancelación queda en el historial.</p>
           </div>}
         </article>)}</div>
         </>}
@@ -199,18 +191,15 @@ function Workspace({ user }) {
         <p className="mt-2 text-sm leading-relaxed">Asignar un meliponario no aprueba su ficha técnica ni lo publica. Para publicar se necesita registro básico aprobado, formulario técnico aprobado, teléfono de contacto, GPS válido y meliponario activo.</p>
       </section>
     </>}
-    {operation && <OperationDialog operation={operation} busy={busy} onCancel={() => { if (!lock.current) setOperation(null); }} onConfirm={save}/>}
+    {operation && <CancellationDialog row={operation} busy={busy} onCancel={() => { if (!lock.current) setOperation(null); }} onConfirm={save}/>}
   </main>;
 }
 
-function OperationDialog({ operation, busy, onCancel, onConfirm }) {
+function CancellationDialog({ row, busy, onCancel, onConfirm }) {
   const dialog = useRef(null);
-  const [worker, setWorker] = useState('');
   const [reason, setReason] = useState('');
   const [preview, setPreview] = useState(false);
   const [error, setError] = useState('');
-  const cancel = operation.type === 'cancelar';
-  const title = cancel ? 'Cancelar asignación técnica' : 'Cambiar trabajador asignado';
   useEffect(() => {
     const element = dialog.current;
     const origin = document.activeElement;
@@ -220,57 +209,34 @@ function OperationDialog({ operation, busy, onCancel, onConfirm }) {
       if (origin?.isConnected && document.activeElement === document.body) origin.focus();
     };
   }, []);
-  const [personas, setPersonas] = useState(null);
-  useEffect(() => {
-    if (cancel) return;
-    let active = true;
-    visitas.candidatos(operation.row.meliponarioId)
-      .then(rows => { if (active) setPersonas(rows.filter(p => p.usuario_id !== operation.row.trabajadorId)
-        .sort((a, b) => nombreCompleto(a).localeCompare(nombreCompleto(b), 'es-MX'))); })
-      .catch(() => { if (active) { setPersonas([]); setError('No pudimos cargar los trabajadores elegibles. Cierra y vuelve a abrir la selección.'); } });
-    return () => { active = false; };
-  }, [cancel, operation.row.meliponarioId, operation.row.trabajadorId]);
-  const elegido = personas?.find(p => p.usuario_id === worker);
-  const etiqueta = etiquetasPersonal(personas || []);
   function submit(event) {
     event.preventDefault();
     if (busy) return;
-    const workerId = worker.trim();
     const size = Array.from(reason.trim()).length;
-    if (!cancel && !elegido) { setError('Elige un trabajador de tu equipo disponible para esta visita.'); return; }
-    if (!cancel && workerId.toLowerCase() === operation.row.trabajadorId?.toLowerCase()) { setError('Selecciona un trabajador diferente al asignado actualmente.'); return; }
     if (size < 10 || size > 1000) { setError('Escribe un motivo de 10 a 1000 caracteres.'); return; }
     setError('');
     if (!preview) { setPreview(true); return; }
-    void onConfirm({ trabajadorId: workerId, motivo: reason.trim() });
+    void onConfirm({ motivo: reason.trim() });
   }
   return <dialog className="km-dialog" ref={dialog} aria-labelledby="technical-operation-title" onCancel={event => { event.preventDefault(); if (!busy) onCancel(); }}>
     <form onSubmit={submit}>
       <p className="mb-3 text-xs font-bold uppercase tracking-widest text-bosque">Coordinación de campo</p>
-      <h2 id="technical-operation-title" className="text-2xl font-extrabold">{title}</h2>
-      <p className="mt-4 text-lg font-bold">{operation.row.nombre}</p>
+      <h2 id="technical-operation-title" className="text-2xl font-extrabold">Cancelar asignación técnica</h2>
+      <p className="mt-4 text-lg font-bold">{row.nombre}</p>
       {!preview ? <>
-        {!cancel && <div className="mt-5"><label className="mb-2 block text-sm font-semibold" htmlFor="technical-worker">Trabajador de campo</label>
-          <select id="technical-worker" className="review-field" value={worker} required disabled={busy || !personas?.length} onChange={e => setWorker(e.target.value)}>
-            <option value="">{!personas ? 'Consultando trabajadores…' : personas.length ? 'Elige por nombre' : 'Sin trabajadores elegibles'}</option>
-            {personas?.map(p => <option key={p.usuario_id} value={p.usuario_id}>{etiqueta(p)}</option>)}</select>
-          {personas?.length === 0 && !error && <p className="mt-2 text-sm text-muted">No hay otro trabajador disponible en tu equipo para este meliponario.</p>}
-        </div>}
         <div className="mt-5"><label className="mb-2 block text-sm font-semibold" htmlFor="technical-reason">Motivo (obligatorio)</label>
-          <textarea autoFocus={cancel} id="technical-reason" className="review-field" value={reason} minLength={10} maxLength={1000} disabled={busy} onChange={event => setReason(event.target.value)} required aria-describedby="technical-reason-help"/>
+          <textarea autoFocus id="technical-reason" className="review-field" value={reason} minLength={10} maxLength={1000} disabled={busy} onChange={event => setReason(event.target.value)} required aria-describedby="technical-reason-help"/>
           <p id="technical-reason-help" className="mt-2 text-xs text-muted">De 10 a 1000 caracteres. Se conserva como parte de la asignación.</p>
         </div>
       </> : <div className="mt-5 rounded-2xl bg-soft p-4 text-sm leading-relaxed">
-        {!cancel && elegido && <p className="break-words"><strong>Trabajador:</strong> {etiqueta(elegido)}</p>}
         <p className="mt-3 whitespace-pre-wrap break-words"><strong>Motivo:</strong> {reason.trim()}</p>
-        <p className="mt-4">{cancel ? 'Se cancelará esta asignación. El registro se conservará en el historial.' : 'Se cerrará la asignación vigente y se registrará al nuevo trabajador.'}</p>
-        {!cancel && <p className="mt-3">El nuevo responsable quedará asignado con uno de sus equipos de esta zona. Podrá programar la visita desde su cuenta.</p>}
+        <p className="mt-4">Se cancelará esta asignación. El registro se conservará en el historial.</p>
       </div>}
       {error && <p className="mt-4 text-sm text-[#944c32]" role="alert">{error}</p>}
       <div className="mt-6 flex flex-wrap justify-end gap-3">
-        <button type="button" autoFocus={!cancel} className={button} disabled={busy} onClick={onCancel}>Cerrar</button>
+        <button type="button" className={button} disabled={busy} onClick={onCancel}>Cerrar</button>
         {preview && <button type="button" className={button} disabled={busy} onClick={() => setPreview(false)}>Editar datos</button>}
-        <button type="submit" className={primary} disabled={busy || (!cancel && !elegido)}>{busy ? 'Guardando…' : preview ? 'Confirmar operación' : 'Revisar antes de guardar'}</button>
+        <button type="submit" className={primary} disabled={busy}>{busy ? 'Guardando…' : preview ? 'Confirmar operación' : 'Revisar antes de guardar'}</button>
       </div>
     </form>
   </dialog>;
