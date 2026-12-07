@@ -4,9 +4,14 @@ import { createAdminUsersApi } from '../features/adminUsers/adminUsersApi.mjs';
 
 const api = createAdminUsersApi(supabase);
 
-export function listarUsuariosAdmin() {
+export function listarUsuariosAdmin(actor, options) {
   comprobarConfiguracion();
-  return api.listUsers();
+  return api.listUsers(actor, options);
+}
+
+export function cargarFotosDirectorio(actor, visible, receive, options) {
+  comprobarConfiguracion();
+  return api.loadProfilePhotos(actor, visible, receive, options);
 }
 
 export function adminCambiarRolUsuario(userId, roleId) {

@@ -165,9 +165,9 @@ function Workspace({ user }) {
             ['Ubicación', [row.localidad, row.municipio].filter(Boolean).join(' · ') || null],
             ...(tab === 'pendientes' ? [] : [
               ['Responsable', row.trabajadorNombre || null],
-              ['Asignación registrada (CDMX)', instanteVisible(row.asignadaEn), true],
+              ['Asignación registrada', instanteVisible(row.asignadaEn), true],
             ]),
-            ...(row.estado === 'cancelada' ? [['Cancelación registrada (CDMX)', instanteVisible(row.canceladaEn)]] : []),
+            ...(row.estado === 'cancelada' ? [['Cancelación registrada', instanteVisible(row.canceladaEn)]] : []),
           ]}/>
           <RecordNote title="Motivo de asignación">{row.motivo}</RecordNote>
           <RecordNote title="Motivo de cancelación">{row.motivoCancelacion}</RecordNote>

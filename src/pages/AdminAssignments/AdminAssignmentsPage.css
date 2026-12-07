@@ -102,39 +102,8 @@
 .za-search svg { position: absolute; top: 14px; left: 11px; color: var(--za-green); pointer-events: none; }
 .za-search input { padding-left: 35px; }
 
-.za-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  width: fit-content;
-  max-width: 100%;
-  min-height: 42px;
-  padding: 8px 13px;
-  border: 1px solid transparent;
-  border-radius: var(--km-pill);
-  color: var(--za-ink);
-  background: #e9f1e5;
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 700;
-  line-height: 1.22;
-  text-align: center;
-  text-decoration: none;
-  transition: background-color 140ms ease;
-}
-
-.za-button--primary { background: var(--za-forest); color: white; }
-.za-button--primary:hover:not(:disabled) { background: var(--km-brand-hover); }
-.za-button--hero { background: white; color: var(--za-forest); }
-.za-button--hero:hover:not(:disabled) { background: var(--za-sage); }
-.za-button--soft { border-color: #c4d4c1; }
-.za-button--soft:hover:not(:disabled) { background: #d9e9d6; }
-.za-button--caution { background: #f7e9c9; border-color: #e4d19e; color: #5e4117; }
-.za-button--caution:hover:not(:disabled) { background: #f0d89f; }
-.za-button:disabled { cursor: default; opacity: 0.62; }
 .za-submit { width: 100%; min-height: 46px; }
-.za-restricted .za-button { margin-top: 14px; }
+.za-restricted .km-button { margin-top: 14px; }
 .za-restricted p { margin-top: 8px; }
 
 .za-wrap :where(button, a, input, select, textarea, summary):focus-visible {
@@ -236,7 +205,7 @@
 .za-identity label { display: grid; min-width: 0; gap: 5px; color: var(--za-muted); font-size: 0.75rem; }
 .za-identity .za-control { background: #f7f8f2; }
 .za-id { font-family: Consolas, monospace; font-size: 0.78rem; }
-.za-identity .za-button { min-height: 44px; }
+.za-identity .km-button { min-height: 44px; }
 .za-copy-notice { grid-column: 1 / -1; color: var(--za-muted); font-size: 0.8rem; }
 .za-term { padding: 12px; border: 1px solid #dce5d8; border-radius: 10px; background: #f8faf5; }
 .za-term--active { border-left: 4px solid #4b8258; background: #eef5e9; }
@@ -288,5 +257,4 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .za-button { transition: none; }
 }

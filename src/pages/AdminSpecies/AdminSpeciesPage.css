@@ -1,6 +1,5 @@
 .ce-page { padding-block: 30px 40px; font-size: 1rem; }
 .ce-eyebrow { margin: 0 0 9px; color: var(--km-brand); font-size: .875rem; font-weight: 750; letter-spacing: .05em; text-transform: uppercase; }
-.ce-page .km-page-heading > div > p:last-child { margin-top: 13px; line-height: 1.6; color: var(--km-muted); }
 .ce-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
 .ce-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; margin: 24px 0; }
 .ce-summary > div { padding: 19px 22px; }

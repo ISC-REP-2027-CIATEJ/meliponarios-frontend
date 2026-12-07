@@ -38,6 +38,14 @@ export async function obtenerFichaPublica(id) {
   const ficha = await preparar().ficha(id);
   return ficha ? completarInventario(cliente, ficha) : null;
 }
+export async function comprobarRetiroPublico(id) {
+  comprobarConfiguracion();
+  const url = import.meta.env.VITE_SUPABASE_URL;
+  const anonimo = crearClienteLecturaPublica(createClient, url, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
+  const consulta = crearApiPublica(anonimo, { origenAlmacenamiento: url });
+  const [ficha, galeria] = await Promise.all([consulta.ficha(id), consulta.fotos(id)]);
+  return { ficha, galeriaVacia: galeria.fotos.length === 0 && galeria.faltantes === 0 };
+}
 export async function descargarFotoProductoPublico(ruta) {
   if (!rutaFotoProducto(ruta)) return null;
   preparar();

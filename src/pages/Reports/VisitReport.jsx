@@ -127,7 +127,7 @@ function Reportes({ usuario, rol, version }) {
           </select>
         </label>
         {!opcionesMeliponarios && <p role="status">Consultando los meliponarios de tu coordinación.</p>}
-        {opcionesMeliponarios?.error && <p role="alert">{opcionesMeliponarios.error} <button type="button" className="coordinator-text-button" onClick={() => actualizarCatalogo(valor => valor + 1)}>Actualizar lista</button></p>}
+        {opcionesMeliponarios?.error && <p role="alert">{opcionesMeliponarios.error} <button type="button" className="km-button" onClick={() => actualizarCatalogo(valor => valor + 1)}>Actualizar lista</button></p>}
         {opcionesMeliponarios?.filas?.length === 0 && <p>No hay meliponarios consultables para tu cuenta.</p>}
         <label className="coordinator-checkbox"><input type="checkbox" checked={borrador.todoHistorial} onChange={event => editarConsulta({ todoHistorial: event.target.checked })}/> Todo el historial disponible</label>
       </div>}
@@ -144,7 +144,7 @@ function Reportes({ usuario, rol, version }) {
           <label>Hasta<input type="date" required value={borrador.fin} min={borrador.inicio} onChange={event => editarConsulta({ fin: event.target.value })}/></label>
         </div>
       </fieldset>}
-      <div className="coordinator-query-footer"><p>{borrador.fuente === 'actividad' ? 'Visitas programadas en el período y contexto actual de la cuenta. Para el trabajador también incluye vigentes sin programar asignadas en ese período.' : borrador.fuente === 'agenda' ? 'Consulta hasta un año. Para incluir pendientes sin fecha, elige actividad de campo o asignaciones vigentes.' : borrador.todoHistorial ? 'Se incluyen todos los registros disponibles de esta consulta. Desmarca la casilla para elegir un período de asignación.' : 'Las fechas del período corresponden a la asignación de la visita, en horario de Ciudad de México.'}</p>
+      <div className="coordinator-query-footer"><p>{borrador.fuente === 'actividad' ? 'Visitas programadas en el período y contexto actual de la cuenta. Para el trabajador también incluye vigentes sin programar asignadas en ese período.' : borrador.fuente === 'agenda' ? 'Consulta hasta un año. Para incluir pendientes sin fecha, elige actividad de campo o asignaciones vigentes.' : borrador.todoHistorial ? 'Se incluyen todos los registros disponibles de esta consulta. Desmarca la casilla para elegir un período de asignación.' : 'Las fechas del período corresponden a la asignación de la visita.'}</p>
         <button className={primario} type="submit" disabled={borrador.fuente === 'historial' && !opcionesMeliponarios?.filas?.length}>Consultar visitas</button></div>
       {errorFormulario && <p className="coordinator-alert" role="alert">{errorFormulario}</p>}
     </form>
@@ -154,7 +154,7 @@ function Reportes({ usuario, rol, version }) {
         : !datos ? <p role="status" className="coordinator-notice">Consultando todas las visitas del período.</p>
           : <>
             <section className="km-panel coordinator-filters km-report-panel" aria-label="Filtros del reporte">
-              <div className="coordinator-section-heading"><h3>3. Filtra los resultados</h3><button className="coordinator-text-button" type="button" onClick={() => { filtrar({ ...FILTROS_REPORTE_VISITAS }); seleccionar({ clave, ids: [] }); cambiarPagina(1); }}>Limpiar filtros</button></div>
+              <div className="coordinator-section-heading"><h3>3. Filtra los resultados</h3><button className="km-button" type="button" onClick={() => { filtrar({ ...FILTROS_REPORTE_VISITAS }); seleccionar({ clave, ids: [] }); cambiarPagina(1); }}>Limpiar filtros</button></div>
               <div className="coordinator-filter-grid">
                 {[...(rol === 4 ? [] : [['trabajador', 'Trabajador', opciones.trabajadores]]), ['localidad', 'Localidad', opciones.localidades], ['tipo', 'Tipo de visita', opciones.tipos], ['asignacion', 'Estado de asignación', opciones.asignaciones], ['ficha', 'Estado de ficha', opciones.fichas]].map(([campo, titulo, lista]) =>
                   <label key={campo}>{titulo}<select value={filtros[campo]} onChange={event => cambiarFiltro(campo, event.target.value)}><option value="">Todos</option>{lista.map(opcion => <option key={opcion.id} value={opcion.id}>{opcion.nombre}</option>)}</select></label>)}
@@ -165,7 +165,7 @@ function Reportes({ usuario, rol, version }) {
               </div>
             </section>
             <div className="coordinator-result-line"><p><strong>{numero(filas.length)} visitas</strong> de {numero(datos.filas.length)} consultadas · {consulta.todoHistorial ? consulta.fuente === 'asignaciones' ? 'Todas las asignaciones vigentes' : 'Todo el historial' : fechaVisible(consulta.inicio) + ' al ' + fechaVisible(consulta.fin)}</p>
-              <span>Consulta: {instanteVisible(datos.fechaConsulta)} · CDMX</span></div>
+              <span>Consulta: {instanteVisible(datos.fechaConsulta)}</span></div>
             <Indicadores resumen={resumen}/>
             {datos.contexto && <ContextoActividad contexto={datos.contexto} rol={rol}/>}
             <p className="coordinator-state-note">Las fichas muestran su estado al consultar; estos totales no indican cuántas visitas se realizaron o se aprobaron durante el período.</p>
@@ -176,8 +176,8 @@ function Reportes({ usuario, rol, version }) {
             <section className="km-panel coordinator-table-card" aria-label="Visitas del reporte">
               <div className="coordinator-section-heading"><div><h3>Detalle de visitas</h3><p>Una fila por visita. Selecciona las que quieras incluir en tu reporte.</p></div>
                 <button className={primario} type="button" disabled={!filas.length && !datos.contexto} onClick={() => abrirVistaPrevia({ datos, filtros: { ...filtros }, seleccion: [...elegidas], graficas: { ...graficas } })}>{elegidas.length ? `Generar reporte de ${numero(elegidas.length)}` : 'Generar reporte'}</button></div>
-              <div className="coordinator-selection"><span>{numero(elegidas.length)} seleccionadas</span><button type="button" className="coordinator-text-button" disabled={!filas.length} onClick={() => seleccionar({ clave, ids: filas.map(fila => fila.id) })}>Seleccionar todos los resultados filtrados</button>
-                {elegidas.length > 0 && <button type="button" className="coordinator-text-button" onClick={() => seleccionar({ clave, ids: [] })}>Quitar selección</button>}</div>
+              <div className="coordinator-selection"><span>{numero(elegidas.length)} seleccionadas</span><button type="button" className="km-button" disabled={!filas.length} onClick={() => seleccionar({ clave, ids: filas.map(fila => fila.id) })}>Seleccionar todos los resultados filtrados</button>
+                {elegidas.length > 0 && <button type="button" className="km-button" onClick={() => seleccionar({ clave, ids: [] })}>Quitar selección</button>}</div>
               {!filas.length ? <p className="coordinator-empty">No hay visitas con estos criterios. Prueba con otro período o limpia los filtros.</p> : <>
                 <div className="coordinator-table-scroll km-report-table" tabIndex="0" role="region" aria-label="Tabla desplazable de visitas"><table>
                   <caption className="sr-only">{rol === 4 ? "Mis visitas consultadas" : "Visitas consultadas para el reporte del coordinador"}</caption>

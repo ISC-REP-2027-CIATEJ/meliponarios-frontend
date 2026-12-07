@@ -19,9 +19,14 @@ export default function ProfileAvatar({ actor, nombre, ruta, version = 0, habili
     return () => { control.abort(); if (local) URL.revokeObjectURL(local); };
   }, [actor, ruta, version, habilitado, clave, api]);
   const url = imagen?.clave === clave ? imagen.url : null;
+  return <AvatarVisual key={url} url={url} nombre={nombre} className={className} etiqueta={etiqueta}/>;
+}
+
+export function AvatarVisual({ url, nombre, className, etiqueta = '' }) {
+  const [fallo, marcarFallo] = useState(false);
   return <span className={`km-profile-avatar ${className}`}>
-    {url ? <img className="km-profile-avatar-image" src={url} alt={etiqueta}
-      onError={() => mostrar({ clave, url: null })}/>
+    {url && !fallo ? <img className="km-profile-avatar-image" src={url} alt={etiqueta}
+      onError={() => marcarFallo(true)}/>
       : <span aria-hidden={etiqueta ? undefined : true} aria-label={etiqueta || undefined}>{(nombre?.trim() || 'U').charAt(0).toUpperCase()}</span>}
   </span>;
 }

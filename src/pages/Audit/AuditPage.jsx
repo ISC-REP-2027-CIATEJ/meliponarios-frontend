@@ -164,7 +164,7 @@ export function AuditPanel({ usuario, api = apiReal }) {
   return <section className="audit-panel" aria-label="Bitácora del administrador general">
     <WorkspaceHeader title="Auditoría de la plataforma" description="Consulta quién realizó cada acción, cuándo ocurrió y qué información cambió."/>
     <form className="km-panel audit-filters km-report-panel" onSubmit={consultar}>
-      <div className="audit-section-heading"><div><h2>¿Qué período quieres revisar?</h2><p>Las fechas y horas se muestran en horario de Ciudad de México.</p></div></div>
+      <div className="audit-section-heading"><div><h2>¿Qué período quieres revisar?</h2></div></div>
       <fieldset className="audit-filter-grid" disabled={!!formatoActivo}>
         <legend className="sr-only">Filtros del historial</legend>
         <label>Período<select value={borrador.modo} onChange={event => cambiarModo(event.target.value)}>
@@ -223,7 +223,7 @@ export function AuditPanel({ usuario, api = apiReal }) {
               {!datos.eventos.length ? <div className="audit-empty"><h3>No hay eventos con estos filtros</h3><p>Prueba con otro período o consulta todas las personas y acciones.</p></div>
                 : <div className="audit-table-scroll km-report-table" role="region" tabIndex="0" aria-label="Tabla desplazable del historial">
                   <table><caption className="sr-only">Acciones registradas en la bitácora. Abre “Ver cambios” para comparar la información anterior y nueva.</caption>
-                    <thead><tr>{['Fecha y hora · CDMX', 'Responsable', 'Acción', 'Registro', 'Origen', 'Detalle'].map(titulo => <th scope="col" key={titulo}>{titulo}</th>)}</tr></thead>
+                    <thead><tr>{['Fecha y hora', 'Responsable', 'Acción', 'Registro', 'Origen', 'Detalle'].map(titulo => <th scope="col" key={titulo}>{titulo}</th>)}</tr></thead>
                     <tbody>{datos.eventos.map(evento => <tr key={evento.id}>
                       <td><time dateTime={evento.ocurrido_en}>{instanteVisible(evento.ocurrido_en)}</time><span className="audit-secondary">Evento {evento.id}</span></td>
                       <td><strong>{evento.actor_nombre}</strong><span className="audit-secondary">{evento.actor_rol}</span></td>

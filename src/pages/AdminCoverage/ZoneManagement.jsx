@@ -16,8 +16,8 @@ export function DirectorioZonas({ zonas, guardando, editar }) {
       {lista.map(z => <option key={z.id} value={z.id}>{z.nombre} · {z.codigo}</option>)}</select></label>
       {zona.descripcion && <p>{zona.descripcion}</p>}
       <div className="eq-actions">
-        <button className="za-button za-button--soft" disabled={guardando} onClick={() => editar(zona, 'editar')}>Editar zona</button>
-        <button className="za-button za-button--primary" disabled={guardando} onClick={() => editar(zona, zona.activo ? 'archivar' : 'restaurar')}>
+        <button className="km-button" disabled={guardando} onClick={() => editar(zona, 'editar')}>Editar zona</button>
+        <button className="km-button km-button--primary" disabled={guardando} onClick={() => editar(zona, zona.activo ? 'archivar' : 'restaurar')}>
           {zona.activo ? 'Archivar zona' : 'Restaurar zona'}</button></div></>
       : <p className="za-empty">Sin zonas {estado}.</p>}
   </section>;
@@ -39,8 +39,8 @@ export function EditarZonaDialog({ original, operacion, cancelar, guardar, guard
         ? 'quedará archivada y dejará de ofrecerse como destino de cobertura.' : 'volverá a estar disponible como destino de cobertura.'}</p>}
       {error && <p role="alert" className="za-notice za-notice--error">{error}</p>}
       <div className="za-dialog-actions">
-        <button className="za-button za-button--soft" type="button" disabled={guardando} onClick={cancelar}>Cancelar</button>
-        <button className="za-button za-button--primary" disabled={guardando || !datos.codigo.trim() || !datos.nombre.trim()}>
+        <button className="km-button" type="button" disabled={guardando} onClick={cancelar}>Cancelar</button>
+        <button className="km-button km-button--primary" disabled={guardando || !datos.codigo.trim() || !datos.nombre.trim()}>
           {guardando ? 'Guardando…' : operacion === 'editar' ? 'Guardar cambios' : titulo}</button>
       </div>
     </form></DialogoCobertura>;
@@ -67,6 +67,6 @@ export function RetiroMunicipal({ municipio, localidades, zonas, preparar, guard
           <option key={z.id} value={z.id}>{z.nombre} · {z.codigo}</option>)}</select></label>
       {zona && <p>{total} localidades de {municipio.nombre} pertenecen actualmente a {zona.nombre}.</p>}
       <label>Motivo del retiro<textarea required className="za-control" value={motivo} onChange={e => setMotivo(e.target.value)}/></label>
-      <button className="za-button za-button--soft" disabled={!zona || !motivo.trim() || guardando}>Revisar retiro</button>
+      <button className="km-button" disabled={!zona || !motivo.trim() || guardando}>Revisar retiro</button>
     </form></section>;
 }

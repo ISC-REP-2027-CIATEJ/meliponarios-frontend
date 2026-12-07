@@ -25,7 +25,6 @@
 .research-filters { background: #fff; border: 1px solid var(--research-border); border-radius: 12px; padding: 20px 22px 22px; }
 .research-filter-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
 .research-filter-heading h2 { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
-.research-text-button { color: #176b53; background: transparent; padding: 2px 0; border: 0; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
 .research-filter-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 0; margin: 0; border: 0; min-width: 0; }
 .research-filter { display: grid; gap: 7px; min-width: 0; font-size: 12px; font-weight: 600; }
 .research-filter select, .research-filter input { display: block; width: 100%; height: 42px; min-width: 0; box-sizing: border-box; border: 1px solid #d3e0d6; border-radius: 7px; background: #fcfdfb; padding: 0 11px; color: #254d3e; font-size: 13px; font-weight: 400; }

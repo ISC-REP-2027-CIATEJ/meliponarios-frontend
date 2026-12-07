@@ -29,8 +29,8 @@ export function prepararHojasExcel(reporte, imagenes = []) {
   const ejemplo = reporte.modo === 'ejemplo' ? 'EJEMPLO · ' : '';
   const anchos = [33, 27, 21, 24, 67, 20, 20, 26, 24, 20];
   const criterios = [
-    ['Fuente', reporte.fuente], ['Generado', instanteVisible(reporte.generado) + ' · CDMX'],
-    ...reporte.criterios, ['Alcance', reporte.alcance], ['Consulta de datos', instanteVisible(reporte.fechaConsulta) + ' · CDMX'],
+    ['Fuente', reporte.fuente], ['Generado', instanteVisible(reporte.generado)],
+    ...reporte.criterios, ['Alcance', reporte.alcance], ['Consulta de datos', instanteVisible(reporte.fechaConsulta)],
     ['Gráficas', reporte.incluirGraficas ? 'Incluidas con los tipos elegidos en el panel' : 'No incluidas'],
   ];
   const hojas = [
@@ -78,7 +78,7 @@ export async function crearPDF(reporte, fuenteBase64, imagenes) {
       pie: 'KaabMap · Inventario territorial · ' + fechaMexico(reporte.generado), fuenteBase64 }),
     imagenes ? Promise.resolve(imagenes) : crearImagenesGraficas(reporte),
   ]);
-  pdf.parrafo('Generado: ' + instanteVisible(reporte.generado) + ' · CDMX  |  Consulta de datos: ' + instanteVisible(reporte.fechaConsulta));
+  pdf.parrafo('Generado: ' + instanteVisible(reporte.generado) + '  |  Consulta de datos: ' + instanteVisible(reporte.fechaConsulta));
   pdf.parrafo(reporte.alcance + ' · ' + reporte.registros.length + ' meliponarios');
   const r = reporte.resumen;
   pdf.indicadores(indicadoresInventario(r).map(([nombre, valor]) => [nombre, numero(valor)]), 5);

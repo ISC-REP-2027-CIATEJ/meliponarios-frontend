@@ -115,7 +115,7 @@ function RequestDetails({ record, user, headingRef, onClose, onDecision, onTake,
     <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><span className="text-xs font-semibold tracking-wider text-muted">FICHA · {record.folio}</span><button type="button" className={button} onClick={onClose}>Cerrar ficha</button></div>
     <h2 id="request-details-title" ref={headingRef} tabIndex={-1} className="mb-4 wrap-anywhere text-2xl font-extrabold tracking-tight">{record.nombre}</h2>
     <RecordFacts items={[
-      ['Envío registrado (CDMX)', instanteVisible(record.enviadoEn), true],
+      ['Envío registrado', instanteVisible(record.enviadoEn), true],
       ['Estado de revisión', <StateTag key="estado" state={record.estado}/>], ['Intento', record.numeroIntento],
       ['Localidad', record.localidad], ['Municipio', record.municipio],
       ['Colonias declaradas', total + ' en cajas tecnificadas y jobones'],

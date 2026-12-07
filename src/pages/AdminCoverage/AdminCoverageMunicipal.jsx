@@ -49,8 +49,8 @@ export function CrearZonaDialog({ cancelar, guardar, guardando, error }) {
       </label>
       {error && <p className="za-notice za-notice--error" role="alert">{error}</p>}
       <div className="za-dialog-actions">
-        <button className="za-button za-button--soft" type="button" disabled={guardando} onClick={cancelar}>Cancelar</button>
-        <button className="za-button za-button--primary" type="submit" disabled={guardando || !codigo.trim() || !nombre.trim()}>
+        <button className="km-button" type="button" disabled={guardando} onClick={cancelar}>Cancelar</button>
+        <button className="km-button km-button--primary" type="submit" disabled={guardando || !codigo.trim() || !nombre.trim()}>
           {guardando ? 'Guardando…' : 'Crear zona'}
         </button>
       </div>
@@ -123,7 +123,7 @@ export function FormularioMunicipio({ municipio, localidades, zonas, zonaInicial
           <textarea className="za-control" id="ct-motivo-municipal" value={motivo} required disabled={!editable}
             onChange={event => setMotivo(event.target.value)}/>
         </div>
-        <button className="za-button za-button--primary za-submit" type="submit" disabled={!puedeRevisar}>
+        <button className="km-button km-button--primary za-submit" type="submit" disabled={!puedeRevisar}>
           Revisar asignación municipal
         </button>
       </form>
@@ -153,8 +153,8 @@ export function ConfirmarMunicipio({ cambio, guardando, cancelar, guardar }) {
       <span>Trasladar también {cambio.plan.enOtras} {cambio.plan.enOtras === 1 ? 'localidad' : 'localidades'} de otras zonas.</span>
     </label>}
     <div className="za-dialog-actions">
-      <button className="za-button za-button--soft" type="button" disabled={guardando} onClick={cancelar}>Cancelar</button>
-      <button className="za-button za-button--primary" type="button" disabled={guardando || (requiereTraslado && !trasladar)}
+      <button className="km-button" type="button" disabled={guardando} onClick={cancelar}>Cancelar</button>
+      <button className="km-button km-button--primary" type="button" disabled={guardando || (requiereTraslado && !trasladar)}
         onClick={() => guardar(trasladar)}>
         {guardando ? 'Guardando…' : 'Asignar municipio'}
       </button>

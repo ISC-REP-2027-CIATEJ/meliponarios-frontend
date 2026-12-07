@@ -24,11 +24,11 @@ export function HistorialMonitoreo({ registro, user, ocupado = false, api = comp
     return <li className="vt-history-card grid gap-3" data-aprobada={fila.estado_formulario === 'aprobada'} key={fila.asignacion_id}>
       <h4>{TIPOS_VISITA[fila.tipo_visita] || 'Visita técnica'}</h4>
       <RecordFacts items={[
-        ['Asignación registrada (CDMX)', instanteVisible(fila.fecha_asignacion), true],
+        ['Asignación registrada', instanteVisible(fila.fecha_asignacion), true],
         ['Trabajador responsable', fila.trabajador_nombre || null],
         ['Estado de la asignación', <RecordState key="asignacion" label={formatoDatoFicha(fila.estado_asignacion)}/>],
         ['Estado de la ficha técnica', <RecordState key="ficha" label={fila.estado_formulario ? formatoDatoFicha(fila.estado_formulario) : 'Pendiente de captura'}/>],
-        ...(fila.fecha_aprobacion ? [['Ficha aprobada (CDMX)', instanteVisible(fila.fecha_aprobacion)]] : []),
+        ...(fila.fecha_aprobacion ? [['Ficha aprobada', instanteVisible(fila.fecha_aprobacion)]] : []),
       ]}/>
       <RecordNote title="Motivo de asignación">{fila.motivo_asignacion}</RecordNote>
       {fila.visita_tecnica_id ? <>

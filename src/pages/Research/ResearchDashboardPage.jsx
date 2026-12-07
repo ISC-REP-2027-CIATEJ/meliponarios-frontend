@@ -155,7 +155,7 @@ function Dashboard({ user, route, reportes }) {
 
     <section className="research-filters km-report-panel" aria-labelledby={encabezado}>
       <div className="research-filter-heading"><h2 id={encabezado}><Icon name="filter" size={18}/>Filtrar inventario</h2>
-        <button type="button" className="research-text-button" disabled={!cantidadFiltros} onClick={limpiar}>Limpiar filtros{cantidadFiltros ? ` (${cantidadFiltros})` : ''}</button>
+        <button type="button" className={boton} disabled={!cantidadFiltros} onClick={limpiar}>Limpiar filtros{cantidadFiltros ? ` (${cantidadFiltros})` : ''}</button>
       </div>
       <fieldset disabled={!datos} className="research-filter-grid">
         <Filtro titulo="Zona" valor={filtros.zona} opciones={opciones.zonas} todos="Todas las zonas" cambiar={value => filtrar('zona', value)}/>
@@ -171,7 +171,7 @@ function Dashboard({ user, route, reportes }) {
     {error && !reporte && <p className="research-error" role="alert">{error}</p>}
     <div className="research-result-line"><span aria-live="polite">{datos
       ? <><strong>{numero(filtrados.length)}</strong> meliponarios encontrados · {numero(resumen.localidades)} localidades</>
-      : 'Esperando la consulta de inventario'}</span><span>{datos ? 'Consulta: ' + instanteVisible(datos.fechaConsulta) + ' · CDMX' : 'Inventario vigente'}</span>
+      : 'Esperando la consulta de inventario'}</span><span>{datos ? 'Consulta: ' + instanteVisible(datos.fechaConsulta) : 'Inventario vigente'}</span>
     </div>
     <div className="research-metrics">
       <Indicador nombre="Meliponarios" valor={datos ? numero(resumen.meliponarios) : '—'} detalle="Registros únicos en la consulta" icono="home"/>
@@ -197,7 +197,7 @@ function Dashboard({ user, route, reportes }) {
         <label><input type="checkbox" checked={filtrados.length > 0 && seleccion.length === filtrados.length} disabled={!filtrados.length}
           onChange={event => setSeleccion(event.target.checked ? filtrados.map(r => r.id) : [])}/>Seleccionar los {numero(filtrados.length)} resultados</label>
         <span aria-live="polite">{numero(seleccion.length)} seleccionados</span>
-        {seleccion.length > 0 && <button type="button" className="research-text-button" onClick={() => setSeleccion([])}>Limpiar selección</button>}
+        {seleccion.length > 0 && <button type="button" className={boton} onClick={() => setSeleccion([])}>Limpiar selección</button>}
       </div>
       <div className="research-table-scroll km-report-table" tabIndex="0" role="region" aria-label="Inventario territorial, desplazamiento horizontal">
         <table className="research-table"><caption className="sr-only">Un registro por meliponario. Los conteos respetan la especie filtrada.</caption>

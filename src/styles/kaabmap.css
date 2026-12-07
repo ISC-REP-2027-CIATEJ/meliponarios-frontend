@@ -178,7 +178,7 @@ html:has(.km-drawer) { scrollbar-gutter: stable; }
 .km-work-banner { margin-block-end: 22px; padding: clamp(19px, 3vw, 32px); border: 1px solid var(--km-brand); border-radius: var(--km-radius); background: var(--km-brand); color: white; box-shadow: var(--km-shadow); }
 .km-work-banner .km-page-title { color: white; }
 .km-work-banner > :where(p, div) { max-width: 100%; }
-.km-work-banner :is(h1, h2) + p { margin-top: 8px; color: #e5efe9; }
+.km-work-banner :is(h1, h2) + p { margin-top: 8px; color: inherit; }
 .km-work-banner .km-button--primary { color: var(--km-brand); background: var(--km-soft); border-color: var(--km-soft); }
 .km-work-banner .km-button:focus-visible { outline-color: #f7e2a8; }
 .km-work-actions { display: flex; gap: .625rem; flex-wrap: wrap; align-items: center; }

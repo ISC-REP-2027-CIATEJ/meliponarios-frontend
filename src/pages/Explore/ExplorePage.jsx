@@ -78,7 +78,8 @@ function Paginacion({ pagina, total, cambiar }) {
     <button type="button" className="km-button" disabled={pagina === 1} onClick={() => cambiar(pagina - 1)}>Anterior</button>
     {numeros.map((numero, i) => <Fragment key={numero}>
       {i > 0 && numero - numeros[i - 1] > 1 && <span aria-hidden="true">…</span>}
-      <button type="button" className="km-button km-button--icon" aria-current={numero === pagina ? 'page' : undefined}
+      <button type="button" className={`km-button km-button--icon${numero === pagina ? ' km-button--primary' : ''}`}
+        aria-current={numero === pagina ? 'page' : undefined}
         aria-label={'Página ' + numero} onClick={() => { if (numero !== pagina) cambiar(numero); }}>{numero}</button>
     </Fragment>)}
     <button type="button" className="km-button" disabled={pagina === total} onClick={() => cambiar(pagina + 1)}>Siguiente</button>
@@ -153,9 +154,9 @@ export default function ExplorePage({ onLogin, onLogout, onOpenMap, onOpenExplor
         </div>
         <div className="km-explore-layout" data-vista={mostrarMapa ? 'mapa' : 'tarjetas'} data-ampliado={ampliado}>
           <div className="km-explore-switch" role="group" aria-label="Vista de exploración">
-            <button type="button" className="km-button" aria-controls="explore-list" aria-pressed={!mostrarMapa}
+            <button type="button" className={mostrarMapa ? 'km-button' : 'km-button km-button--primary'} aria-controls="explore-list" aria-pressed={!mostrarMapa}
               onClick={() => { setAmpliado(false); onOpenExplore(); }}>Tarjetas</button>
-            <button type="button" className="km-button" aria-controls="explore-map" aria-pressed={mostrarMapa} onClick={onOpenMap}>Mapa</button>
+            <button type="button" className={mostrarMapa ? 'km-button km-button--primary' : 'km-button'} aria-controls="explore-map" aria-pressed={mostrarMapa} onClick={onOpenMap}>Mapa</button>
           </div>
           <section id="explore-list" className="km-home-catalog" aria-labelledby="explore-results">
             <div className="km-heading-row">

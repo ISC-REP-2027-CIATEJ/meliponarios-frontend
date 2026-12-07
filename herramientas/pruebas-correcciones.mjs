@@ -25,6 +25,19 @@ const publicos = Array.from({ length: 23 }, (_, i) => ({
   nombre_contacto: 'Contacto de prueba', telefono_contacto: '9991234567',
   categoria_marcador: 'venta_miel', ofrece_venta_miel: true, ofrece_visitas: false, informacion_tecnica_verificada: true,
 }));
+let publicosVisibles = publicos;
+const avatar = usuario => 'perfiles/' + usuario + '/avatar.png';
+const directorio = Array.from({ length: 11 }, (_, i) => ({
+  id: id(30 + i), nombre: ['Coordinadora', 'Sin avatar', 'Archivo ausente'][i] || 'Persona ' + (i + 1),
+  apellidos: 'de prueba', rol_id: i === 0 ? 3 : 5, activo: true, fecha_creacion: '2026-12-01T00:00:00Z',
+  foto_perfil_storage: [0, 2, 10].includes(i) ? avatar(id(30 + i)) : null,
+}));
+const bajas = [0, 1].map((i) => ({ solicitud_id: id(60 + i), meliponario_id: publicos[i].id,
+  nombre_meliponario: publicos[i].nombre, cliente_nombre: 'Cliente', cliente_apellidos: 'de prueba',
+  motivo: 'Comentario del propietario · CDMX', fecha_solicitud: '2026-12-01T14:00:00Z',
+  estado: 'pendiente', comentario: null }));
+let escriturasBaja = 0;
+const descargasAvatar = [];
 const comentario = 'Primera línea del motivo.\n' + 'DetalleLargo'.repeat(32);
 const visita = { asignacion_id: id(106), meliponario_id: id(102), nombre_meliponario: solicitud.nombre,
   fecha_programada: hoy, hora_programada: '11:30:00', localidad_nombre: 'Popolá', trabajador_nombre: 'Trabajadora de prueba',
@@ -52,7 +65,42 @@ async function servicio(req, res, next) {
     if (nombre === 'logout') return [204, null];
     if (nombre === 'kaabmap_mfa_estado') return [200, { rolId: rol, obligatorio: rol === 1, factorVerificado: rol === 1,
       requiereVerificacion: false, aal: rol === 1 ? 'aal2' : 'aal1' }];
-    if (nombre === 'perfiles') return [200, req.headers.accept?.includes('object') ? perfil : rol ? [perfil] : []];
+    if (nombre === 'perfiles') {
+      if (rol === 1 && peticion.searchParams.get('select')?.includes('fecha_creacion')) {
+        assert(peticion.searchParams.get('select').includes('foto_perfil_storage'));
+        return [200, directorio];
+      }
+      return [200, req.headers.accept?.includes('object') ? perfil : rol ? [perfil] : []];
+    }
+    if (nombre === 'roles') return [200, [{ id: 1, nombre: 'Administrador' }, { id: 3, nombre: 'Coordinador' }, { id: 5, nombre: 'Cliente' }]];
+    if (peticion.pathname.includes('/kaabmap-perfiles/perfiles/')) {
+      assert.equal(rol, 1);
+      assert.match(peticion.pathname, /\/object\/kaabmap-perfiles\//);
+      const objetivo = peticion.pathname.split('/').at(-2);
+      descargasAvatar.push(objetivo);
+      return objetivo === id(32) ? [404, { message: 'Object not found' }] : [200, png];
+    }
+    if (nombre === 'admin_bandeja_desactivaciones_meliponario') {
+      const offset = Number(peticion.searchParams.get('offset') || '0');
+      return rol === 1 ? [200, offset ? [] : bajas.filter(fila => fila.estado === 'pendiente')] : [403, { code: '42501' }];
+    }
+    if (nombre === 'admin_estado_retiro_baja') {
+      const baja = bajas.find(fila => fila.solicitud_id === entrada.p_solicitud_id);
+      const aprobada = baja?.estado === 'aprobada';
+      return rol === 1 ? [200, baja ? [{ version_contrato: 2, meliponario_id: baja.meliponario_id,
+        estado_operativo: aprobada ? 'inactivo' : 'activo', visibilidad: aprobada ? 'privado' : 'publico',
+        publicacion_bloqueada: aprobada, estado_solicitud: baja.estado, comentario_resolucion: baja.comentario }] : []] : [403, { code: '42501' }];
+    }
+    if (nombre === 'admin_resolver_desactivacion_meliponario') {
+      assert.equal(rol, 1);
+      escriturasBaja++;
+      const baja = bajas.find(fila => fila.solicitud_id === entrada.p_solicitud_id);
+      if (baja?.estado !== 'pendiente') return [400, { code: '22023' }];
+      baja.estado = entrada.p_decision === 'aprobar' ? 'aprobada' : 'rechazada';
+      baja.comentario = entrada.p_comentario;
+      // Se ejecutó la resolución, pero el navegador perdió la respuesta del rechazo.
+      return baja.estado === 'rechazada' ? [503, { code: 'UNCONFIRMED' }] : [200, baja.solicitud_id];
+    }
     if (nombre === 'km_admin_catalogo_asignaciones') return rol === 1 ? [200, {
       usuarios: [{ id: id(4), nombre: 'Persona', apellidos: 'de campo', rol_id: 4, activo: true }],
       zonas: [{ id: id(109), nombre: 'Oriente', activo: true, localidades: [{ id: id(110), nombre: 'Popolá', municipio: 'Valladolid' }] }],
@@ -81,6 +129,9 @@ async function servicio(req, res, next) {
         imagenes: fotoModo === 'vacia' ? [] : [foto] }];
     }
     if (peticion.pathname.startsWith('/storage/v1/object/sign/')) {
+      if (req.method === 'POST' && Array.isArray(entrada.paths)) {
+        return [200, entrada.paths.map(path => ({ path, signedURL: '/object/sign/kaabmap-meliponarios/' + path + '?token=prueba' }))];
+      }
       if (req.method === 'POST') return [200, { signedURL: '/object/sign/kaabmap-meliponarios/' + foto.ruta_storage + '?token=prueba' }];
       if (fotoModo === 'vencida') return [400, { message: 'Token expired' }];
       if (fotoModo === 'ausente') return [404, { message: 'Object not found' }];
@@ -96,7 +147,17 @@ async function servicio(req, res, next) {
     }];
     if (nombre === 'trabajador_programar_visita_tecnica') { assert.equal(rol, 4); programada = true; return [200, visita.asignacion_id]; }
     if (offset > 0) return [200, []];
-    if (nombre === 'listar_meliponarios_publicos') return [200, entrada.p_id ? publicos.filter(fila => fila.id === entrada.p_id) : publicos];
+    if (nombre === 'listar_meliponarios_publicos') {
+      assert.equal(rol, 0);
+      return [200, publicosVisibles.filter(fila => (!entrada.p_id || entrada.p_id === fila.id) &&
+        !bajas.some(baja => baja.estado === 'aprobada' && baja.meliponario_id === fila.id))];
+    }
+    if (nombre === 'listar_imagenes_meliponario') {
+      assert.equal(rol, 0);
+      const registro = entrada.p_meliponario_id;
+      return [200, registro === publicos[0].id && bajas[0].estado !== 'aprobada'
+        ? [{ ...foto, ruta_storage: registro + '/principal.png' }] : []];
+    }
     if (nombre === 'municipios') return [200, [{ id: id(107), nombre: 'Valladolid' }]];
     if (nombre === 'especies') return [200, [{ id: id(108), nombre_cientifico: 'Melipona beecheii', nombre_comun: 'Xunán kab' }]];
     if (['coord_calendario_visitas_tecnicas', 'mis_visitas_tecnicas_calendario', 'cliente_mis_visitas_tecnicas'].includes(nombre)) return [200, [visita]];
@@ -186,6 +247,11 @@ async function seleccionar(campo, valor) {
   await hasta(() => evalua('Boolean(' + control + '?.querySelector("option[value=' + "'" + valor + "'" + ']"))'), 'opción ' + campo);
   await evalua('(()=>{const campo='+control+'; campo.value='+JSON.stringify(valor)+'; campo.dispatchEvent(new Event("change",{bubbles:true}));})()');
 }
+async function escribir(campo, valor) {
+  await evalua(`(()=>{const campo=document.querySelector(${JSON.stringify(campo)});
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(campo),'value').set.call(campo,${JSON.stringify(valor)});
+    campo.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+}
 async function entrar(rol, destino, inactiva = false) {
   const storage = 'sb-127-auth-token';
   const usuario = cuenta(rol, inactiva);
@@ -226,11 +292,19 @@ try {
   const puerto = join(temporal, 'DevToolsActivePort');
   await hasta(() => existsSync(puerto), 'Chromium iniciado');
   const devtools = 'http://127.0.0.1:' + readFileSync(puerto, 'utf8').split(/\r?\n/)[0];
-  const [pestana] = await (await fetch(devtools+'/json/list')).json();
+  let pestana;
+  await hasta(async () => {
+    const pestanas = await (await fetch(devtools+'/json/list')).json();
+    pestana = pestanas.find(item => item.type === 'page' && item.url.startsWith(url + '/'));
+    return Boolean(pestana);
+  }, 'pestaña local cargada');
   socket = new WebSocket(pestana.webSocketDebuggerUrl);
   await new Promise(resolve => socket.addEventListener('open', resolve, { once: true }));
   socket.addEventListener('message', event => {
     const data = JSON.parse(event.data);
+    if (data.method === 'Page.javascriptDialogOpening') {
+      cdp('Page.handleJavaScriptDialog', { accept: true }).catch(() => {});
+    }
     const espera = pendientes.get(data.id);
     if (espera) { pendientes.delete(data.id); if (data.error) espera.reject(Error(data.error.message)); else espera.resolve(data.result); }
   });
@@ -240,6 +314,7 @@ try {
   await cdp('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: temporal });
   await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await hasta(() => evalua('location.protocol==="http:" && location.port==="43175" && document.readyState!=="loading"'), 'origen local');
   await entrar(0, 'administracion/asignaciones');
   await hasta(() => texto('Inicia sesión'), 'visitante sin sesión');
   await ruta('mapa');
@@ -253,6 +328,60 @@ try {
   assert.equal(await evalua('location.hash'), '#'+ficha);
   await ruta('meliponario/'+id(800));
   await hasta(() => texto('Ficha pública no disponible'), 'ficha no publicada');
+  await ruta('explorar');
+  const tarjetas = cantidad => hasta(() => evalua(`document.querySelectorAll(".km-home-card").length===${cantidad}
+    && !document.querySelector("#explore-list [role=alert]")`), cantidad + ' tarjetas');
+  const columnas = () => evalua('getComputedStyle(document.querySelector(".km-home-results")).gridTemplateColumns.split(" ").length');
+  const marcadores = () => evalua('[...document.querySelectorAll(".kaab-marker")].map(x=>[x.title,x.style.transform])');
+  for (const cantidad of [0, 1, 2, 3, 20, 21]) {
+    publicosVisibles = publicos.slice(0, cantidad);
+    await pulsar(selector('[aria-label="Actualizar meliponarios"]'));
+    if (!cantidad) await hasta(() => texto('Aún no hay meliponarios publicados'), 'estado vacío');
+    await tarjetas(Math.min(20, cantidad));
+    if (cantidad === 1) {
+      assert(await evalua(`Math.abs(document.querySelector(".km-home-card").offsetWidth -
+        document.querySelector(".km-home-results").offsetWidth)<2 &&
+        document.querySelector(".km-home-card-photo").offsetHeight<=240 &&
+        Math.abs(document.querySelector(".km-home-card-photo").offsetWidth -
+          document.querySelector(".km-home-card").clientWidth)<2`));
+    }
+    if (cantidad >= 2) assert.equal(await columnas(), 2);
+    if (cantidad === 21) {
+      await hasta(() => evalua('Boolean(document.querySelector(".kaab-marker"))'), 'marcadores antes de paginar');
+      const antes = await marcadores();
+      await pulsar(selector('[aria-label="Página 2"]'));
+      await tarjetas(1);
+      assert.deepEqual(await marcadores(), antes);
+    }
+  }
+  publicosVisibles = [publicos[0], { ...publicos[1], municipio: 'Otra localidad' }, publicos[2]];
+  await pulsar(selector('[aria-label="Actualizar meliponarios"]'));
+  await tarjetas(3);
+  assert.equal(await evalua('document.querySelectorAll(".km-home-group").length'), 2);
+  await escribir('.km-home-controls input[type=search]', publicos[2].nombre);
+  await tarjetas(1);
+  await escribir('.km-home-controls input[type=search]', '');
+  await tarjetas(3);
+  const antesZoom = await marcadores();
+  await pulsar(selector('.leaflet-control-zoom-in'));
+  await hasta(async () => JSON.stringify(await marcadores()) !== JSON.stringify(antesZoom), 'zoom cambia encuadre');
+  await pulsar(boton('Ver península'));
+  await pulsar(boton('Ampliar mapa'));
+  assert.equal(await evalua('getComputedStyle(document.querySelector(".km-home-catalog")).display'), 'none');
+  await pulsar(boton('Reducir mapa'));
+  await tarjetas(3);
+  await evalua('document.querySelector(".km-home-results").scrollIntoView({block:"start"})');
+  await hasta(() => evalua('[...document.querySelectorAll(".km-home-card img")].some(img=>img.naturalWidth>0 && getComputedStyle(img).objectFit==="cover")'), 'foto pública proporcionada');
+  await captura('explorar-escritorio');
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: false });
+  await tarjetas(3);
+  assert.equal(await columnas(), 1);
+  assert(await evalua(`(()=>{const estilo=getComputedStyle(document.querySelector(".km-explore-switch [aria-pressed=true]"));
+    return estilo.color==="rgb(255, 255, 255)" && estilo.backgroundColor.split(/[^0-9]+/).filter(Boolean).slice(0,3).every(n=>Number(n)<140)})()`));
+  await captura('explorar-movil');
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  publicosVisibles = publicos;
+  console.log('Explorar · 0, 1, 2, 3, 20 y 21 resultados, municipios, filtros, zoom y paginación sin mover el mapa.');
   for (const [rolTexto, enlaces] of Object.entries(grupos)) {
     const rol = Number(rolTexto);
     await entrar(rol, 'explorar');
@@ -295,11 +424,66 @@ try {
   await pulsar(boton('Confirmar asignación'));
   await hasta(() => texto('Zona asignada'), 'alta y recarga de cobertura');
   await pulsar(boton('Finalizar asignación'));
+  assert(await evalua(`${boton('Confirmar finalización')}.classList.contains('km-button--danger')`));
   await pulsar(boton('Confirmar finalización'));
   await hasta(() => texto('Asignación finalizada'), 'finalización de cobertura');
   await pulsar(boton('Historial'));
   await hasta(() => texto('Historial de asignaciones'), 'período conservado en historial');
   console.log('Asignaciones · cancelación, alta simulada, finalización y recarga de historial.');
+  await ruta('administracion/especies');
+  await hasta(() => evalua('Boolean(document.querySelector(".ce-page .km-work-banner p"))'), 'descripción de especies');
+  assert.equal(await evalua('getComputedStyle(document.querySelector(".ce-page .km-work-banner p")).color'), 'rgb(255, 255, 255)');
+  await captura('especies-cabecera');
+  await entrar(1, 'administracion/usuarios');
+  const fotoVisible = () => evalua('[...document.querySelectorAll("#list-title ~ * .km-profile-avatar img, .km-admin-users .km-profile-avatar img")].some(img=>img.getClientRects().length && img.naturalWidth>0)');
+  await hasta(fotoVisible, 'foto de coordinadora en tabla');
+  assert(!descargasAvatar.includes(id(40)));
+  const totalFotos = descargasAvatar.length;
+  assert.equal(await evalua('document.querySelector(".km-admin-users tbody img").parentElement.getBoundingClientRect().width'), 40);
+  assert.equal(await evalua('getComputedStyle(document.querySelector(".km-admin-users tbody img")).objectFit'), 'cover');
+  assert.equal(await evalua('[...document.querySelectorAll(".km-admin-users tbody tr")].slice(1,3).map(fila=>fila.querySelector(".km-profile-avatar").textContent).join("")'), 'SA');
+  await captura('usuarios-escritorio');
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: false });
+  await hasta(fotoVisible, 'foto de coordinadora en tarjeta');
+  assert.equal(descargasAvatar.length, totalFotos);
+  await evalua('[...document.querySelectorAll(".km-admin-users .km-profile-avatar img")].find(img=>img.getClientRects().length).scrollIntoView({block:"center"})');
+  await captura('usuarios-movil');
+  await pulsar(boton('Siguiente'));
+  await hasta(() => descargasAvatar.includes(id(40)), 'foto de la segunda página');
+  await pulsar(boton('Anterior'));
+  await hasta(fotoVisible, 'foto al regresar a la primera página');
+  directorio[0].foto_perfil_storage = null;
+  await pulsar(boton('↻Actualizar lista'));
+  await hasta(() => evalua('[...document.querySelectorAll(".km-admin-users .km-profile-avatar")].some(x=>x.getClientRects().length&&x.textContent==="C")'), 'inicial al quitar foto');
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  console.log('Directorio · foto, inicial, fallo de Storage, quitar foto y descarga por página sin duplicar por diseño.');
+  await ruta('administracion/bajas');
+  await pulsar(boton('Ver solicitud'));
+  await hasta(() => texto('Comentario del propietario · CDMX'), 'motivo del usuario conservado');
+  assert(!(await texto('Solicitud registrada (CDMX)')));
+  await seleccionar('dialog select', 'aprobar');
+  await escribir('dialog textarea', 'Aprobación de prueba aislada');
+  await pulsar(boton('Confirmar resolución'));
+  await hasta(() => texto('Retiro confirmado'), 'retiro confirmado en consulta anónima');
+  await pulsar(boton('Cerrar'));
+  await pulsar(boton('Ver solicitud'));
+  await seleccionar('dialog select', 'rechazar');
+  await escribir('dialog textarea', 'Rechazo de prueba aislada');
+  await pulsar(boton('Confirmar resolución'));
+  await pulsar(boton('Comprobar solicitud'));
+  await hasta(() => texto('Solicitud rechazada y comentario guardado'), 'rechazo confirmado tras perder la respuesta');
+  assert.equal(escriturasBaja, 2);
+  await entrar(0, 'explorar');
+  await tarjetas(20);
+  assert(!(await texto(publicos[0].nombre)));
+  await escribir('.km-home-controls input[type=search]', publicos[0].nombre);
+  await tarjetas(0);
+  assert.deepEqual(await marcadores(), []);
+  await ruta('meliponario/'+publicos[0].id);
+  await hasta(() => texto('Ficha pública no disponible'), 'URL directa retirada');
+  await ruta('meliponario/'+publicos[1].id);
+  await hasta(() => texto('Descripción pública fabricada'), 'rechazo conserva ficha pública');
+  console.log('Bajas simuladas · aprobación y retiro, consulta anónima, rechazo con respuesta incierta y reconciliación.');
   for (const [rol, reporte] of [[2,'investigacion'], [3,'coordinador'], [4,'trabajador']]) {
     await entrar(rol, 'reportes/'+reporte);
     await pulsar(boton('Generar reporte'));

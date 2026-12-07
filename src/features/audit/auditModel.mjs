@@ -60,7 +60,7 @@ export function inicioDiaMexico(fecha) {
     if (representado === objetivo) return new Date(instante).toISOString();
     instante += objetivo - representado;
   }
-  throw new Error('No se pudo determinar el inicio de ese día en CDMX.');
+  throw new Error('No se pudo determinar el inicio de ese día.');
 }
 
 export function validarFiltrosAuditoria(entrada) {

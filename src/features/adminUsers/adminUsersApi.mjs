@@ -1,4 +1,7 @@
-const PROFILE_COLUMNS = 'id, nombre, apellidos, telefono, activo, fecha_creacion, rol_id';
+import { cancelarLectura } from '../reports/rpcPages.mjs';
+import { PERFIL_BUCKET, prepararAvatar, rutaAvatarPropia } from '../profile/profileModel.mjs';
+
+const PROFILE_COLUMNS = 'id, nombre, apellidos, telefono, activo, fecha_creacion, rol_id, foto_perfil_storage';
 const PAGE_SIZE = 500;
 
 function denied() {
@@ -14,30 +17,41 @@ function checkResult(result, message) {
 
 // El cliente se recibe como argumento para comprobar la autorización sin una base real.
 export function createAdminUsersApi(client) {
-  async function validateActor() {
+  async function validateIdentity(expected, signal) {
+    cancelarLectura(signal);
     if (!client) throw new Error('Falta configurar la conexión pública de Supabase.');
     const auth = await client.auth.getUser();
-    if (auth.error || !auth.data?.user) throw denied();
-    const actor = auth.data.user;
+    cancelarLectura(signal);
+    if (auth.error || !auth.data?.user || (expected && auth.data.user.id !== expected)) throw denied();
+    return auth.data.user;
+  }
+
+  async function validateActor(expected, signal) {
+    const actor = await validateIdentity(expected, signal);
     const result = await client.from('perfiles').select('rol_id, activo').eq('id', actor.id).maybeSingle();
     const profile = checkResult(result, 'No se pudo comprobar tu perfil.');
+    cancelarLectura(signal);
     if (!profile || profile.activo !== true || Number(profile.rol_id) !== 1) throw denied();
     return actor;
   }
 
-  async function listUsers() {
-    await validateActor();
+  async function listUsers(expected, { signal } = {}) {
+    const actor = await validateActor(expected, signal);
     const roles = checkResult(await client.from('roles').select('id, nombre').order('id', { ascending: true }), 'No se pudieron consultar los roles.');
     if (!Array.isArray(roles) || !roles.length) throw new Error('No hay roles disponibles para esta cuenta. Revisa los permisos de lectura con backend.');
     const profiles = [];
     let offset = 0;
     let total = null;
     do {
-      const result = await client.from('perfiles')
+      cancelarLectura(signal);
+      let query = client.from('perfiles')
         .select(PROFILE_COLUMNS, { count: 'exact' })
         .order('fecha_creacion', { ascending: false })
         .order('id', { ascending: true })
         .range(offset, offset + PAGE_SIZE - 1);
+      if (signal) query = query.abortSignal(signal);
+      const result = await query;
+      cancelarLectura(signal);
       const rows = checkResult(result, 'No se pudo cargar la lista de usuarios.');
       if (!Array.isArray(rows) || !Number.isInteger(result.count) || result.count < 0) {
         throw new Error('La respuesta de perfiles no incluyó una lista y un total válidos.');
@@ -50,7 +64,26 @@ export function createAdminUsersApi(client) {
     // Un cambio concurrente de la lista no debe producir filas duplicadas.
     const unique = new Map(profiles.map(profile => [profile.id, profile]));
     if (unique.size !== profiles.length) throw new Error('La lista cambió mientras se consultaba. Actualiza para obtenerla de nuevo.');
+    await validateIdentity(actor.id, signal);
     return { perfiles: profiles, roles };
+  }
+
+  async function loadProfilePhotos(actorId, visible, receive, { signal } = {}) {
+    const targets = visible.filter(profile => profile.activo === true &&
+      rutaAvatarPropia(profile.id, profile.foto_perfil_storage));
+    if (!targets.length) return;
+    await validateActor(actorId, signal);
+    await validateIdentity(actorId, signal);
+    const bucket = client.storage.from(PERFIL_BUCKET);
+    await Promise.allSettled(targets.map(async profile => {
+      const result = await bucket.download(profile.foto_perfil_storage,
+        { cacheNonce: String(Date.now()) }, { cache: 'no-store', signal });
+      cancelarLectura(signal);
+      if (result.error) return;
+      await prepararAvatar(result.data);
+      await validateIdentity(actorId, signal);
+      receive(profile.id, result.data);
+    }));
   }
 
   async function updateUser(userId, operation, value) {
@@ -69,6 +102,7 @@ export function createAdminUsersApi(client) {
 
   return {
     listUsers,
+    loadProfilePhotos,
     changeRole: (userId, roleId) => updateUser(userId, 'role', roleId),
     changeStatus: (userId, active) => updateUser(userId, 'status', active),
   };
