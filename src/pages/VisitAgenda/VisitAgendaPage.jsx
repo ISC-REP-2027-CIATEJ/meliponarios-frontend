@@ -106,7 +106,7 @@ function Agenda({user,rol}) {
           <h3 ref={detalle} tabIndex={-1} className="text-xl font-bold">{evento.nombre}</h3>
           <p>{tiposVisita[evento.tipo] || etiqueta(evento.tipo)}</p>
           <RecordFacts items={[
-            ['Fecha y hora de la visita (CDMX)', fechaProgramada(evento.fecha, evento.hora), true],
+            ['Fecha y hora de la visita', fechaProgramada(evento.fecha, evento.hora), true],
             ['Ubicación', evento.localidad || null], ['Responsable', evento.trabajador || (rol === 4 ? 'Tú' : null)],
             ['Estado de la asignación', estadoAsignacion(evento.estado)],
             ...(rol !== 5 ? [['Estado de la ficha técnica', estadoFicha(evento.formulario)]] : []),
@@ -133,7 +133,7 @@ function Asignadas({resultado,filtrar,abrir}) {
       return <div className="grid gap-4">{!visibles.length && <p>No hay visitas en esta sección.</p>}{visibles.map(v=><article className="km-record-inset grid gap-3 p-5" key={v.id}>
         <h3 className="text-lg font-bold">{v.nombre}</h3><p>{tiposVisita[v.tipo] || etiqueta(v.tipo)}</p>
         <RecordFacts items={[
-          ['Fecha y hora (CDMX)', fechaProgramada(v.fecha, v.hora), true], ['Ubicación', v.localidad || null],
+          ['Fecha y hora', fechaProgramada(v.fecha, v.hora), true], ['Ubicación', v.localidad || null],
           ['Estado de la ficha técnica', estadoFicha(v.formulario)],
         ]}/>
         <RecordNote title="Motivo de asignación">{v.motivo}</RecordNote>
@@ -182,7 +182,7 @@ function Cronologia({ asignaciones, horarios, parcial }) {
     return <li className="km-record-inset grid gap-3 p-4" key={hecho.clave}>
       <div><h4 className="font-bold">{hecho.titulo}</h4><p className="text-sm text-muted">{tiposVisita[v.tipo] || etiqueta(v.tipo)}</p></div>
       <RecordFacts items={[
-        ['Registro del acontecimiento (CDMX)', instanteVisible(hecho.instante), true],
+        ['Registro del acontecimiento', instanteVisible(hecho.instante), true],
         ['Responsable de la visita', v.trabajador || null],
         ...(hecho.asignacion ? [['Estado de la asignación', estadoAsignacion(v.estado)], ['Estado de la ficha técnica', estadoFicha(v.formulario)]] : []),
         ...(hecho.horario ? [
@@ -256,8 +256,8 @@ function Programar({user,visita,cerrar,guardado}) {
       <p className="font-semibold">{visita.nombre}</p>
       <RecordFacts items={[
         ['Ubicación', visita.localidad || null],
-        ['Programación actual (CDMX)', fechaProgramada(visita.fecha, visita.hora), true],
-        ...(confirmar ? [['Programación propuesta (CDMX)', fechaProgramada(fecha, hora), true]] : []),
+        ['Programación actual', fechaProgramada(visita.fecha, visita.hora), true],
+        ...(confirmar ? [['Programación propuesta', fechaProgramada(fecha, hora), true]] : []),
       ]}/>
       {confirmar && <RecordNote title="Motivo de programación">{motivo}</RecordNote>}
       {descartar ? <>

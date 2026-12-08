@@ -6,6 +6,7 @@ import { mapConfig } from '../Map/mapConfig';
 import { obtenerSolicitudesCampo, obtenerFichaCampo, tomarSolicitudCampo, resolverSolicitudCampo } from '../../features/territory/territoryService';
 import { REVIEW_STATES, REVIEW_TABS, REVIEW_CHECKS, canReview, minimumDataErrors, validateDecision, formatReviewDate, validCoordinates } from '../../features/fieldReviews/fieldReviewsModel.mjs';
 import ReviewPhotos from './ReviewPhotos';
+import { useReviewPhotos } from './useReviewPhotos';
 import WorkspaceHeader from '../../components/WorkspaceHeader';
 import AccessState from '../../components/AccessState';
 import { RecordFacts, RecordNote } from '../../components/RecordDetails';
@@ -88,7 +89,7 @@ function RealWorkspace({ user }) {
       throw failure;
     } finally { lock.current = false; if (live.current) setBusy(false); }
   }
-  const effectiveUser = { ...user, roleId: data?.rol_id ?? user.roleId };
+  const effectiveUser = user;
   const pages = Math.max(1, Math.ceil((data?.total || 0) / 20));
   return <main className="km-container km-workspace">
     <WorkspaceHeader title="Solicitudes básicas de mis zonas" description="Consulta los registros enviados en tus zonas y revisa sus datos antes de la visita técnica."><button type="button" className={button} disabled={loading || busy} onClick={refresh}>{loading ? 'Actualizando…' : 'Actualizar bandeja'}</button></WorkspaceHeader>
@@ -108,14 +109,15 @@ function RealWorkspace({ user }) {
 function RequestDetails({ record, user, headingRef, onClose, onDecision, onTake, busy }) {
   const [checks, setChecks] = useState({});
   const [decision, setDecision] = useState(null);
-  const errors = minimumDataErrors(record);
   const editable = canReview(record, user);
+  const { resultado: galeria, recargar } = useReviewPhotos(record, editable);
+  const errors = minimumDataErrors(record, galeria);
   const total = record.abejas.reduce((sum, bee) => sum + bee.cajas + bee.jobones, 0);
   return <>
     <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><span className="text-xs font-semibold tracking-wider text-muted">FICHA · {record.folio}</span><button type="button" className={button} onClick={onClose}>Cerrar ficha</button></div>
     <h2 id="request-details-title" ref={headingRef} tabIndex={-1} className="mb-4 wrap-anywhere text-2xl font-extrabold tracking-tight">{record.nombre}</h2>
     <RecordFacts items={[
-      ['Envío registrado (CDMX)', instanteVisible(record.enviadoEn), true],
+      ['Envío registrado', instanteVisible(record.enviadoEn), true],
       ['Estado de revisión', <StateTag key="estado" state={record.estado}/>], ['Intento', record.numeroIntento],
       ['Localidad', record.localidad], ['Municipio', record.municipio],
       ['Colonias declaradas', total + ' en cajas tecnificadas y jobones'],
@@ -127,7 +129,7 @@ function RequestDetails({ record, user, headingRef, onClose, onDecision, onTake,
     </section>
     <section className="mt-7"><h3 className="text-base font-bold">Especies y cantidades</h3>{record.abejas.length ? <div className="mt-3 overflow-x-auto rounded-xl border border-solid border-[#e0e6d9]"><table className="w-full border-collapse text-left text-sm"><caption className="sr-only">Especies declaradas por el cliente</caption><thead className="bg-[#f2f5ed] text-xs text-[#68775f]"><tr><th scope="col" className="p-3">Especie</th><th scope="col" className="p-3">Cajas</th><th scope="col" className="p-3">Jobones</th></tr></thead><tbody>{record.abejas.map(bee => <tr key={bee.especieId} className="border-0 border-t border-solid border-[#e0e6d9]"><th scope="row" className="p-3 font-medium italic">{bee.nombre}</th><td className="p-3">{bee.cajas}</td><td className="p-3">{bee.jobones}</td></tr>)}</tbody></table></div> : <p className="mt-3 text-sm text-[#935335]">No se declararon especies.</p>}</section>
     <section className="mt-7"><h3 className="mb-3 text-base font-bold">Ubicación declarada</h3>{validCoordinates(record.coordenadas) ? <><ReviewMap coordinates={record.coordenadas} name={record.nombre}/><p className="mt-3 text-xs text-[#68775f]">Latitud {record.coordenadas[0].toFixed(6)} · Longitud {record.coordenadas[1].toFixed(6)} · Captura: {record.metodoCaptura === 'gps' ? 'GPS' : 'mapa'}</p></> : <p className="rounded-xl bg-[#fff5df] p-4 text-sm text-[#805b22]">Falta la ubicación. Solicita al cliente que complete el punto antes de aprobar.</p>}</section>
-    <ReviewPhotos record={record} user={user}/>
+    <ReviewPhotos habilitada={editable} resultado={galeria} recargar={recargar}/>
     {record.comentarioRevision && <section className="mt-7" aria-label="Comentario de revisión">
       <RecordNote title={record.revisadoEn ? 'Comentario de revisión · ' + instanteVisible(record.revisadoEn) : 'Comentario de revisión'}>{record.comentarioRevision}</RecordNote>
     </section>}
@@ -137,7 +139,7 @@ function RequestDetails({ record, user, headingRef, onClose, onDecision, onTake,
       <fieldset className="m-0 mt-5 grid min-w-0 gap-3 border-0 p-0"><legend className="sr-only">Lista de comprobación para aprobar</legend>{REVIEW_CHECKS.map(item => <label key={item.id} className="flex cursor-pointer items-start gap-3 rounded-xl bg-[#f5f7f1] p-3 text-sm leading-relaxed"><input type="checkbox" checked={checks[item.id] === true} onChange={event => setChecks(previous => ({ ...previous, [item.id]: event.target.checked }))}/><span>{item.label}</span></label>)}</fieldset>
       <div className="mt-5 flex flex-wrap gap-2"><button type="button" className={primary} disabled={busy || errors.length > 0 || !REVIEW_CHECKS.every(item => checks[item.id] === true)} onClick={() => setDecision('aprobar')}>Aprobar solicitud</button><button type="button" className={button} disabled={busy} onClick={() => setDecision('correccion')}>Solicitar correcciones</button><button type="button" className={`${button} !text-[#9c4c36]`} disabled={busy} onClick={() => setDecision('rechazar')}>Rechazar</button></div>
     </section> : <p className="mt-7 rounded-xl bg-[#f2f5ec] p-4 text-sm leading-relaxed text-[#607254]">{record.estado === 'correccion' ? 'El cliente debe corregir su registro y volver a enviarlo antes de una nueva revisión.' : record.estado === 'aprobada' ? 'Registro básico aprobado. El coordinador debe asignar un trabajador para la visita y la ficha técnica. La publicación requiere también la aprobación técnica, teléfono, GPS válido y meliponario activo.' : Number(user.roleId) === 3 ? 'El coordinador consulta las solicitudes de sus zonas. La resolución corresponde al trabajador de campo.' : record.estado === 'en_revision' ? 'La solicitud está tomada por otro trabajador. Solo su revisor puede resolverla.' : record.estado === 'enviada' ? 'Toma la solicitud para habilitar la revisión.' : 'La revisión terminó. Puedes consultar el comentario registrado.'}</p>}
-    {decision && <DecisionDialog record={record} user={user} decision={decision} checks={checks} onCancel={() => setDecision(null)} onConfirm={async values => { await onDecision(decision, values); setDecision(null); }}/>} 
+    {decision && <DecisionDialog record={record} user={user} decision={decision} checks={checks} galeria={galeria} onCancel={() => setDecision(null)} onConfirm={async values => { await onDecision(decision, values); setDecision(null); }}/>}
 
   </>;
 }
@@ -152,7 +154,7 @@ function Modal({ titleId, extraClass = '', onCancel, children }) {
   return <dialog ref={dialog} className={'km-dialog ' + extraClass} aria-labelledby={titleId} onCancel={event => { event.preventDefault(); onCancel(); }}>{children}</dialog>;
 }
 
-function DecisionDialog({ record, user, decision, checks, onCancel, onConfirm }) {
+function DecisionDialog({ record, user, decision, checks, galeria, onCancel, onConfirm }) {
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -163,7 +165,7 @@ function DecisionDialog({ record, user, decision, checks, onCancel, onConfirm })
     event.preventDefault();
     if (lock.current) return;
     const values = { note, checks };
-    const errors = validateDecision(record, user, decision, values);
+    const errors = validateDecision(record, user, decision, { ...values, galeria });
     if (errors.length) { setError(errors[0]); return; }
     lock.current = true; setSaving(true);
     try { await onConfirm(values); }

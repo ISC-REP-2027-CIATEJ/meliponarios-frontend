@@ -140,8 +140,8 @@ function Equipos({ userId, rol }) {
   return <main className="za-wrap eq-wrap">
     <WorkspaceHeader title={admin ? 'Equipos de trabajo' : 'Mis equipos'}
       description={admin ? 'Organiza el personal de campo por zona y coordinador.' : 'Consulta tus integrantes y asígnales cobertura.'}>
-      <div className="eq-actions"><button className="za-button za-button--soft" disabled={!actual || guardando} onClick={recargar}>Actualizar</button>
-          {admin && <button className="za-button eq-prominent" disabled={!directorio || guardando || !accionesEquipo.crear}
+      <div className="eq-actions"><button className="km-button" disabled={!actual || guardando} onClick={recargar}>Actualizar</button>
+          {admin && <button className="km-button eq-prominent" disabled={!directorio || guardando || !accionesEquipo.crear}
             onClick={() => setDialogo({ formulario: true })}>Crear equipo</button>}</div>
     </WorkspaceHeader>
     {aviso && <p role={aviso.error ? 'alert' : 'status'} className={'za-notice' + (aviso.error ? ' za-notice--error' : '')}>{aviso.texto}</p>}
@@ -166,7 +166,7 @@ function Equipos({ userId, rol }) {
       </section>
       {grupo && <section className="za-panel eq-panel">
         <div className="eq-between"><div><h2>{grupo.nombre}</h2><span className="eq-label">{grupo.activo ? 'Equipo activo' : 'Equipo inactivo'}</span></div>
-          {admin && <button className="za-button za-button--soft" disabled={guardando || !accionesEquipo.editar}
+          {admin && <button className="km-button" disabled={guardando || !accionesEquipo.editar}
             onClick={() => setDialogo({ formulario: true, original: grupo })}>Editar equipo</button>}</div>
         <RecordFacts items={[
           ['Zona', zona?.nombre || null],
@@ -186,7 +186,7 @@ function Equipos({ userId, rol }) {
               value={elegido?.id ?? ''} onChange={e => setSeleccion(e.target.value)}>
               <option value="">Selecciona un trabajador</option>{opciones.map(p => <option value={p.id} key={p.id}>{etiquetaTrabajador(p)} · {estadoCobertura(coberturaVigente(directorio.cobertura, p.id, grupo.zona_id))}</option>)}
             </select></label>
-            <button className="za-button za-button--primary" disabled={!equipoDisponible || !elegido} onClick={() => accionMiembro(elegido, true)}>Agregar al equipo</button>
+            <button className="km-button km-button--primary" disabled={!equipoDisponible || !elegido} onClick={() => accionMiembro(elegido, true)}>Agregar al equipo</button>
           </div>}
           <ul className="eq-people">{detalle.filas.map(p => {
             const persona = admin ? porPersona.get(p.usuario_id) : p;
@@ -194,14 +194,14 @@ function Equipos({ userId, rol }) {
             return <li key={p.usuario_id}><div><strong>{nombrePersona(persona)}</strong>
               {persona?.activo === false && <small>Cuenta inactiva</small>}
               <small>{estadoCobertura(enZona)}</small></div>
-              {admin ? <button className="za-button za-button--soft" disabled={!grupo.activo || guardando || Boolean(p.fecha_fin)}
+              {admin ? <button className="km-button" disabled={!grupo.activo || guardando || Boolean(p.fecha_fin)}
                 onClick={() => accionMiembro({ ...persona, id: p.usuario_id }, false)}>Retirar del equipo</button>
-                : enZona !== null && <button className="za-button za-button--soft" disabled={!disponible || (!enZona && p.activo === false)}
+                : enZona !== null && <button className="km-button" disabled={!disponible || (!enZona && p.activo === false)}
                   onClick={() => accionZona(p)}>{p.enZona ? 'Retirar de la zona' : 'Asignar a la zona'}</button>}</li>;
           })}</ul>
           {!detalle.filas.length && <p className="za-empty">Este equipo todavía no tiene integrantes vigentes.</p>}
           {admin && !opciones.length && <p className="eq-muted">No hay trabajadores activos disponibles para agregar a este equipo.</p>}
-          {!admin && <button className="za-button za-button--primary" disabled={!disponible || !detalle.filas.some(p => p.enZona === false && p.activo !== false)}
+          {!admin && <button className="km-button km-button--primary" disabled={!disponible || !detalle.filas.some(p => p.enZona === false && p.activo !== false)}
             onClick={() => abrir('Sincronizar cobertura', 'Asignar la cobertura de ' + zona.nombre + ' para los integrantes elegibles de ' + grupo.nombre + '.',
               () => servicioEquipos().sincronizarZona(userId, id, grupo.zona_id),
               resultado => 'Asignaciones nuevas: ' + resultado.asignaciones_creadas + ' · Ya vigentes: ' + resultado.asignaciones_ya_vigentes)}>Sincronizar equipo con su zona</button>}
@@ -217,8 +217,8 @@ function Equipos({ userId, rol }) {
       <h2 id="eq-confirmar">{dialogo.titulo}</h2><p>{dialogo.texto}</p>
       {dialogo.error && <p role="alert" className="za-notice za-notice--error">{dialogo.error}</p>}
       <div className="za-dialog-actions">
-        <button autoFocus className="za-button za-button--soft" disabled={guardando} onClick={cerrar}>Cancelar</button>
-        <button className="za-button za-button--primary" disabled={guardando} onClick={() => confirmar(dialogo.ejecutar, dialogo.mensaje)}>{guardando ? 'Guardando…' : 'Confirmar'}</button>
+        <button autoFocus className="km-button" disabled={guardando} onClick={cerrar}>Cancelar</button>
+        <button className="km-button km-button--primary" disabled={guardando} onClick={() => confirmar(dialogo.ejecutar, dialogo.mensaje)}>{guardando ? 'Guardando…' : 'Confirmar'}</button>
       </div></DialogoCobertura>}
   </main>;
 }
@@ -262,9 +262,9 @@ function FormularioEquipo({ original, directorio, cancelar, guardar, guardando, 
             : 'Elige un coordinador activo con asignación territorial vigente en la zona elegida.'}</p>
       </>}
       {error && <p role="alert" className="za-notice za-notice--error">{error}</p>}
-      <div className="za-dialog-actions"><button type="button" className="za-button za-button--soft" disabled={guardando} onClick={cancelar}>Cancelar</button>
-        {resumen && <button type="button" className="za-button za-button--soft" disabled={guardando} onClick={() => setResumen(false)}>Volver</button>}
-        <button className="za-button za-button--primary" disabled={guardando || !valido}>
+      <div className="za-dialog-actions"><button type="button" className="km-button" disabled={guardando} onClick={cancelar}>Cancelar</button>
+        {resumen && <button type="button" className="km-button" disabled={guardando} onClick={() => setResumen(false)}>Volver</button>}
+        <button className="km-button km-button--primary" disabled={guardando || !valido}>
           {guardando ? 'Guardando…' : resumen ? 'Confirmar' : 'Revisar'}</button></div>
     </form></DialogoCobertura>;
 }
@@ -286,21 +286,21 @@ function Historial({ userId, id }) {
     return () => { vigente = false; };
   }, [abierto, pagina, id, userId]);
   const actual = respuesta?.pagina === pagina ? respuesta : null;
-  return <section className="eq-history"><button className="za-button za-button--soft" aria-expanded={abierto}
+  return <section className="eq-history"><button className="km-button" aria-expanded={abierto}
     onClick={() => setAbierto(v => !v)}>{abierto ? 'Ocultar historial' : 'Ver historial del equipo'}</button>
     {abierto && <>{!actual && <p role="status">Cargando historial…</p>}
       {actual?.error && <p role="alert">{actual.error}</p>}
       {actual?.datos && <>{!actual.datos.filas.length && <p>Sin movimientos en esta página.</p>}
-        <ol className="km-timeline">{actual.datos.filas.map(evento => <li className="km-record-inset grid gap-2 p-3" key={evento.evento_id}>
+        <ol className="km-timeline">{actual.datos.filas.map(evento => <li className="km-record-inset eq-event" key={evento.evento_id}>
           <strong>{evento.tipo_evento.replaceAll('_', ' ')}</strong>
           <RecordFacts items={[
-            ['Registrado (CDMX)', instanteVisible(evento.fecha_evento), true],
+            ['Registrado', instanteVisible(evento.fecha_evento), true],
             ...(evento.actor_nombre ? [['Registró el cambio', evento.actor_nombre]] : []),
             ...(evento.trabajador_nombre ? [['Integrante', evento.trabajador_nombre]] : []),
           ]}/>
         </li>)}</ol>
-        <div className="eq-actions"><button className="za-button za-button--soft" disabled={!pagina} onClick={() => setPagina(v => v - 1)}>Anterior</button>
-          <span>Página {pagina + 1}</span><button className="za-button za-button--soft" disabled={!actual.datos.siguiente} onClick={() => setPagina(v => v + 1)}>Siguiente</button></div>
+        <div className="eq-actions"><button className="km-button" disabled={!pagina} onClick={() => setPagina(v => v - 1)}>Anterior</button>
+          <span>Página {pagina + 1}</span><button className="km-button" disabled={!actual.datos.siguiente} onClick={() => setPagina(v => v + 1)}>Siguiente</button></div>
       </>}
     </>}</section>;
 }

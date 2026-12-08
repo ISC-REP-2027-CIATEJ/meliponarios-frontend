@@ -1,8 +1,20 @@
 // Control de recuperación en memoria. Los enlaces y contraseñas no se registran ni se guardan aquí.
+// Auth devuelve los fallos del enlace (vencido, ya usado o rechazado) en el
+// fragmento o la consulta de la URL de retorno, sin `type`. La confirmación de
+// correo tiene su propia ruta y conserva su manejo.
+export function errorEnlaceAuth(location) {
+  if (/^\/confirm-email\/?$/.test(location.pathname || '')) return null;
+  for (const fuente of [location.hash, location.search]) {
+    const params = new URLSearchParams((fuente || '').replace(/^[#?]/, ''));
+    const codigo = params.get('error_code') || (params.has('error_description') ? params.get('error') || 'error' : null);
+    if (codigo) return codigo.slice(0, 64);
+  }
+  return null;
+}
 export function esRutaRecuperacion(location) {
   const hash = new URLSearchParams((location.hash || '').replace(/^#/, ''));
   return /^\/reset-password\/?$/.test(location.pathname || '') ||
-    location.hash === '#reset-password' || hash.get('type') === 'recovery';
+    location.hash === '#reset-password' || hash.get('type') === 'recovery' || Boolean(errorEnlaceAuth(location));
 }
 export function validarNuevaPassword(password, confirmacion) {
   if (Array.from(password).length < 8 || Array.from(password).length > 128) return 'Utiliza entre 8 y 128 caracteres.';
@@ -27,6 +39,7 @@ export function crearRecuperacion(client, browser) {
   const solicitada = esRutaRecuperacion(browser.location);
   const query = new URLSearchParams(browser.location.search || '');
   const conHash = solicitada && query.has('token_hash');
+  const fallaEnlace = solicitada ? errorEnlaceAuth(browser.location) : null;
   // Captura temporal del enlace; no entra al estado, logs ni almacenamiento.
   let tokenHash = query.get('token_hash');
   const hashValido = conHash && query.getAll('token_hash').length === 1 &&
@@ -45,7 +58,9 @@ export function crearRecuperacion(client, browser) {
   };
   function invalidar() {
     tokenHash = null; usuario = null; limpiarUrl();
-    emit({ fase: 'invalida', error: 'El enlace no es válido, ya se utilizó o venció. Solicita un nuevo correo de recuperación.' });
+    emit({ fase: 'invalida', error: fallaEnlace === 'otp_expired'
+      ? 'El enlace venció o ya se utilizó. Solicita un nuevo correo de recuperación y abre el más reciente.'
+      : 'El enlace no es válido, ya se utilizó o venció. Solicita un nuevo correo de recuperación.' });
   }
   const subscription = client?.auth.onAuthStateChange((event, session) => {
     if (event === 'PASSWORD_RECOVERY' && session?.user?.id && !conHash) {
@@ -59,7 +74,7 @@ export function crearRecuperacion(client, browser) {
   // Un token_hash no se convierte automáticamente en una sesión al cargar la URL.
   // Se limpia la dirección y se verifica una sola vez; una sesión previa no lo sustituye.
   if (solicitada) {
-    if (!client || (conHash && !hashValido)) invalidar();
+    if (!client || fallaEnlace || (conHash && !hashValido)) invalidar();
     else if (conHash) {
       limpiarUrl();
       Promise.resolve().then(async () => {

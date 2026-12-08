@@ -1,5 +1,6 @@
 import { validId } from '../territory/territoryApi.mjs';
 import { CatalogoEspeciesError, normalizarEspecie, prepararNombresEspecie, respuestaCatalogoInvalida } from './especiesModel.mjs';
+import { BUCKET_ESPECIES, mediosEspecie, rutaMedioEspecie, tipoArchivoEspecie, urlMedioEspecie } from './mediosEspecie.mjs';
 
 const cancelar = signal => { if (signal?.aborted) throw Object.assign(new Error('Consulta cancelada.'), { name: 'AbortError' }); };
 function fallo(error, escritura = false) {
@@ -72,6 +73,77 @@ export function crearCatalogoEspecies(cliente) {
     ocupados.add(actor);
     try { return await operacion(); } finally { ocupados.delete(actor); }
   }
+  async function tokenActual(actor) {
+    await autorizar(actor);
+    const { data, error } = await cliente.auth.getSession();
+    if (error || data?.session?.user?.id !== actor || !data.session.access_token) throw fallo({ code: '42501' });
+    return 'Bearer ' + data.session.access_token;
+  }
+  async function porId(id) {
+    const row = await leer(cliente.rpc('admin_listar_especies', {}).eq('id', id).maybeSingle());
+    if (!row) throw fallo({ code: 'P0002' });
+    return normalizarEspecie(row);
+  }
+  function seleccionMedios(cambios = {}) {
+    return Object.entries(mediosEspecie).flatMap(([tipo, config]) => {
+      const valor = cambios?.[tipo];
+      if (!valor) return [];
+      if (valor === 'quitar') return [{ tipo, quitar: true }];
+      const formato = tipoArchivoEspecie(tipo, valor);
+      if (!formato || !valor.size || valor.size > config.maxMiB * 1024 ** 2) {
+        throw new CatalogoEspeciesError('Archivo de ' + tipo + ' inválido. ' + config.ayuda, 'ARCHIVO_INVALIDO');
+      }
+      return [{ tipo, archivo: valor, ...formato }];
+    });
+  }
+  // Sube primero cada archivo nuevo y después lo asocia por RPC. La ruta anterior
+  // no se borra aquí: queda para la limpieza programada del servidor.
+  async function asociarMedios(actor, anterior, seleccion) {
+    if (!Object.hasOwn(anterior, 'imagen_storage')) throw fallo({ code: 'PGRST202' });
+    const parametros = { p_especie_id: anterior.id };
+    for (const { tipo, quitar, archivo, mime, extension } of seleccion) {
+      if (quitar) { parametros['p_quitar_' + tipo] = true; continue; }
+      const autorizacion = await tokenActual(actor);
+      const ruta = 'especies/' + anterior.id + '/' + crypto.randomUUID() + '.' + extension;
+      const cuerpo = archivo.type === mime ? archivo : new Blob([archivo], { type: mime });
+      let subida;
+      try {
+        subida = await cliente.storage.from(BUCKET_ESPECIES).upload(ruta, cuerpo, {
+          contentType: mime, upsert: false, cacheControl: '60', headers: { Authorization: autorizacion },
+        });
+      } catch { throw fallo(null, true); }
+      if (subida?.error) {
+        const estado = Number(subida.error.statusCode || subida.error.status);
+        if (estado === 403 || subida.error.code === '42501') throw fallo({ code: '42501' });
+        if ([400, 413, 415].includes(estado)) {
+          throw new CatalogoEspeciesError('El almacenamiento rechazó el archivo de ' + tipo + '. ' + mediosEspecie[tipo].ayuda, 'ARCHIVO_INVALIDO');
+        }
+        throw fallo(subida.error, true);
+      }
+      if (subida?.data?.path !== ruta) throw fallo(null, true);
+      parametros['p_' + tipo + '_storage'] = ruta;
+    }
+    // Detecta cambios ocurridos durante una subida. La RPC mantiene el bloqueo de fila al asociar.
+    await vigente(anterior);
+    const autorizacion = await tokenActual(actor);
+    let respuesta;
+    try {
+      respuesta = await cliente.rpc('admin_actualizar_multimedia_especie', parametros)
+        .setHeader('Authorization', autorizacion).retry(false);
+    } catch { throw fallo(null, true); }
+    if (['22023', '23514'].includes(respuesta?.error?.code)) {
+      throw new CatalogoEspeciesError('El servidor rechazó el archivo. Comprueba su formato y tamaño: imagen ' +
+        mediosEspecie.imagen.ayuda + ' Audio ' + mediosEspecie.audio.ayuda, 'ARCHIVO_INVALIDO');
+    }
+    if (respuesta?.error) throw fallo(respuesta.error, true);
+    const dato = respuesta?.data;
+    if (dato?.especie_id !== anterior.id || ['imagen', 'audio'].some(tipo =>
+      dato[tipo + '_storage'] !== null && !rutaMedioEspecie(anterior.id, tipo, dato[tipo + '_storage'])) ||
+      seleccion.some(({ tipo, quitar }) => dato[tipo + '_storage'] !== (quitar ? null : parametros['p_' + tipo + '_storage']))) {
+      throw fallo(null, true);
+    }
+    return dato;
+  }
   return {
     async listar(actor, { signal } = {}) {
       await autorizar(actor, signal);
@@ -91,16 +163,34 @@ export function crearCatalogoEspecies(cliente) {
         if (resultado.length > 50000) throw respuestaCatalogoInvalida();
       }
     },
-    guardar(actor, especie, nombres) {
+    guardar(actor, especie, nombres, medios = {}) {
       const valores = prepararNombresEspecie(nombres);
+      // Los archivos se validan antes de cualquier escritura de nombres.
+      const seleccion = seleccionMedios(medios);
       return mutar(actor, async () => {
         await autorizar(actor);
+        let id = null, resultado = null;
         if (especie) {
           const actual = await vigente(especie);
-          await autorizar(actor);
-          return escribir('admin_actualizar_especie', { p_especie_id: actual.id, ...valores });
+          id = actual.id;
+          const cambianNombres = actual.nombre_cientifico !== valores.p_nombre_cientifico || actual.nombre_comun !== valores.p_nombre_comun;
+          if (cambianNombres || !seleccion.length) {
+            await autorizar(actor);
+            resultado = await escribir('admin_actualizar_especie', { p_especie_id: actual.id, ...valores });
+          }
+        } else {
+          id = resultado = await escribir('admin_crear_especie', valores, true);
         }
-        return escribir('admin_crear_especie', valores, true);
+        if (!seleccion.length) return resultado;
+        try {
+          await asociarMedios(actor, await porId(id), seleccion);
+        } catch (error) {
+          const detalle = fallo(error, true);
+          throw new CatalogoEspeciesError((especie ? 'Los nombres se conservaron' : 'La especie se creó') +
+            ', pero la imagen o el audio no quedaron asociados. ' + detalle.message +
+            ' Cierra, actualiza el catálogo y vuelve a elegir el archivo desde Editar.', 'MEDIOS_PENDIENTES', true, detalle.incierto);
+        }
+        return resultado;
       });
     },
     cambiarEstado(actor, especie) {
@@ -109,6 +199,15 @@ export function crearCatalogoEspecies(cliente) {
         const actual = await vigente(especie);
         await autorizar(actor);
         return escribir('admin_cambiar_estado_especie', { p_especie_id: actual.id, p_activo: !actual.activo });
+      });
+    },
+    urlMedio: (especie, tipo) => urlMedioEspecie(cliente, especie.id, tipo, especie[tipo + '_storage']),
+    guardarMultimedia(actor, especie, cambios) {
+      return mutar(actor, async () => {
+        const seleccion = seleccionMedios(cambios);
+        if (!seleccion.length) throw new CatalogoEspeciesError('Selecciona un archivo o una retirada.', 'SIN_CAMBIOS');
+        await tokenActual(actor);
+        return asociarMedios(actor, await vigente(especie), seleccion);
       });
     },
   };

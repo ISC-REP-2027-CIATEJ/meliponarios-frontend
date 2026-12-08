@@ -183,7 +183,7 @@ function Workspace({ userId }) {
 
   return <main className="za-wrap">
     <WorkspaceHeader title="Asignaciones de zonas" description="Consulta y asigna la cobertura de coordinadores y trabajadores de campo.">
-        <button className="za-button za-button--hero" type="button"
+        <button className="km-button" type="button"
           disabled={cargando || guardando} onClick={() => { setAviso(''); setErrorOperacion(''); recargar(); }}>
           {cargando ? 'Actualizando…' : 'Actualizar asignaciones'}
         </button>
@@ -246,7 +246,7 @@ function Workspace({ userId }) {
               value={observaciones} disabled={!editando || !disponibles.length}
               onChange={event => setObservaciones(event.target.value)}/>
           </div>
-          <button className="za-button za-button--primary za-submit" type="submit" disabled={!puedeAsignar}>
+          <button className="km-button km-button--primary za-submit" type="submit" disabled={!puedeAsignar}>
             <Icon name="pin" size={17}/> Asignar zona
           </button>
           {!cargando && !error && !catalogo.usuarios.length && (
@@ -307,10 +307,10 @@ function Workspace({ userId }) {
             : <p className="za-empty">{error ? 'Actualiza para consultar las asignaciones.'
               : 'No hay personas con asignaciones que coincidan con la búsqueda.'}</p>}
           {!cargando && paginas > 1 && <nav className="za-pagination" aria-label="Páginas de personas">
-            <button className="za-button za-button--soft" type="button" disabled={paginaActual === 1}
+            <button className="km-button" type="button" disabled={paginaActual === 1}
               onClick={() => setPagina(paginaActual - 1)}>Anterior</button>
             <span>{paginaActual} de {paginas}</span>
-            <button className="za-button za-button--soft" type="button" disabled={paginaActual === paginas}
+            <button className="km-button" type="button" disabled={paginaActual === paginas}
               onClick={() => setPagina(paginaActual + 1)}>Siguiente</button>
           </nav>}
         </div>
@@ -324,9 +324,9 @@ function Workspace({ userId }) {
         ? <>Se registrará cobertura territorial para {accion.nombre} en {accion.zona}. El servidor valida las visitas y fichas que puede consultar esa cuenta.</>
         : <>Se retirará la cobertura que {accion.nombre} recibe por esta asignación a {accion.zona}. El período quedará en su historial.</>}</p>}
       <div className="za-dialog-actions">
-        <button autoFocus className="za-button za-button--soft" type="button" disabled={guardando}
+        <button autoFocus className="km-button" type="button" disabled={guardando}
           onClick={() => setAccion(null)}>Cancelar</button>
-        <button className={accion?.tipo === 'finalizar' ? 'za-button za-button--hero' : 'za-button za-button--primary'}
+        <button className={accion?.tipo === 'finalizar' ? 'km-button km-button--danger' : 'km-button km-button--primary'}
           type="button" disabled={guardando} onClick={guardar}>
           {guardando ? 'Guardando…' : accion?.tipo === 'finalizar' ? 'Confirmar finalización' : 'Confirmar asignación'}
         </button>
@@ -365,17 +365,17 @@ function TarjetaPersona({ persona, estado, editando, pedirFinalizacion }) {
 }
 
 function PeriodoZona({ periodo, editando, alFinalizar }) {
-  return <div className={alFinalizar ? 'za-term za-term--active' : 'za-term'}>
+  return <div className={alFinalizar ? 'za-term za-term--active km-record-flow' : 'za-term km-record-flow'}>
     <div className="za-zone-name">
       <Icon name="pin" size={17}/><h4>{periodo.zona}</h4>
       {!periodo.zona_activa && <span className="za-status">Zona inactiva</span>}
     </div>
     <RecordFacts items={[
-      ['Inicio (CDMX)', <Fecha key="inicio" valor={periodo.fecha_inicio} alternativa="Sin fecha registrada"/>],
-      ['Fin (CDMX)', <Fecha key="fin" valor={periodo.fecha_fin} alternativa="Sin fecha registrada"/>],
+      ['Inicio', <Fecha key="inicio" valor={periodo.fecha_inicio} alternativa="Sin fecha registrada"/>],
+      ['Fin', <Fecha key="fin" valor={periodo.fecha_fin} alternativa="Sin fecha registrada"/>],
     ]}/>
     <RecordNote title="Observaciones">{periodo.observaciones}</RecordNote>
-    {alFinalizar && <button className="za-button za-button--caution" type="button" disabled={!editando}
+    {alFinalizar && <button className="km-button" type="button" disabled={!editando}
       aria-label={'Finalizar asignación en ' + periodo.zona} onClick={alFinalizar}>Finalizar asignación</button>}
   </div>;
 }

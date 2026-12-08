@@ -5,7 +5,7 @@ export async function crearPdfAuditoria(reporte, { signal, fuenteBase64 } = {}) 
   const pdf = await crearDisenoPdf({
     titulo: 'Auditoría de la plataforma', area: 'ADMINISTRACIÓN GENERAL', asunto: 'Acciones registradas en KaabMap',
     sello: reporte.truncado ? 'ARCHIVO PARCIAL' : undefined,
-    pie: 'KaabMap · Administración general · Horario de Ciudad de México', signal, fuenteBase64,
+    pie: 'KaabMap · Administración general', signal, fuenteBase64,
   });
   const criterios = criteriosAuditoria(reporte);
   pdf.indicadores([criterios[5], criterios[0]], 2);

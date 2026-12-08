@@ -21,8 +21,12 @@
 .eq-people li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid #dde6dd; }
 .eq-people small { display: block; }
 .eq-label { display: inline-block; margin-top: 5px; background: #e6f1e6; color: #214e37; padding: 3px 10px; border-radius: 20px; font-size: .83rem; }
-.eq-history { border-top: 1px solid #dbe5db; padding-top: 14px; }
-.eq-history .eq-actions { margin-top: 8px; }
+.eq-history { display: grid; gap: 16px; min-width: 0; border-top: 1px solid #dbe5db; padding-top: 16px; }
+.eq-history > .km-button { justify-self: start; }
+.eq-history .km-timeline { gap: 12px; }
+.eq-event { display: grid; gap: 10px; padding: 14px 16px; }
+.eq-event > strong { color: var(--km-brand); line-height: 1.35; }
+.eq-event .km-record-facts { gap: 8px; }
 .eq-zone-admin { margin-block: 18px; }
 .eq-zone-admin .eq-inline { align-items: center; }
 .eq-zone-admin select { max-width: 35rem; }

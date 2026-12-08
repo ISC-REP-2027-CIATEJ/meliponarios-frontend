@@ -6,6 +6,7 @@ import { crearImagenesDeGraficas } from '../research/renderGraficas.mjs';
 import { filaCombinada, hojaGraficasExcel, tablaExcel, tituloExcel } from '../reports/reportExcel.mjs';
 import { crearDisenoPdf } from '../reports/reportPdf.mjs';
 import { coloresReporte as c } from '../reports/reportTheme.mjs';
+import { singularPlural } from '../reports/concordancia.mjs';
 
 const fuenteReporte = reporte => nombreConsultaVisitas(reporte.fuente);
 const areaReporte = reporte => reporte.rol === 4 ? 'TRABAJO DE CAMPO' : 'COORDINACIÓN DE CAMPO';
@@ -16,7 +17,7 @@ export function nombreReporteCoordinador(reporte, extension) {
   return `KaabMap_visitas_${reporte.rol === 4 ? 'trabajador' : 'coordinador'}_${reporte.fuente}_${reporte.alcance}_${reporte.filas.length}_${sello}.${extension}`;
 }
 
-const totalVisitas = reporte => `TOTAL DEL ALCANCE · ${reporte.filas.length} visitas · ${reporte.resumen.meliponarios} meliponarios`;
+const totalVisitas = reporte => `TOTAL DEL ALCANCE · ${reporte.filas.length} ${singularPlural(reporte.filas.length, 'visita')} · ${reporte.resumen.meliponarios} ${singularPlural(reporte.resumen.meliponarios, 'meliponario')}`;
 const notaFichas = 'Los indicadores de fichas representan su estado actual. No equivalen a visitas realizadas ni a aprobaciones ocurridas dentro del período.';
 const hojasActividad = {
   'Contexto actual de la cuenta': 'Contexto actual', 'Equipos actuales': 'Equipos',
@@ -28,8 +29,8 @@ export function prepararExcelCoordinador(reporte, imagenes = []) {
   const columnas = columnasReporteVisitas(reporte.fuente, reporte.rol), n = columnas.length;
   const anchos = columnas.map(columna => columna.ancho);
   const filas = reporte.filas.map(fila => valoresVisitaReporte(fila, reporte.fuente, reporte.rol));
-  const criterios = [...reporte.criterios, ['Generado', instanteVisible(reporte.generado) + ' · CDMX'],
-    ['Consulta finalizada', instanteVisible(reporte.fechaConsulta) + ' · CDMX']];
+  const criterios = [...reporte.criterios, ['Generado', instanteVisible(reporte.generado)],
+    ['Consulta finalizada', instanteVisible(reporte.fechaConsulta)]];
   const hojas = [
     { sheet: 'Resumen', showGridLines: false, columns: [{ width: 42 }, { width: 72 }], data: [
       tituloExcel('KaabMap · ' + areaReporte(reporte), 2),
@@ -75,7 +76,7 @@ export async function crearExcelCoordinador(reporte, imagenes = []) {
 export async function crearPdfCoordinador(reporte, imagenes = [], fuenteBase64) {
   const pdf = await crearDisenoPdf({ titulo: reporte.titulo, area: areaReporte(reporte), asunto: fuenteReporte(reporte),
     pie: 'KaabMap · ' + areaReporte(reporte) + ' · Estados de la consulta indicada', fuenteBase64 });
-  pdf.parrafo('Generado: ' + instanteVisible(reporte.generado) + ' · CDMX  |  Consulta: ' + instanteVisible(reporte.fechaConsulta));
+  pdf.parrafo('Generado: ' + instanteVisible(reporte.generado) + '  |  Consulta: ' + instanteVisible(reporte.fechaConsulta));
   pdf.indicadores(indicadoresVisitas(reporte.resumen));
   pdf.subtitulo('Filtros y alcance');
   pdf.parrafo(reporte.criterios.map(([nombre, valor]) => nombre + ': ' + valor).join(' · '));

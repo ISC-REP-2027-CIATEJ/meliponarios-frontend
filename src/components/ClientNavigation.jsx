@@ -2,6 +2,7 @@ import { useContext, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ADMIN_CREATE_ACCOUNT_ROUTE, ADMIN_USERS_ROUTE, isAdminUser } from '../features/adminUsers/adminUsersModel.mjs';
 import { ADMIN_ESPECIES_ROUTE } from '../features/adminSpecies/especiesModel.mjs';
+import { ADMIN_MANUAL_ROUTE } from '../features/adminManual/manualUsuario.mjs';
 import { SEGURIDAD_ROUTE } from '../features/auth/mfaModel.mjs';
 import { FIELD_REVIEWS_ROUTE } from '../features/fieldReviews/fieldReviewsModel.mjs';
 import { isCliente } from '../features/ownerMeliponarios/model';
@@ -58,6 +59,7 @@ function navigationGroups(user) {
       admin && [ADMIN_USERS_ROUTE, 'Directorio de usuarios', 'user'],
       admin && [ADMIN_CREATE_ACCOUNT_ROUTE, 'Crear cuenta', 'plus'],
       user && [SEGURIDAD_ROUTE, 'Seguridad de la cuenta', 'shield'],
+      admin && [ADMIN_MANUAL_ROUTE, 'Manual de usuario', 'records'],
     ]],
   ];
 }

@@ -12,6 +12,7 @@ import { FIELD_REVIEWS_ROUTE } from './features/fieldReviews/fieldReviewsModel.m
 import { ADMIN_CREATE_ACCOUNT_ROUTE, ADMIN_USERS_ROUTE } from './features/adminUsers/adminUsersModel.mjs';
 import { NavigationRoute } from './components/navigationRoute';
 import { ADMIN_ESPECIES_ROUTE } from './features/adminSpecies/especiesModel.mjs';
+import { ADMIN_MANUAL_ROUTE } from './features/adminManual/manualUsuario.mjs';
 import { ADMIN_COVERAGE_ROUTE } from './features/territory/territoryCoverageModel.mjs';
 import { esRutaCliente } from './features/ownerMeliponarios/routes';
 import { esInvestigador, esRutaInvestigacion } from './features/research/inventarioModel.mjs';
@@ -30,6 +31,7 @@ const WorkTeamsPage = lazy(() => import('./pages/WorkTeams/WorkTeamsPage'));
 const AdminAssignmentsPage = lazy(() => import('./pages/AdminAssignments/AdminAssignmentsPage'));
 const AdminProductsPage = lazy(() => import('./pages/AdminProducts/AdminProductsPage'));
 const AdminSpeciesPage = lazy(() => import('./pages/AdminSpecies/AdminSpeciesPage'));
+const AdminManualPage = lazy(() => import('./pages/AdminManual/AdminManualPage'));
 const AdminCoveragePage = lazy(() => import('./pages/AdminCoverage/AdminCoveragePage'));
 const FieldReviewsPage = lazy(() => import('./pages/FieldReviews/FieldReviewsPage'));
 const TechnicalAssignmentsPage = lazy(() => import('./pages/TechnicalAssignments/TechnicalAssignmentsPage'));
@@ -41,7 +43,7 @@ const ProfilePage = lazy(() => import('./pages/Profile/ProfilePage'));
 
 function paginaActual() {
   const pagina = window.location.hash.slice(1);
-  if (pagina === ADMIN_CREATE_ACCOUNT_ROUTE) return pagina;
+  if (pagina === ADMIN_CREATE_ACCOUNT_ROUTE || pagina === ADMIN_MANUAL_ROUTE) return pagina;
   return pagina === PERFIL_ROUTE || pagina === SEGURIDAD_ROUTE || pagina === ADMIN_ESPECIES_ROUTE || esRutaReportes(pagina) || esRutaInvestigacion(pagina) || pagina === 'administracion/bajas' || pagina === 'agenda-visitas' || pagina === 'administracion/productos' || pagina === 'territorio/equipos' || pagina === ADMIN_COVERAGE_ROUTE || pagina === 'campo/asignaciones-tecnicas' || pagina === 'administracion/asignaciones' || pagina === FIELD_REVIEWS_ROUTE || pagina === ADMIN_USERS_ROUTE || esRutaCliente(pagina) || ["explorar", "mapa", "register", "login"].includes(pagina) ||
     pagina.startsWith("meliponario/")
     ? pagina
@@ -169,6 +171,8 @@ function Paginas({ page, setPage }) {
     return <Suspense fallback={<main role="status" className="p-10">Cargando catálogo.</main>}><AdminProductsPage user={user} sessionReady={sessionReady} onLogout={cerrarSesion}/></Suspense>;
   if (page === ADMIN_ESPECIES_ROUTE)
     return <Suspense fallback={<main role="status" className="p-10">Cargando catálogo de especies.</main>}><AdminSpeciesPage user={user} sessionReady={sessionReady} onLogout={cerrarSesion}/></Suspense>;
+  if (page === ADMIN_MANUAL_ROUTE)
+    return <Suspense fallback={<main role="status" className="p-10">Preparando el manual…</main>}><AdminManualPage user={user} sessionReady={sessionReady} onLogout={cerrarSesion}/></Suspense>;
   if (page === ADMIN_COVERAGE_ROUTE)
     return <Suspense fallback={<main role="status" className="p-10">Cargando cobertura territorial.</main>}><AdminCoveragePage user={user} sessionReady={sessionReady} onLogout={cerrarSesion}/></Suspense>;
   if (page === 'administracion/asignaciones')

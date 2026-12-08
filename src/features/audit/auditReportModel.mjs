@@ -2,7 +2,7 @@ import { cambiosEvento, nombreAccion, nombreEntidad, nombreLegible, nombreRol, v
 import { fechaVisible, instanteVisible } from '../visits/fechasVisita.mjs';
 
 export const COLUMNAS_AUDITORIA = Object.freeze([
-  'Fecha y hora (CDMX)', 'Responsable', 'Acción', 'Registro', 'Origen', 'Detalle',
+  'Fecha y hora', 'Responsable', 'Acción', 'Registro', 'Origen', 'Detalle',
 ]);
 const uuid = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
 const numero = valor => new Intl.NumberFormat('es-MX').format(valor);
@@ -64,7 +64,7 @@ export function criteriosAuditoria(reporte) {
     reporte.eventos.find(evento => evento.actor_id === consulta.actorId)?.actor_nombre, 150, 'Responsable seleccionado') : 'Todas las personas y el sistema';
   return [
     ['Período', fechaVisible(consulta.inicio) + ' al ' + fechaVisible(consulta.fin)],
-    ['Generado', instanteVisible(reporte.generadoEn) + ' · CDMX'],
+    ['Generado', instanteVisible(reporte.generadoEn)],
     ['Responsable', persona],
     ['Acción', consulta.accion ? nombreAccion(consulta.accion) : 'Todas las acciones'],
     ['Tipo de registro', consulta.tabla ? nombreEntidad(consulta.tabla) : 'Todos los tipos'],

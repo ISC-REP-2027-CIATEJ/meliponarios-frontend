@@ -19,6 +19,18 @@ const historial = (n, cambios = {}) => ({ asignacion_id: id(n), trabajador_nombr
   estado_asignacion: 'asignada', estado_formulario: 'aprobada', fecha_asignacion: '2026-11-01T02:00:00+00:00', fecha_envio: null, fecha_aprobacion: null, ...cambios });
 const registro = { id: id(100), nombre: 'Las flores', localidad: 'Valladolid' };
 const dataset = () => ({ actor: id(1), consulta, fechaConsulta: '2026-11-28T22:00:00Z', meliponario: null, filas: normalizarVisitasReporte(Array.from({ length: 12 }, (_, i) => visita(i + 10)), consulta) });
+
+test('los totales exportados concuerdan con el número de visitas y de meliponarios por separado', () => {
+  const datos = dataset();
+  const original = crearReporteCoordinador({ datos, filtros: FILTROS_REPORTE_VISITAS });
+  for (const [cantidad, esperado] of [[0, '0 visitas · 0 meliponarios'], [1, '1 visita · 1 meliponario'], [2, '2 visitas · 2 meliponarios']]) {
+    const filas = original.filas.slice(0, cantidad);
+    for (const rol of [3, 4]) {
+      const hojas = prepararExcelCoordinador({ ...original, rol, filas, resumen: resumenVisitas(filas) });
+      assert.equal(hojas.find(hoja => hoja.sheet === 'Visitas').data.at(-1)[0].value, 'TOTAL DEL ALCANCE · ' + esperado);
+    }
+  }
+});
 function simular() {
   const estado = { rol: 3, activo: true, usuario: id(1), perfil: id(1), llamadas: [], limite: 3, exacto: true,
     tablas: { coord_calendario_visitas_tecnicas: Array.from({ length: 12 }, (_, i) => visita(i + 10)),

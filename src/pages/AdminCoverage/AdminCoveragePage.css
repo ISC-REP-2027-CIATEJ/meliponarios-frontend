@@ -162,7 +162,7 @@
 .ct-history-heading time { color: var(--za-muted); font-size: 0.78rem; }
 .ct-history-list p { margin-top: 5px; overflow-wrap: anywhere; }
 .ct-reason { color: #465e4e; white-space: pre-wrap; overflow-wrap: anywhere; }
-.ct-history-error .za-button { margin-top: 8px; }
+.ct-history-error .km-button { margin-top: 8px; }
 
 .ct-review {
   display: grid;

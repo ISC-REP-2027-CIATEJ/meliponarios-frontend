@@ -8,6 +8,17 @@ const base = () => crearInventarioEjemplo('2026-11-27T18:00:00.000Z');
 const filtros = cambios => ({ ...FILTROS_INICIALES, ...cambios });
 const crudo = () => structuredClone(base());
 
+test('el resumen de inventario exportado concuerda con cero, uno y varios resultados', () => {
+  const datos = normalizarInventario(base());
+  const original = crearReporte({ datos, filtros: filtros() });
+  for (const cantidad of [0, 1, 2]) {
+    const registros = original.registros.slice(0, cantidad);
+    const hojas = prepararHojasExcel({ ...original, registros, resumen: resumirInventario(registros) });
+    const total = hojas.find(hoja => hoja.sheet === 'Inventario').data.at(-1)[0].value;
+    assert(total.startsWith('TOTAL DEL ALCANCE · ' + cantidad + (cantidad === 1 ? ' meliponario ·' : ' meliponarios ·')));
+  }
+});
+
 test('las rutas y la entrada del investigador conservan el rol de solo consulta', () => {
   assert.equal(esInvestigador({ roleId: 2 }), true);
   assert.equal(esInvestigador({ roleId: '2' }), true);

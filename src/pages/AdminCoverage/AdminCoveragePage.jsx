@@ -215,11 +215,11 @@ function Cobertura({ userId }) {
   return <main className="za-wrap">
     <WorkspaceHeader title="Zonas y cobertura" description="Organiza las zonas de trabajo por municipio o por localidad.">
         <div className="ct-hero-buttons">
-          <button className="za-button za-button--soft" type="button" disabled={cargando || guardando}
+          <button className="km-button" type="button" disabled={cargando || guardando}
             onClick={() => { setAviso(null); recargar(); }}>
             {cargando ? 'Actualizando…' : 'Actualizar cobertura'}
           </button>
-          <button className="za-button eq-prominent" type="button" disabled={!habilitado || cargando || guardando}
+          <button className="km-button eq-prominent" type="button" disabled={!habilitado || cargando || guardando}
             onClick={() => { setErrorZona(''); setCreandoZona(true); }}>
             <span aria-hidden="true">+</span> Crear zona
           </button>
@@ -300,8 +300,8 @@ function Cobertura({ userId }) {
       <p>Se retirará la cobertura de <strong>{cambio.desde.nombre}</strong> en <strong>{cambio.municipio}</strong>.
         La vista previa contiene {cambio.total} localidades de esa zona.</p><p>{cambio.valores.motivo}</p>
       <div className="za-dialog-actions">
-        <button className="za-button za-button--soft" disabled={guardando} onClick={cancelar}>Cancelar</button>
-        <button className="za-button za-button--primary" disabled={guardando} onClick={() => guardar()}>Confirmar retiro</button>
+        <button className="km-button" disabled={guardando} onClick={cancelar}>Cancelar</button>
+        <button className="km-button km-button--danger" disabled={guardando} onClick={() => guardar()}>Confirmar retiro</button>
       </div></DialogoCobertura>}
     {creandoZona && <CrearZonaDialog cancelar={cancelar} guardar={guardarZona} guardando={guardando} error={errorZona}/>}
     {cambio?.alcance === 'municipio' && <ConfirmarMunicipio cambio={cambio} guardando={guardando}
@@ -414,7 +414,7 @@ function DetalleLocalidad({ userId, localidad, zonas, zonaInicial, preparar, gua
           aria-describedby="ct-motivo-limite" disabled={guardando} onChange={event => setMotivo(event.target.value)}/>
         <p id="ct-motivo-limite" className="ct-hint">De 10 a 1000 caracteres. {longitud}/1000</p>
       </div>
-      <button className={modo === 'retirar' ? 'za-button za-button--caution za-submit' : 'za-button za-button--primary za-submit'}
+      <button className="km-button km-button--primary za-submit"
         type="submit" disabled={!permitido || guardando}>Revisar cambio</button>
     </form>
     <HistorialLocalidad userId={userId} localidadId={localidad.id} zonas={zonas}/>
@@ -447,7 +447,7 @@ function HistorialLocalidad({ userId, localidadId, zonas }) {
     <h3 id="ct-historial">Historial de cambios</h3>
     {error ? <div className="ct-history-error">
       <p role="alert">{error}</p>
-      <button type="button" className="za-button za-button--soft"
+      <button type="button" className="km-button"
         onClick={() => { setError(''); setRevision(valor => valor + 1); }}>Volver a consultar</button>
     </div> : !historial ? <p className="ct-hint" role="status">Consultando historial…</p>
       : historial.registros.length ? <ol className="ct-history-list">
@@ -468,10 +468,10 @@ function HistorialLocalidad({ userId, localidadId, zonas }) {
 function Paginacion({ pagina, paginas, cambiar, etiqueta }) {
   if (paginas <= 1) return null;
   return <nav className="za-pagination" aria-label={etiqueta}>
-    <button className="za-button za-button--soft" type="button" disabled={pagina === 1}
+    <button className="km-button" type="button" disabled={pagina === 1}
       onClick={() => cambiar(pagina - 1)}>Anterior</button>
     <span>{pagina} de {paginas}</span>
-    <button className="za-button za-button--soft" type="button" disabled={pagina === paginas}
+    <button className="km-button" type="button" disabled={pagina === paginas}
       onClick={() => cambiar(pagina + 1)}>Siguiente</button>
   </nav>;
 }
@@ -487,8 +487,8 @@ function ConfirmarCambio({ cambio, guardando, cancelar, guardar }) {
     <p className="ct-reason">{cambio.valores.motivo}</p>
     <p className="ct-hint">El cambio se reflejará en la cobertura de las personas asignadas a esas zonas.</p>
     <div className="za-dialog-actions">
-      <button className="za-button za-button--soft" type="button" disabled={guardando} onClick={cancelar}>Cancelar</button>
-      <button className={cambio.valores.accion === 'retirar' ? 'za-button za-button--hero' : 'za-button za-button--primary'}
+      <button className="km-button" type="button" disabled={guardando} onClick={cancelar}>Cancelar</button>
+      <button className={cambio.valores.accion === 'retirar' ? 'km-button km-button--danger' : 'km-button km-button--primary'}
         type="button" disabled={guardando} onClick={guardar}>
         {guardando ? 'Guardando…' : 'Confirmar cambio'}
       </button>

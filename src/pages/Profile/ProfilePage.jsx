@@ -26,6 +26,7 @@ export function ProfilePanel({ user, onAccountChanged, api = perfilApi }) {
   const [foto, elegirFoto] = useState(null);
   const [seleccionando, preparando] = useState(false);
   const [operacion, trabajar] = useState('');
+  const [relectura, exigirRelectura] = useState(false);
   const [error, avisarError] = useState('');
   const [mensaje, avisar] = useState('');
   const [versionFoto, cambiarVersionFoto] = useState(0);
@@ -50,7 +51,7 @@ export function ProfilePanel({ user, onAccountChanged, api = perfilApi }) {
     Promise.resolve().then(() => api.consultar(user.id, { signal: control.signal }))
       .then(datos => {
         if (control.signal.aborted) return;
-        recibir({ clave, perfil: datos }); editar(formularioPerfil(datos));
+        recibir({ clave, perfil: datos }); editar(formularioPerfil(datos)); exigirRelectura(false);
       }).catch(fallo => {
         if (!control.signal.aborted) recibir({ clave, error: fallo.message || 'No se pudo consultar tu perfil.' });
       });
@@ -108,7 +109,7 @@ export function ProfilePanel({ user, onAccountChanged, api = perfilApi }) {
   }
   async function guardarDatos(event) {
     event.preventDefault();
-    if (ocupado.current || !perfil) return;
+    if (ocupado.current || relectura || !perfil) return;
     let datos;
     try { datos = datosPerfil(formulario); } catch (fallo) { avisarError(fallo.message); return; }
     ocupado.current = true; trabajar('datos'); avisarError(''); avisar('');
@@ -118,11 +119,11 @@ export function ProfilePanel({ user, onAccountChanged, api = perfilApi }) {
       recibir({ clave, perfil: guardado }); editar(formularioPerfil(guardado));
       const nota = await refrescarCabecera();
       if (vivo.current) avisar('Tus datos personales se guardaron.' + nota);
-    } catch (fallo) { if (vivo.current) avisarError(fallo.message); }
+    } catch (fallo) { reportarFallo(fallo); }
     finally { if (vivo.current) { ocupado.current = false; trabajar(''); } }
   }
   async function guardarFoto(quitar = false) {
-    if (ocupado.current || !perfil || !quitar && !foto) return;
+    if (ocupado.current || relectura || !perfil || !quitar && !foto) return;
     if (quitar && !window.confirm('¿Quieres quitar la fotografía de tu perfil?')) return;
     ocupado.current = true; trabajar(quitar ? 'quitar' : 'foto'); avisarError(''); avisar('');
     try {
@@ -131,8 +132,13 @@ export function ProfilePanel({ user, onAccountChanged, api = perfilApi }) {
       recibir({ clave, perfil: guardado }); limpiarFoto(); cambiarVersionFoto(valor => valor + 1);
       const nota = await refrescarCabecera();
       if (vivo.current) avisar((quitar ? 'La fotografía se quitó de tu perfil.' : 'Tu fotografía se guardó.') + nota);
-    } catch (fallo) { if (vivo.current) avisarError(fallo.message); }
+    } catch (fallo) { reportarFallo(fallo); }
     finally { if (vivo.current) { ocupado.current = false; trabajar(''); } }
+  }
+  function reportarFallo(fallo) {
+    if (!vivo.current) return;
+    exigirRelectura(fallo.incierto === true);
+    avisarError(fallo.message);
   }
   function volverConsultar() {
     if (ocupado.current || pendiente && !window.confirm('¿Descartar los cambios pendientes y consultar tu perfil guardado?')) return;
@@ -161,27 +167,27 @@ export function ProfilePanel({ user, onAccountChanged, api = perfilApi }) {
               <p className="profile-photo-name">{perfil.nombre} {perfil.apellidos}</p>
               <p className="profile-help">JPEG, PNG o WebP · Hasta 5 MiB.</p>
               <label className="profile-file-label">Elegir fotografía
-                <input type="file" accept="image/jpeg,image/png,image/webp" disabled={!!operacion || seleccionando} onChange={seleccionarFoto}/>
+                <input type="file" accept="image/jpeg,image/png,image/webp" disabled={!!operacion || seleccionando || relectura} onChange={seleccionarFoto}/>
               </label>
               {seleccionando && <p role="status" className="profile-help">Revisando la fotografía…</p>}
               {foto && <p className="profile-help">{foto.archivo.name || 'Fotografía seleccionada'} · Lista para guardar.</p>}
               <div className="profile-photo-actions">
-                <button type="button" className={primario} disabled={!foto || !!operacion || seleccionando} onClick={() => guardarFoto()}>Guardar fotografía</button>
+                <button type="button" className={primario} disabled={!foto || !!operacion || seleccionando || relectura} onClick={() => guardarFoto()}>Guardar fotografía</button>
                 {foto && <button type="button" className={boton} disabled={!!operacion} onClick={limpiarFoto}>Cancelar selección</button>}
-                {perfil.foto && <button type="button" className={boton} disabled={!!operacion || seleccionando} onClick={() => guardarFoto(true)}>Quitar fotografía</button>}
+                {perfil.foto && <button type="button" className={boton} disabled={!!operacion || seleccionando || relectura} onClick={() => guardarFoto(true)}>Quitar fotografía</button>}
               </div>
             </section>
             <section className="km-panel profile-data-card">
               <h2>Datos personales</h2><p className="profile-help">Estos datos corresponden a tu propia cuenta.</p>
               <form onSubmit={guardarDatos}>
-                <fieldset disabled={!!operacion}><legend className="sr-only">Editar mis datos personales</legend>
+                <fieldset disabled={!!operacion || relectura}><legend className="sr-only">Editar mis datos personales</legend>
                   <label>Nombre<input autoComplete="given-name" required value={formulario.nombre} onChange={event => editar(antes => ({ ...antes, nombre: event.target.value }))}/></label>
                   <label>Apellidos<input autoComplete="family-name" required value={formulario.apellidos} onChange={event => editar(antes => ({ ...antes, apellidos: event.target.value }))}/></label>
                   <label className="profile-full">Teléfono <span className="profile-optional">(opcional)</span>
                     <input type="tel" autoComplete="tel" value={formulario.telefono} onChange={event => editar(antes => ({ ...antes, telefono: event.target.value }))}/></label>
                 </fieldset>
                 <div className="profile-save-line"><span>{datosPendientes ? 'Tienes datos sin guardar.' : 'Tus datos están actualizados.'}</span>
-                  <button className={primario} disabled={!datosPendientes || !!operacion}>Guardar datos</button></div>
+                  <button className={primario} disabled={!datosPendientes || !!operacion || relectura}>Guardar datos</button></div>
               </form>
               <dl className="profile-account-info">
                 <div><dt>Correo de la cuenta</dt><dd>{user.email || 'No disponible'}</dd></div>

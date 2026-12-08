@@ -45,6 +45,18 @@ export default function DetailIcon({ name, size = 22 }) {
         <path d="m8 11 8-5M8 13l8 5" />
       </>
     ),
+    colmena: (
+      <>
+        <path d="M3.5 9.5h17v10.5h-17zM2.5 9.5 5 5h14l2.5 4.5M3.5 14.5h17M10 12h4M10 17h4" />
+      </>
+    ),
+    jobon: (
+      <>
+        <ellipse cx="6.5" cy="12" rx="3" ry="5.5" />
+        <ellipse cx="6.5" cy="12" rx="1" ry="2" />
+        <path d="M6.5 6.5h11a3 5.5 0 0 1 0 11h-11M12 6.5v1.5M15 17.5V16" />
+      </>
+    ),
     expand: <path d="M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6" />,
     phone: (
       <path d="m7 3 4 5-3 3c1 3 2 4 5 5l3-3 5 4c-1 5-4 6-9 3S3 12 3 7c0-2 2-4 4-4Z" />

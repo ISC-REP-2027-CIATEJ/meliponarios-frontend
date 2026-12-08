@@ -6,7 +6,7 @@ import { OwnerHeader } from '../../components/ClientNavigation';
 import { supabase,comprobarConfiguracion } from '../../lib/supabase';
 import { crearBajasApi } from '../../features/adminDeactivations/bajasApi.mjs';
 import { instanteVisible } from '../../features/visits/fechasVisita.mjs';
-import { obtenerFichaPublica } from '../../features/publicMeliponarios/publicService';
+import { comprobarRetiroPublico } from '../../features/publicMeliponarios/publicService';
 import '../FieldReviews/FieldReviewsPage.css';
 
 const api=crearBajasApi(supabase);
@@ -54,7 +54,8 @@ function Bandeja({user}) {
   function cerrar(){
     if(candado.current)return;
     if(comentario&&!seleccion?.resolucion&&!window.confirm('¿Cerrar sin terminar la resolución?'))return;
-    abrir(null);
+    if(incierto)refrescar();
+    else abrir(null);
   }
   async function resolver(e){
     e.preventDefault();
@@ -63,10 +64,11 @@ function Bandeja({user}) {
     if(!window.confirm(efecto+' ¿Confirmar la resolución de '+seleccion.nombre+'?'))return;
     candado.current=true;esperar(true);fallar('');
     try{
-      await api.resolver(user.id,seleccion.id,decision,comentario);
+      await api.resolver(user.id,seleccion.id,decision,comentario,seleccion.registro);
       if(!vivo.current)return;
       abrir({...seleccion,resolucion:decision,comentario});
       cambiar(prev=>({...prev,filas:prev.filas.filter(s=>s.id!==seleccion.id)}));
+      actualizar(v=>v+1);
     }catch(error){if(vivo.current){fallar(error.message);marcar(error.sinEscritura!==true);}}
     finally{candado.current=false;if(vivo.current)esperar(false);}
   }
@@ -74,14 +76,25 @@ function Bandeja({user}) {
     if(candado.current)return;
     candado.current=true;esperar(true);fallar('');
     try{
+      let retiro;
+      try { retiro=await api.estadoRetiro(user.id,seleccion.id); }
+      catch (error) { if(error.code!=='FUNCION_AUSENTE')throw error; }
+      if(retiro && retiro.registro!==seleccion.registro)throw new Error('La solicitud corresponde a otro registro. Actualiza la bandeja.');
       const filas=await api.pendientes(user.id);
       if(!vivo.current)return;
       cambiar({cargando:false,filas,error:''});
-      if(filas.some(s=>s.id===seleccion.id)){
+      const pendiente=filas.some(s=>s.id===seleccion.id);
+      if(pendiente && (!retiro || retiro.solicitud==='pendiente')){
         marcar(false);fallar('La solicitud sigue pendiente. Revisa tus datos antes de volver a confirmar.');
-      }else{
+      }else if(!pendiente && retiro && retiro.solicitud!=='pendiente'){
+        marcar(false);
+        abrir({...seleccion,resolucion:retiro.solicitud==='aprobada'?'aprobar':'rechazar',comentario:retiro.comentario});
+      }else if(!pendiente && !retiro){
+        marcar(false);
         abrir({...seleccion,resolucion:'resultado-por-confirmar'});
         fallar('La solicitud dejó de aparecer entre las pendientes. Consulta con la administración para confirmar cómo se resolvió.');
+      }else{
+        fallar('Las consultas devolvieron estados distintos. Comprueba la solicitud de nuevo.');
       }
     }catch(error){if(vivo.current)fallar(error.message);}
     finally{candado.current=false;if(vivo.current)esperar(false);}
@@ -111,26 +124,27 @@ function Bandeja({user}) {
           <button className="km-button" disabled={actual===ultima} onClick={()=>ir(actual+1)}>Siguiente</button></nav>}
       </>}
     </section>
-    {seleccion&&<dialog className="km-dialog" ref={dialogo} aria-labelledby="baja-detalle-titulo" onCancel={e=>{e.preventDefault();cerrar();}}>
+    {seleccion&&<dialog className="km-dialog km-dialog--stack" ref={dialogo} aria-labelledby="baja-detalle-titulo" onCancel={e=>{e.preventDefault();cerrar();}}>
       <h2 id="baja-detalle-titulo" className="text-2xl font-bold">{seleccion.nombre}</h2>
-      <RecordFacts items={[['Propietario', seleccion.cliente], ['Solicitud registrada (CDMX)', instanteVisible(seleccion.fecha), true]]}/>
+      <RecordFacts items={[['Propietario', seleccion.cliente], ['Solicitud registrada', instanteVisible(seleccion.fecha), true]]}/>
       <RecordNote title="Motivo de la solicitud">{seleccion.motivo}</RecordNote>
-      {seleccion.resolucion ? <p role="status" className="my-4 rounded-xl bg-soft p-4">{seleccion.resolucion==='aprobar'
+      {seleccion.resolucion ? <p role="status" className="rounded-xl bg-soft p-4">{seleccion.resolucion==='aprobar'
         ?'Solicitud aprobada. Se está comprobando el retiro de la ficha pública.'
           :seleccion.resolucion==='rechazar'?'Solicitud rechazada y comentario guardado.':'La solicitud ya no está en la bandeja pendiente.'}</p>
-        :<form onSubmit={resolver} className="my-5 grid gap-4">
+        :<form onSubmit={resolver} className="grid gap-4">
           <label>Decisión<select required className="review-field mt-2" value={decision} disabled={ocupado||incierto} onChange={e=>elegirDecision(e.target.value)}>
             <option value="">Selecciona una decisión</option><option value="aprobar">Aprobar la solicitud de baja</option><option value="rechazar">Rechazar la solicitud</option>
           </select></label>
           <label>Comentario de resolución<textarea required minLength={10} maxLength={1000} className="review-field mt-2" value={comentario} disabled={ocupado||incierto} onChange={e=>escribir(e.target.value)}/></label>
           <p className="text-sm text-muted">Escribe entre 10 y 1000 caracteres. Al aprobar se bloquea la publicación y se conserva el historial.</p>
-          <button className="km-button km-button--primary justify-self-start" disabled={ocupado||incierto||!decision||Array.from(comentario.trim()).length<10}>Confirmar resolución</button>
+          <button className={`km-button ${decision==='aprobar'?'km-button--danger':'km-button--primary'} justify-self-start`}
+            disabled={ocupado||incierto||!decision||Array.from(comentario.trim()).length<10}>{ocupado?'Consultando…':'Confirmar resolución'}</button>
           {incierto&&<button type="button" className="km-button justify-self-start" disabled={ocupado} onClick={comprobarResolucion}>Comprobar solicitud</button>}
         </form>}
       {seleccion.comentario&&<RecordNote title="Comentario de resolución">{seleccion.comentario}</RecordNote>}
-      {errorOperacion&&<p role="alert" className="my-3 text-[#944c32]">{errorOperacion}</p>}
+      {errorOperacion&&<p role="alert" className="text-[#944c32]">{errorOperacion}</p>}
       <ConsultaPublica key={seleccion.id+':'+(seleccion.resolucion||'pendiente')} registro={seleccion.registro} solicitud={seleccion.id} usuario={user.id} aprobada={seleccion.resolucion==='aprobar'}/>
-      <button className="km-button mt-5" disabled={ocupado} onClick={cerrar}>Cerrar</button>
+      <button className="km-button justify-self-start" disabled={ocupado} onClick={cerrar}>Cerrar</button>
     </dialog>}
   </main>;
 }
@@ -145,24 +159,25 @@ function ConsultaPublica({registro,solicitud,usuario,aprobada}) {
     if(candado.current)return;
     candado.current=true;esperar(true);mostrar(null);fallar('');
     try{
-      const [ficha,retiro]=await Promise.all([
-        obtenerFichaPublica(registro),
+      const [{ficha,galeriaVacia},retiro]=await Promise.all([
+        comprobarRetiroPublico(registro),
         aprobada?api.estadoRetiro(usuario,solicitud):Promise.resolve(null),
       ]);
       if(retiro && retiro.registro!==registro)throw new Error('No se pudo comprobar el retiro de este meliponario.');
-      if(vivo.current)mostrar({publica:Boolean(ficha),confirmado:aprobada&&!ficha&&retiro.privado&&retiro.bloqueado});
+      if(vivo.current)mostrar({publica:Boolean(ficha),galeriaVacia,confirmado:aprobada&&!ficha&&galeriaVacia&&
+        retiro.solicitud==='aprobada'&&retiro.privado&&retiro.bloqueado});
     }catch(e){if(vivo.current)fallar(e.message);}
     finally{candado.current=false;if(vivo.current)esperar(false);}
   },[registro,solicitud,usuario,aprobada]);
   useEffect(()=>{let vigente=true;if(aprobada)Promise.resolve().then(()=>{if(vigente)comprobar();});return()=>{vigente=false;};},[aprobada,comprobar]);
-  return <div className="mt-5">
+  return <div className="grid justify-items-start gap-3">
     <button className="km-button" disabled={ocupado} onClick={comprobar}>{ocupado?'Comprobando retiro…':'Comprobar ficha pública'}</button>
-    {resultado&&<p className="km-status mt-3" role={aprobada&&!resultado.confirmado?'alert':'status'}>
-      {resultado.confirmado?'Retiro confirmado: ficha privada, publicación bloqueada y ausente de la consulta sin sesión.'
+    {resultado&&<p className="km-status" role={aprobada&&!resultado.confirmado?'alert':'status'}>
+      {resultado.confirmado?'Retiro confirmado. Ficha privada, publicación bloqueada y galería ausente de la consulta sin sesión.'
         :resultado.publica?<>La ficha sigue visible para visitantes. {aprobada?'El retiro requiere revisión del responsable del sistema.':null}
           <a className="ml-2 underline" href={'#meliponario/'+registro}>Consultar ficha</a></>
-          :aprobada?'La ficha no aparece públicamente, pero falta confirmar el bloqueo de publicación.':'Ficha ausente de la consulta pública.'}
+          :aprobada?'La ficha está ausente. Falta confirmar el bloqueo de publicación o el retiro de la galería.':'Ficha ausente de la consulta pública.'}
     </p>}
-    {error&&<p role="alert" className="mt-3">{error}</p>}
+    {error&&<p role="alert">{error}</p>}
   </div>;
 }

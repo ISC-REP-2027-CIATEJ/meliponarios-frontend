@@ -64,6 +64,19 @@ test('una pérdida de respuesta es incierta y no repite solicitudes', async () =
   assert.equal(e.llamadas.length, 1);
 });
 
+for (const [status, code, mensaje, partial] of [
+  [401, 'AUTH_REQUIRED', /sesión administrativa/, false],
+  [403, 'ADMIN_ACCESS_DENIED', /denegó el acceso/, false],
+  [404, 'ADMIN_FUNCTION_UNAVAILABLE', /No se encontró/, false],
+  [503, 'ADMIN_FUNCTION_UNAVAILABLE', /fallo de servicio/, true],
+]) {
+  test(`diferencia HTTP ${status} de un fallo de origen y conserva el resultado incierto`, async () => {
+    const e = entorno({ data: null, error: { context: { status, async json() { return { message: 'Gateway' }; } } } });
+    await assert.rejects(e.api.resetPassword(id), error => error.code === code && mensaje.test(error.message) && error.partial === partial);
+    assert.equal(e.llamadas.length, 1);
+  });
+}
+
 test('una versión antigua del endpoint se presenta como incompatibilidad, sin intentar password', async () => {
   const e = entorno({ data: { ok: false, error: { code: 'UNKNOWN_ACTION', message: 'Operación no disponible.' } }, error: null });
   await assert.rejects(e.api.resetPassword(id), /versión con backend/);

@@ -75,7 +75,7 @@ test('reporte compacto: conserva seis columnas y elimina identificadores y metad
   const encabezado = bitacora.data[bitacora.stickyRowsCount - 1];
   assert.equal(encabezado.length, 6);
   assert.deepEqual(encabezado.map(celda => celda.value),
-    ['Fecha y hora (CDMX)', 'Responsable', 'Acción', 'Registro', 'Origen', 'Detalle']);
+    ['Fecha y hora', 'Responsable', 'Acción', 'Registro', 'Origen', 'Detalle']);
   const texto = hojas.flatMap(hoja => hoja.data.flat().map(celda => celda?.value || '')).join('\n');
   assert(texto.includes('Persona de prueba'));
   assert(texto.includes('Trabajador de campo'));

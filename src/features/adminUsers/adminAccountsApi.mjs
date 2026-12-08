@@ -1,5 +1,11 @@
 import { correoCuentaAdmin, datosAltaAdmin, declaracionesCorreo, enlaceCuentaAdmin, idCuentaAdmin, perfilCuentaAdmin } from './adminAccountModel.mjs';
 
+const erroresHttp = {
+  401: ['AUTH_REQUIRED', 'La sesión administrativa no es válida. Vuelve a iniciar sesión y verifica el segundo factor.'],
+  403: ['ADMIN_ACCESS_DENIED', 'La función administrativa denegó el acceso a tu cuenta.'],
+  404: ['ADMIN_FUNCTION_UNAVAILABLE', 'No se encontró la función admin-accounts en este entorno.'],
+};
+
 export function createAdminAccountsApi(client, enlaces = {}) {
   async function invoke(action, values) {
     if (!client) throw new Error('Falta configurar la conexión pública de Supabase.');
@@ -13,9 +19,14 @@ export function createAdminAccountsApi(client, enlaces = {}) {
     }
     if (error || payload?.ok !== true) {
       const detail = payload?.error;
-      const failure = new Error(detail?.code === 'UNKNOWN_ACTION' ? 'La función administrativa desplegada no reconoce esta operación. Revisa su versión con backend.' : detail?.message || 'No se pudo contactar con la función administrativa. Comprueba que admin-accounts esté desplegada y que permita el origen de tu web.');
-      failure.code = detail?.code || 'ADMIN_FUNCTION_UNAVAILABLE';
-      failure.partial = detail?.partial === true || Boolean(error && !payload && action !== 'detail');
+      const status = error?.context?.status;
+      const [codigo, mensaje] = erroresHttp[status] || ['ADMIN_FUNCTION_UNAVAILABLE', status >= 500
+        ? 'La función administrativa devolvió un fallo de servicio.'
+        : 'No se pudo contactar con la función administrativa. Comprueba que admin-accounts esté desplegada y que permita el origen de tu web.'];
+      const incierta = action !== 'detail' && (status >= 500 || Boolean(error && !status && !detail));
+      const failure = new Error(detail?.code === 'UNKNOWN_ACTION' ? 'La función administrativa desplegada no reconoce esta operación. Revisa su versión con backend.' : detail?.message || mensaje);
+      failure.code = detail?.code || codigo;
+      failure.partial = detail?.partial === true || incierta;
       failure.userId = detail?.userId;
       failure.profileSaved = detail?.profileSaved === true;
       throw failure;

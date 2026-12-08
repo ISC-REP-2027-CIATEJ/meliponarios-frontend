@@ -201,6 +201,13 @@ test('rechaza enlaces externos, protocolos ejecutables y firmas de otro bucket',
   }
 });
 
+test('una firma pública debe apuntar al objeto exacto solicitado, incluso dentro del mismo bucket', async () => {
+  const result = await apiFotos([imagen()], paths => ({
+    data: [{ ...firma(id(99) + '/otra.webp'), path: paths[0] }],
+  })).fotos(id(1));
+  assert.deepEqual(result, { fotos: [], faltantes: 1 });
+});
+
 test('un fallo de Storage mantiene un mensaje público sin filtrar detalles internos', async () => {
   await assert.rejects(apiFotos([imagen()], () => ({ error: { message: 'SECRETO' } })).fotos(id(1)),
     error => /fotografías/.test(error.message) && !error.message.includes('SECRETO'));

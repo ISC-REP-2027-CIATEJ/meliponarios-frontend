@@ -6,6 +6,7 @@ import ReportDownloadButtons from '../../components/ReportDownloadButtons';
 import Icon from '../Explore/Icon';
 import { supabase, comprobarConfiguracion } from '../../lib/supabase';
 import { crearInventarioApi } from '../../features/research/inventarioApi.mjs';
+import { singularPlural } from '../../features/reports/concordancia.mjs';
 import ResearchChart from './ResearchChart';
 import {
   FILTROS_INICIALES, NOTA_METODOLOGICA, RUTA_INVENTARIO, ESTADOS,
@@ -66,7 +67,7 @@ function Dashboard({ user, route, reportes }) {
   const respuesta = lectura?.clave === clave ? lectura : null;
   const datos = respuesta?.datos || null;
   const cargando = !respuesta;
-  const expirada = datos && (consultaVencida === datos.snapshotId || Date.parse(datos.expiraEn) <= Date.now());
+  const expirada = datos && consultaVencida === clave;
   const registros = datos?.registros || SIN_REGISTROS;
   const opciones = useMemo(() => opcionesTerritoriales(registros, filtros), [registros, filtros]);
   const filtrados = useMemo(() => filtrarInventario(registros, filtros), [registros, filtros]);
@@ -88,9 +89,9 @@ function Dashboard({ user, route, reportes }) {
   }, [user.id, user.roleId, clave]);
   useEffect(() => {
     if (!datos) return;
-    const timer = setTimeout(() => marcarVencida(datos.snapshotId), Math.max(1, Date.parse(datos.expiraEn) - Date.now()));
+    const timer = setTimeout(() => marcarVencida(clave), Math.max(1, Date.parse(datos.expiraEn) - Date.now()));
     return () => clearTimeout(timer);
-  }, [datos]);
+  }, [clave, datos]);
   function refrescar() {
     if (ocupado.current) return;
     dialogo.current?.close(); setReporte(null); setError(''); setAviso('');
@@ -132,7 +133,7 @@ function Dashboard({ user, route, reportes }) {
     try {
       const { exportarReporte } = await import('../../features/research/exportarInventario.mjs');
       await exportarReporte(reporte, formato, () => api.autorizarExportacion(reporte));
-      setAviso('Se generó el reporte de ' + reporte.registros.length + ' meliponarios. Revisa las descargas de tu navegador.');
+      setAviso('Se generó el reporte de ' + reporte.registros.length + ' ' + singularPlural(reporte.registros.length, 'meliponario') + '. Revisa las descargas de tu navegador.');
     } catch (error) { setError(error.message || 'No se pudo generar el archivo. Conservamos tu selección para que vuelvas a intentarlo.'); }
     finally { ocupado.current = false; setExportando(''); }
   }
@@ -155,7 +156,7 @@ function Dashboard({ user, route, reportes }) {
 
     <section className="research-filters km-report-panel" aria-labelledby={encabezado}>
       <div className="research-filter-heading"><h2 id={encabezado}><Icon name="filter" size={18}/>Filtrar inventario</h2>
-        <button type="button" className="research-text-button" disabled={!cantidadFiltros} onClick={limpiar}>Limpiar filtros{cantidadFiltros ? ` (${cantidadFiltros})` : ''}</button>
+        <button type="button" className={boton} disabled={!cantidadFiltros} onClick={limpiar}>Limpiar filtros{cantidadFiltros ? ` (${cantidadFiltros})` : ''}</button>
       </div>
       <fieldset disabled={!datos} className="research-filter-grid">
         <Filtro titulo="Zona" valor={filtros.zona} opciones={opciones.zonas} todos="Todas las zonas" cambiar={value => filtrar('zona', value)}/>
@@ -170,8 +171,8 @@ function Dashboard({ user, route, reportes }) {
     </section>
     {error && !reporte && <p className="research-error" role="alert">{error}</p>}
     <div className="research-result-line"><span aria-live="polite">{datos
-      ? <><strong>{numero(filtrados.length)}</strong> meliponarios encontrados · {numero(resumen.localidades)} localidades</>
-      : 'Esperando la consulta de inventario'}</span><span>{datos ? 'Consulta: ' + instanteVisible(datos.fechaConsulta) + ' · CDMX' : 'Inventario vigente'}</span>
+      ? <><strong>{numero(filtrados.length)}</strong> {singularPlural(filtrados.length, 'meliponario encontrado', 'meliponarios encontrados')} · {numero(resumen.localidades)} {singularPlural(resumen.localidades, 'localidad', 'localidades')}</>
+      : 'Esperando la consulta de inventario'}</span><span>{datos ? 'Consulta: ' + instanteVisible(datos.fechaConsulta) : 'Inventario vigente'}</span>
     </div>
     <div className="research-metrics">
       <Indicador nombre="Meliponarios" valor={datos ? numero(resumen.meliponarios) : '—'} detalle="Registros únicos en la consulta" icono="home"/>
@@ -197,7 +198,7 @@ function Dashboard({ user, route, reportes }) {
         <label><input type="checkbox" checked={filtrados.length > 0 && seleccion.length === filtrados.length} disabled={!filtrados.length}
           onChange={event => setSeleccion(event.target.checked ? filtrados.map(r => r.id) : [])}/>Seleccionar los {numero(filtrados.length)} resultados</label>
         <span aria-live="polite">{numero(seleccion.length)} seleccionados</span>
-        {seleccion.length > 0 && <button type="button" className="research-text-button" onClick={() => setSeleccion([])}>Limpiar selección</button>}
+        {seleccion.length > 0 && <button type="button" className={boton} onClick={() => setSeleccion([])}>Limpiar selección</button>}
       </div>
       <div className="research-table-scroll km-report-table" tabIndex="0" role="region" aria-label="Inventario territorial, desplazamiento horizontal">
         <table className="research-table"><caption className="sr-only">Un registro por meliponario. Los conteos respetan la especie filtrada.</caption>
@@ -215,7 +216,7 @@ function Dashboard({ user, route, reportes }) {
         </table>
       </div>
       {!filtrados.length && <p className="research-empty-small">No encontramos meliponarios con estos filtros.</p>}
-      <div className="research-pagination"><span>{filtrados.length ? `${(pagina - 1) * porPagina + 1}–${Math.min(pagina * porPagina, filtrados.length)} de ${filtrados.length} meliponarios` : '0 resultados'}</span>
+      <div className="research-pagination"><span>{filtrados.length ? `${(pagina - 1) * porPagina + 1}–${Math.min(pagina * porPagina, filtrados.length)} de ${filtrados.length} ${singularPlural(filtrados.length, 'meliponario')}` : '0 resultados'}</span>
         <div><button type="button" className={boton} disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}>Anterior</button><span>Página {pagina} de {paginas}</span>
           <button type="button" className={boton} disabled={pagina >= paginas} onClick={() => setPagina(pagina + 1)}>Siguiente</button></div>
       </div>
@@ -244,8 +245,8 @@ function Dashboard({ user, route, reportes }) {
           <label><input type="radio" name="alcance" value="seleccionados" disabled={!seleccion.length} checked={reporte.alcanceClave === 'seleccionados'} onChange={() => actualizarAlcance('seleccionados')}/>Solo seleccionados <strong>{seleccion.length}</strong></label>
           <label><input type="radio" name="alcance" value="filtrados" checked={reporte.alcanceClave === 'filtrados'} onChange={() => actualizarAlcance('filtrados')}/>Todos los resultados filtrados <strong>{filtrados.length}</strong></label>
         </fieldset>
-        <div className="research-report-summary"><strong>{numero(reporte.resumen.meliponarios)} meliponarios</strong>
-          <span>{numero(reporte.resumen.especies)} especies · {numero(reporte.resumen.cajas.total)} cajas · {numero(reporte.resumen.jobones.total)} jobones</span>
+        <div className="research-report-summary"><strong>{numero(reporte.resumen.meliponarios)} {singularPlural(reporte.resumen.meliponarios, 'meliponario')}</strong>
+          <span>{numero(reporte.resumen.especies)} {singularPlural(reporte.resumen.especies, 'especie')} · {numero(reporte.resumen.cajas.total)} cajas · {numero(reporte.resumen.jobones.total)} jobones</span>
         </div>
         <label className="research-include-charts"><input type="checkbox" disabled={Boolean(exportando)} checked={reporte.incluirGraficas}
           onChange={event => setReporte(actual => ({ ...actual, incluirGraficas: event.target.checked }))}/>Incluir las gráficas con el tipo elegido</label>

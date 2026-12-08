@@ -20,14 +20,18 @@ export function crearEntornoLocal() {
   let siguienteId = 30;
   function query(nombre, args) {
     const filtros = {}; let mayor = null, limite = 100, signal, unica = false;
+    const headers = {};
+    let reintentar;
     const q = {
       select() { return q; }, eq(k, value) { filtros[k] = value; return q; }, gt(k, value) { mayor = [k, value]; return q; },
       order() { return q; }, limit(value) { limite = value; return q; }, abortSignal(value) { signal = value; return q; },
       maybeSingle() { unica = true; return q; },
+      setHeader(k, value) { headers[k] = value; return q; },
+      retry(value) { reintentar = value; return q; },
       async then(resolve, reject) {
         try {
           if (signal?.aborted) throw Object.assign(new Error('Cancelado'), { name: 'AbortError' });
-          llamadas.push({ nombre, args, filtros: { ...filtros } });
+          llamadas.push({ nombre, args, filtros: { ...filtros }, headers, reintentar });
           if (estado.resolver) { const respuesta = await estado.resolver(nombre, args, { filtros }); if (respuesta !== undefined) return resolve(respuesta); }
           if (nombre === 'perfiles') {
             if (estado.perfilConsultado) estado.perfilConsultado();
@@ -63,6 +67,7 @@ export function crearEntornoLocal() {
   }
   return { estado, llamadas, cliente: {
     auth: { async getUser() { return { data: { user: { id: estado.actor } }, error: null }; },
+      async getSession() { return { data: { session: { user: { id: estado.actor }, access_token: 'sesion-fabricada' } } }; },
       mfa: { async getAuthenticatorAssuranceLevel() { return { data: { currentLevel: estado.aal, nextLevel: 'aal2' }, error: null }; } } },
     from(tabla) { if (tabla !== 'perfiles') throw new Error('La demostración no modifica tablas.'); return query('perfiles', {}); },
     rpc: query,
