@@ -10,9 +10,25 @@ async function cargarFuente(signal) {
   return btoa(texto);
 }
 
-export async function crearDisenoPdf({ titulo, area, asunto, sello, pie, fuenteBase64, signal }) {
+// El logo es opcional: si no se puede leer, el informe se genera sin él.
+async function cargarLogo(signal) {
+  try {
+    const respuesta = await fetch(new URL('./assets/kaabmap-logo.png', import.meta.url), { signal });
+    if (!respuesta.ok) return null;
+    const bytes = new Uint8Array(await respuesta.arrayBuffer());
+    let texto = '';
+    for (let i = 0; i < bytes.length; i += 8192) texto += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    return 'data:image/png;base64,' + btoa(texto);
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    return null;
+  }
+}
+
+export async function crearDisenoPdf({ titulo, area, asunto, sello, pie, fuenteBase64, logo, signal }) {
   cancelarLectura(signal);
-  const [{ jsPDF }, fuente] = await Promise.all([import('jspdf'), fuenteBase64 || cargarFuente(signal)]);
+  const [{ jsPDF }, fuente, imagenLogo] = await Promise.all([import('jspdf'), fuenteBase64 || cargarFuente(signal),
+    logo === undefined ? cargarLogo(signal) : logo]);
   cancelarLectura(signal);
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true, putOnlyUsedFonts: true });
   doc.addFileToVFS('KaabMap.ttf', fuente);
@@ -34,11 +50,18 @@ export async function crearDisenoPdf({ titulo, area, asunto, sello, pie, fuenteB
     return doc.splitTextToSize(String(valor ?? 'Sin dato'), width);
   }
   function cabecera(seccion) {
-    const lineas = dividir(titulo, ancho - (sello ? 63 : 0), 17);
+    const sangria = imagenLogo ? 24 : 0;
+    const lineas = dividir(titulo, ancho - sangria - (sello ? 63 : 0), 17);
     const alto = 22 + lineas.length * 7;
     doc.setFillColor(c.bosque); doc.rect(0, 0, ancho + 2 * margen, alto, 'F');
-    texto('KaabMap  /  ' + area, margen, 11, 9, c.suave);
-    lineas.forEach((linea, i) => texto(linea, margen, 21 + i * 7, 17, c.blanco));
+    if (imagenLogo) {
+      // Insignia blanca para que el contorno verde del logo contraste con la cabecera.
+      const lado = 19, arriba = Math.max(4, (alto - lado) / 2);
+      doc.setFillColor(c.blanco); doc.roundedRect(margen, arriba, lado, lado, 4, 4, 'F');
+      doc.addImage(imagenLogo, 'PNG', margen + 1.5, arriba + 1.5, lado - 3, lado - 3, 'kaabmap-logo', 'FAST');
+    }
+    texto('KaabMap  /  ' + area, margen + sangria, 11, 9, c.suave);
+    lineas.forEach((linea, i) => texto(linea, margen + sangria, 21 + i * 7, 17, c.blanco));
     if (sello) texto(sello, margen + ancho, 11, 8, c.suave, 'right');
     y = alto + 7;
     if (seccion) {

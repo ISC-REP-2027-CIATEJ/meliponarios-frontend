@@ -2,6 +2,10 @@
 
 Continuación técnica de la bitácora académica. Se consultó `Bitacora de actividades.docx` como referencia histórica para ubicar el trabajo previo de revisión, reportes, MFA, catálogos y auditoría. Las entradas siguientes están preparadas para incorporarse al informe técnico.
 
+## 7 de diciembre de 2026 — Identidad visual de KaabMap
+
+La pestaña del navegador mostraba el nombre del paquete y el icono de Vite. El documento se titula KaabMap y usa el logo institucional como favicon, icono de acceso directo y manifiesto web. El logo sustituye al icono genérico en la marca de la cabecera y del acceso, y encabeza los informes PDF sobre una insignia blanca. Si el archivo no se puede leer, el informe se genera sin él. Las exportaciones a Excel no admiten imágenes con la biblioteca actual. [Marca](../src/components/ClientNavigation.jsx), [informes](../src/features/reports/reportPdf.mjs), [manifiesto](../public/manifest.webmanifest).
+
 ## 7 de diciembre de 2026 — Recuperación por correo, foto y audio en el editor de especies
 
 La pestaña Contraseña del directorio generaba un enlace que el administrador debía copiar y entregar, porque la acción `reset_password` de `admin-accounts` devuelve `resetLink` sin enviar correo. Ahora relee el correo de acceso de la cuenta, comprueba que coincida con el mostrado y solicita `resetPasswordForEmail` con retorno a `/reset-password` del origen actual. El titular define su contraseña desde el enlace del correo. La sesión administrativa no se abre, no se modifica y no recibe contraseñas. El aviso distingue aceptación del servicio y entrega en el buzón. No se implementó el cambio directo de contraseña de otra cuenta: el frontend no tiene un contrato desplegado verificado para esa operación.
