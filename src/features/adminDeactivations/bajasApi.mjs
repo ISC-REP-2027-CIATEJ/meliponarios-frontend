@@ -5,8 +5,27 @@ function bloqueo(mensaje, codigo) {
   return Object.assign(new Error(mensaje), { code: codigo, sinEscritura: true });
 }
 
-export function campoRetiroIncompatible(data) {
-  if(data.version_contrato!==2) return 'version_contrato';
+export function versionVisible(valor) {
+  if(valor===undefined) return 'ningún valor';
+  if(valor===null) return 'null';
+  if(typeof valor==='number' && Number.isFinite(valor)) return String(valor);
+  if(typeof valor==='string' && /^[\w.-]{1,12}$/.test(valor)) return '"'+valor+'"';
+  return 'un valor de tipo '+typeof valor;
+}
+
+// Se admiten dos formas de respuesta de admin_estado_retiro_baja:
+// - la desplegada: un objeto jsonb con solicitud_id, publico, visitas_activas y retiro_verificado;
+// - la fila de la propuesta de migración, identificada por version_contrato = 2.
+export function campoRetiroIncompatible(data, solicitud) {
+  if(!data || typeof data!=='object' || Array.isArray(data)) return 'respuesta';
+  if(Object.hasOwn(data,'version_contrato')) {
+    if(data.version_contrato!==2) return 'version_contrato';
+  } else {
+    if(solicitud!==undefined && data.solicitud_id!==solicitud) return 'solicitud_id';
+    if(typeof data.publico!=='boolean') return 'publico';
+    if(!Number.isInteger(data.visitas_activas) || data.visitas_activas<0) return 'visitas_activas';
+    if(typeof data.retiro_verificado!=='boolean') return 'retiro_verificado';
+  }
   if(!validId(data.meliponario_id)) return 'meliponario_id';
   if(!Object.hasOwn(estadosOperativos,data.estado_operativo)) return 'estado_operativo';
   if(typeof data.publicacion_bloqueada!=='boolean') return 'publicacion_bloqueada';
@@ -14,6 +33,14 @@ export function campoRetiroIncompatible(data) {
   if(!['pendiente','aprobada','rechazada'].includes(data.estado_solicitud)) return 'estado_solicitud';
   if(data.estado_solicitud==='pendiente' ? data.comentario_resolucion!==null : typeof data.comentario_resolucion!=='string') return 'comentario_resolucion';
   return null;
+}
+
+// admin_resolver_desactivacion_meliponario desplegada devuelve jsonb; la propuesta devolvía el uuid.
+export function resolucionConfirmada(data, solicitud, decision) {
+  if(data===solicitud) return true;
+  return Boolean(data) && typeof data==='object' && data.solicitud_id===solicitud &&
+    data.estado===(decision==='aprobar'?'aprobada':'rechazada') &&
+    (decision!=='aprobar' || (data.publicacion_bloqueada===true && data.visibilidad==='privado' && data.publico!==true));
 }
 
 export function crearBajasApi(cliente) {
@@ -38,6 +65,8 @@ export function crearBajasApi(cliente) {
     if(error) {
       if(['PGRST202','42883'].includes(error.code))
         throw bloqueo('Falta la función de retiro público en el servidor. La aprobación requiere desplegar la actualización de bajas.', 'FUNCION_AUSENTE');
+      if(error.code==='P0002')
+        throw bloqueo('La solicitud ya no está disponible. Actualiza la bandeja.', 'SOLICITUD_AUSENTE');
       if(['42501','PGRST301','PGRST303'].includes(error.code))
         throw bloqueo('El servidor no autorizó la consulta de retiro. Comprueba tus permisos y la verificación de la sesión.', 'PERMISOS');
       if(status===0 || status>=500)
@@ -45,14 +74,18 @@ export function crearBajasApi(cliente) {
       throw bloqueo('El servidor no pudo consultar el retiro de esta solicitud. Actualiza la bandeja.', 'CONSULTA');
     }
     if(!data) throw bloqueo('La solicitud ya no está disponible. Actualiza la bandeja.', 'SOLICITUD_AUSENTE');
-    const campo=campoRetiroIncompatible(data);
+    const campo=campoRetiroIncompatible(data,solicitud);
     if(campo) {
       // Solo se informa el nombre del campo; no se muestran valores del registro.
-      throw Object.assign(bloqueo('La respuesta de retiro es incompatible con esta versión de KaabMap (campo '+campo+
+      // La versión del contrato no es un dato personal; mostrarla permite comparar con backend.
+      const recibido=campo==='version_contrato' ? ', se recibió '+versionVisible(data.version_contrato)+' y se espera 2' : '';
+      throw Object.assign(bloqueo('La respuesta de retiro es incompatible con esta versión de KaabMap (campo '+campo+recibido+
         '). La aprobación requiere revisar el contrato o los datos de esta solicitud con backend.', 'CONTRATO'), {campo});
     }
     return {registro:data.meliponario_id,estado:data.estado_operativo,privado:data.visibilidad==='privado',
-      bloqueado:data.publicacion_bloqueada,solicitud:data.estado_solicitud,comentario:data.comentario_resolucion};
+      bloqueado:data.publicacion_bloqueada,solicitud:data.estado_solicitud,comentario:data.comentario_resolucion,
+      publico:typeof data.publico==='boolean'?data.publico:null,
+      verificado:typeof data.retiro_verificado==='boolean'?data.retiro_verificado:null};
   }
   return {
     async estadoRetiro(usuario,solicitud) {
@@ -87,7 +120,12 @@ export function crearBajasApi(cliente) {
             p_solicitud_id:solicitud,p_decision:decision,p_comentario:nota,
           }).setHeader('Authorization','Bearer '+actual.access_token).retry(false);
         } catch { throw Object.assign(new Error('No se confirmó la resolución. Comprueba la solicitud antes de reintentar.'), {incierto:true}); }
-        if(respuesta.error||respuesta.data!==solicitud) {
+        // P0001 y P0002 se lanzan dentro de la transacción: el servidor no conserva ningún cambio.
+        if(respuesta.error?.code==='P0001')
+          throw bloqueo('El servidor no pudo completar la baja del meliponario y no guardó cambios. Revisa sus visitas asignadas y vuelve a intentarlo.', 'BAJA_INCOMPLETA');
+        if(respuesta.error?.code==='P0002')
+          throw bloqueo('La solicitud ya no está disponible. Actualiza la bandeja.', 'SOLICITUD_AUSENTE');
+        if(respuesta.error||!resolucionConfirmada(respuesta.data,solicitud,decision)) {
           throw Object.assign(new Error(respuesta.error?.code==='42501'?'Tu cuenta ya no tiene permiso para resolver esta solicitud.'
             :respuesta.error?.code==='22023'?'La solicitud pudo cambiar o ya fue resuelta. Comprueba su resolución.'
               :'No se confirmó la resolución. Comprueba la solicitud antes de reintentar.'),{incierto:true});

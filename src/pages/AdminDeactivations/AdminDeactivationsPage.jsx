@@ -7,7 +7,14 @@ import { supabase,comprobarConfiguracion } from '../../lib/supabase';
 import { crearBajasApi } from '../../features/adminDeactivations/bajasApi.mjs';
 import { instanteVisible } from '../../features/visits/fechasVisita.mjs';
 import { comprobarRetiroPublico } from '../../features/publicMeliponarios/publicService';
+import Icon from '../Explore/Icon';
 import '../FieldReviews/FieldReviewsPage.css';
+import './AdminDeactivationsPage.css';
+
+function diasEspera(fecha){
+  const ms=Date.parse(fecha);
+  return Number.isFinite(ms)?Math.max(0,Math.floor((Date.now()-ms)/86400000)):null;
+}
 
 const api=crearBajasApi(supabase);
 export default function AdminDeactivationsPage({user,sessionReady,onLogout}) {
@@ -106,20 +113,34 @@ function Bandeja({user}) {
   return <main className="km-container km-workspace">
     <WorkspaceHeader title="Solicitudes de baja" description="Consulta los registros que sus propietarios solicitaron desactivar.">
       <button className="km-button" disabled={estado.cargando||ocupado} onClick={refrescar}>Actualizar solicitudes</button></WorkspaceHeader>
-    <section className="km-panel km-inset">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-xl font-bold">Pendientes {(estado.cargando||estado.error)?'—':estado.filas.length}</h2>
-        <label className="text-sm font-semibold">Buscar meliponario o propietario<input type="search" className="review-field mt-2" value={busqueda} onChange={e=>{buscar(e.target.value);ir(0);}}/></label>
-      </div>
-      {estado.cargando?<p role="status">Consultando solicitudes…</p>:estado.error?<p role="alert">{estado.error}</p>:<>
-        <div className="grid gap-4 md:grid-cols-2">{filas.slice(actual*12,actual*12+12).map(s=><article className="km-record-inset grid gap-3 p-5" key={s.id}>
-          <span className="text-sm text-muted">Solicitud pendiente</span><h3 className="text-lg font-bold">{s.nombre}</h3>
-          <p>{s.cliente}</p><p className="text-sm text-muted">{instanteVisible(s.fecha)}</p>
-          <p className="line-clamp-3 whitespace-pre-wrap">{s.motivo}</p>
-          <button className="km-button justify-self-start" onClick={()=>abrirSolicitud(s)}>Ver solicitud</button>
-        </article>)}</div>
-        {!filas.length&&<p className="rounded-xl bg-soft p-4">{busqueda?'Sin coincidencias.':'No hay solicitudes de baja pendientes.'}</p>}
-        {ultima>0&&<nav className="mt-5 flex gap-3" aria-label="Páginas de solicitudes">
+    {!estado.cargando&&!estado.error&&<dl className="bj-summary" aria-label="Resumen de solicitudes">
+      <div className="km-panel"><dt>Pendientes</dt><dd>{estado.filas.length}</dd></div>
+      <div className="km-panel"><dt>Más de 7 días en espera</dt><dd>{estado.filas.filter(s=>diasEspera(s.fecha)>7).length}</dd></div>
+      <div className="km-panel"><dt>Propietarios</dt><dd>{new Set(estado.filas.map(s=>s.cliente)).size}</dd></div>
+    </dl>}
+    <section className="km-panel km-inset" aria-label="Solicitudes pendientes">
+      <label className="bj-search">Buscar meliponario o propietario
+        <span className="bj-search-field"><Icon name="search" size={18}/><input type="search" className="km-field" maxLength={180} value={busqueda}
+          placeholder="Nombre del meliponario, propietario o motivo" onChange={e=>{buscar(e.target.value);ir(0);}}/></span></label>
+      {estado.cargando?<p role="status" className="bj-empty">Consultando solicitudes…</p>:estado.error?<p role="alert" className="km-status bj-empty">{estado.error}</p>:<>
+        <p className="bj-count" role="status">{filas.length} {filas.length===1?'solicitud pendiente':'solicitudes pendientes'}{busqueda.trim()?' en esta búsqueda':''}</p>
+        <div className="bj-grid">{filas.slice(actual*12,actual*12+12).map(s=>{
+          const dias=diasEspera(s.fecha);
+          return <article className="bj-card" key={s.id}>
+            <div className="bj-card-top">
+              <span className="bj-avatar" aria-hidden="true"><Icon name="bee" size={22}/></span>
+              <span className="bj-status" data-urgente={dias>7||undefined}>{dias===null?'Pendiente':dias<1?'Pendiente · hoy':'Pendiente · '+dias+(dias===1?' día':' días')}</span>
+            </div>
+            <h3>{s.nombre}</h3>
+            <ul className="bj-meta" role="list">
+              <li><Icon name="user" size={16}/><span><span className="sr-only">Propietario: </span>{s.cliente}</span></li>
+              <li><Icon name="records" size={16}/><span><span className="sr-only">Registrada: </span>{instanteVisible(s.fecha)}</span></li>
+            </ul>
+            <blockquote className="bj-motivo"><span>Motivo</span><p>{s.motivo}</p></blockquote>
+            <button className="km-button km-button--primary bj-open" onClick={()=>abrirSolicitud(s)}>Revisar solicitud<Icon name="arrow" size={17}/></button>
+          </article>;})}</div>
+        {!filas.length&&<p className="km-status bj-empty">{busqueda?'Sin coincidencias.':'No hay solicitudes de baja pendientes.'}</p>}
+        {ultima>0&&<nav className="bj-pagination" aria-label="Páginas de solicitudes">
           <button className="km-button" disabled={!actual} onClick={()=>ir(actual-1)}>Anterior</button><span>{actual+1} de {ultima+1}</span>
           <button className="km-button" disabled={actual===ultima} onClick={()=>ir(actual+1)}>Siguiente</button></nav>}
       </>}
@@ -165,7 +186,7 @@ function ConsultaPublica({registro,solicitud,usuario,aprobada}) {
       ]);
       if(retiro && retiro.registro!==registro)throw new Error('No se pudo comprobar el retiro de este meliponario.');
       if(vivo.current)mostrar({publica:Boolean(ficha),galeriaVacia,confirmado:aprobada&&!ficha&&galeriaVacia&&
-        retiro.solicitud==='aprobada'&&retiro.privado&&retiro.bloqueado});
+        retiro.solicitud==='aprobada'&&retiro.privado&&retiro.bloqueado&&retiro.publico!==true&&retiro.verificado!==false});
     }catch(e){if(vivo.current)fallar(e.message);}
     finally{candado.current=false;if(vivo.current)esperar(false);}
   },[registro,solicitud,usuario,aprobada]);
