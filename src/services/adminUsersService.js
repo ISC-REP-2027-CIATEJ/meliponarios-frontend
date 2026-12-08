@@ -1,5 +1,5 @@
 import { createAdminAccountsApi } from '../features/adminUsers/adminAccountsApi.mjs';
-import { supabase, comprobarConfiguracion } from '../lib/supabase';
+import { supabase, comprobarConfiguracion, recuperacionPassword } from '../lib/supabase';
 import { createAdminUsersApi } from '../features/adminUsers/adminUsersApi.mjs';
 
 const api = createAdminUsersApi(supabase);
@@ -31,5 +31,17 @@ const accounts = createAdminAccountsApi(supabase, {
 export function obtenerCuentaAdmin(id) { comprobarConfiguracion(); return accounts.detail(id); }
 export function guardarDatosCuentaAdmin(id, values) { comprobarConfiguracion(); return accounts.updateProfile(id, values); }
 export function cambiarCorreoCuentaAdmin(id, email, confirmaciones) { comprobarConfiguracion(); return accounts.changeEmail(id, email, confirmaciones); }
-export function restablecerPasswordCuentaAdmin(id) { comprobarConfiguracion(); return accounts.resetPassword(id); }
+// Envía el correo estándar de recuperación de Supabase Auth al titular. No abre
+// ni cambia ninguna sesión: el titular define su contraseña desde su enlace.
+export async function enviarRecuperacionCuentaAdmin(id, correoMostrado) {
+  comprobarConfiguracion();
+  const { user } = await accounts.detail(id);
+  const correo = (user?.email || '').trim().toLowerCase();
+  if (!correo) throw new Error('Esta cuenta no tiene un correo de acceso registrado.');
+  if (correo !== (correoMostrado || '').trim().toLowerCase()) {
+    throw Object.assign(new Error('El correo de esta cuenta cambió mientras el formulario estaba abierto. Vuelve a abrir la cuenta antes de enviar la recuperación.'), { code: 'STALE_EMAIL' });
+  }
+  await recuperacionPassword.solicitar(correo);
+  return { email: correo, message: 'Se solicitó el envío del correo de recuperación a ' + correo + '.' };
+}
 export function crearCuentaAdmin(values) { comprobarConfiguracion(); return accounts.create(values); }

@@ -140,7 +140,7 @@ function Workspace({ user }) {
         {tab === 'pendientes' && <p className="mb-5 rounded-xl bg-soft p-4 text-sm leading-relaxed">Elige un meliponario con aprobación básica, después su equipo y el trabajador que realizará la primera visita.</p>}
         {tab === 'revisiones' && <p className="mb-5 rounded-xl bg-soft p-4 text-sm">Toma la revisión de una ficha enviada para poder resolverla.</p>}
         {tab === 'seguimientos' ? <SeguimientosPanel registros={visible} user={user} ocupado={busy} ejecutar={ejecutar}/>
-          : tab === 'revisiones' ? <div className="grid gap-4">{visible.map(row => <article key={row.id} className="km-record-inset p-5">
+          : tab === 'revisiones' ? <div className="grid gap-4">{visible.map(row => <article key={row.id} className="km-record-inset km-record-flow p-5">
           <h3 className="text-xl font-bold">{row.nombre}</h3>
           <RecordFacts items={[
             ['Responsable', row.trabajadorNombre || null], ['Ubicación', row.localidad || null],
@@ -150,7 +150,7 @@ function Workspace({ user }) {
             onClick={() => abrir(abierta === row.id ? null : row.id)}>{abierta === row.id ? 'Cerrar ficha' : 'Revisar ficha técnica'}</button>
           {abierta === row.id && <div className="mt-5"><Revision fila={row} user={user} ocupado={busy} ejecutar={ejecutar}/></div>}
         </article>)}</div> : <>
-        <div className="grid gap-4 lg:grid-cols-2">{visible.map(row => <article key={row.id} className="km-record-inset p-5">
+        <div className="grid gap-4 lg:grid-cols-2">{visible.map(row => <article key={row.id} className="km-record-inset km-record-flow p-5">
           <p className="mb-2 text-xs font-bold uppercase tracking-wide text-bosque">{tab === 'pendientes' ? 'Aprobación básica'
             : row.vigente === true ? 'Asignación vigente' : row.vigente === null ? 'Vigencia sin confirmar'
               : row.estado === 'cancelada' ? 'Cancelada' : 'Asignación finalizada'}</p>

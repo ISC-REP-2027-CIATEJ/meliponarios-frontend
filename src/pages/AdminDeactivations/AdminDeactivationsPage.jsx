@@ -124,14 +124,14 @@ function Bandeja({user}) {
           <button className="km-button" disabled={actual===ultima} onClick={()=>ir(actual+1)}>Siguiente</button></nav>}
       </>}
     </section>
-    {seleccion&&<dialog className="km-dialog" ref={dialogo} aria-labelledby="baja-detalle-titulo" onCancel={e=>{e.preventDefault();cerrar();}}>
+    {seleccion&&<dialog className="km-dialog km-dialog--stack" ref={dialogo} aria-labelledby="baja-detalle-titulo" onCancel={e=>{e.preventDefault();cerrar();}}>
       <h2 id="baja-detalle-titulo" className="text-2xl font-bold">{seleccion.nombre}</h2>
       <RecordFacts items={[['Propietario', seleccion.cliente], ['Solicitud registrada', instanteVisible(seleccion.fecha), true]]}/>
       <RecordNote title="Motivo de la solicitud">{seleccion.motivo}</RecordNote>
-      {seleccion.resolucion ? <p role="status" className="my-4 rounded-xl bg-soft p-4">{seleccion.resolucion==='aprobar'
+      {seleccion.resolucion ? <p role="status" className="rounded-xl bg-soft p-4">{seleccion.resolucion==='aprobar'
         ?'Solicitud aprobada. Se está comprobando el retiro de la ficha pública.'
           :seleccion.resolucion==='rechazar'?'Solicitud rechazada y comentario guardado.':'La solicitud ya no está en la bandeja pendiente.'}</p>
-        :<form onSubmit={resolver} className="my-5 grid gap-4">
+        :<form onSubmit={resolver} className="grid gap-4">
           <label>Decisión<select required className="review-field mt-2" value={decision} disabled={ocupado||incierto} onChange={e=>elegirDecision(e.target.value)}>
             <option value="">Selecciona una decisión</option><option value="aprobar">Aprobar la solicitud de baja</option><option value="rechazar">Rechazar la solicitud</option>
           </select></label>
@@ -142,9 +142,9 @@ function Bandeja({user}) {
           {incierto&&<button type="button" className="km-button justify-self-start" disabled={ocupado} onClick={comprobarResolucion}>Comprobar solicitud</button>}
         </form>}
       {seleccion.comentario&&<RecordNote title="Comentario de resolución">{seleccion.comentario}</RecordNote>}
-      {errorOperacion&&<p role="alert" className="my-3 text-[#944c32]">{errorOperacion}</p>}
+      {errorOperacion&&<p role="alert" className="text-[#944c32]">{errorOperacion}</p>}
       <ConsultaPublica key={seleccion.id+':'+(seleccion.resolucion||'pendiente')} registro={seleccion.registro} solicitud={seleccion.id} usuario={user.id} aprobada={seleccion.resolucion==='aprobar'}/>
-      <button className="km-button mt-5" disabled={ocupado} onClick={cerrar}>Cerrar</button>
+      <button className="km-button justify-self-start" disabled={ocupado} onClick={cerrar}>Cerrar</button>
     </dialog>}
   </main>;
 }
@@ -170,14 +170,14 @@ function ConsultaPublica({registro,solicitud,usuario,aprobada}) {
     finally{candado.current=false;if(vivo.current)esperar(false);}
   },[registro,solicitud,usuario,aprobada]);
   useEffect(()=>{let vigente=true;if(aprobada)Promise.resolve().then(()=>{if(vigente)comprobar();});return()=>{vigente=false;};},[aprobada,comprobar]);
-  return <div className="mt-5">
+  return <div className="grid justify-items-start gap-3">
     <button className="km-button" disabled={ocupado} onClick={comprobar}>{ocupado?'Comprobando retiro…':'Comprobar ficha pública'}</button>
-    {resultado&&<p className="km-status mt-3" role={aprobada&&!resultado.confirmado?'alert':'status'}>
+    {resultado&&<p className="km-status" role={aprobada&&!resultado.confirmado?'alert':'status'}>
       {resultado.confirmado?'Retiro confirmado. Ficha privada, publicación bloqueada y galería ausente de la consulta sin sesión.'
         :resultado.publica?<>La ficha sigue visible para visitantes. {aprobada?'El retiro requiere revisión del responsable del sistema.':null}
           <a className="ml-2 underline" href={'#meliponario/'+registro}>Consultar ficha</a></>
           :aprobada?'La ficha está ausente. Falta confirmar el bloqueo de publicación o el retiro de la galería.':'Ficha ausente de la consulta pública.'}
     </p>}
-    {error&&<p role="alert" className="mt-3">{error}</p>}
+    {error&&<p role="alert">{error}</p>}
   </div>;
 }

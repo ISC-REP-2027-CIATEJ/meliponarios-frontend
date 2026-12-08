@@ -5,6 +5,17 @@ function bloqueo(mensaje, codigo) {
   return Object.assign(new Error(mensaje), { code: codigo, sinEscritura: true });
 }
 
+export function campoRetiroIncompatible(data) {
+  if(data.version_contrato!==2) return 'version_contrato';
+  if(!validId(data.meliponario_id)) return 'meliponario_id';
+  if(!Object.hasOwn(estadosOperativos,data.estado_operativo)) return 'estado_operativo';
+  if(typeof data.publicacion_bloqueada!=='boolean') return 'publicacion_bloqueada';
+  if(!['publico','privado'].includes(data.visibilidad)) return 'visibilidad';
+  if(!['pendiente','aprobada','rechazada'].includes(data.estado_solicitud)) return 'estado_solicitud';
+  if(data.estado_solicitud==='pendiente' ? data.comentario_resolucion!==null : typeof data.comentario_resolucion!=='string') return 'comentario_resolucion';
+  return null;
+}
+
 export function crearBajasApi(cliente) {
   const enCurso = new Set();
   async function identidad(usuario) {
@@ -34,11 +45,11 @@ export function crearBajasApi(cliente) {
       throw bloqueo('El servidor no pudo consultar el retiro de esta solicitud. Actualiza la bandeja.', 'CONSULTA');
     }
     if(!data) throw bloqueo('La solicitud ya no está disponible. Actualiza la bandeja.', 'SOLICITUD_AUSENTE');
-    if(data.version_contrato!==2 || !validId(data.meliponario_id) ||
-        !Object.hasOwn(estadosOperativos,data.estado_operativo) || typeof data.publicacion_bloqueada!=='boolean' ||
-        !['publico','privado'].includes(data.visibilidad) || !['pendiente','aprobada','rechazada'].includes(data.estado_solicitud) ||
-        (data.estado_solicitud==='pendiente' ? data.comentario_resolucion!==null : typeof data.comentario_resolucion!=='string')) {
-      throw bloqueo('La respuesta de retiro es incompatible con esta versión de KaabMap. La aprobación requiere actualizar el contrato.', 'CONTRATO');
+    const campo=campoRetiroIncompatible(data);
+    if(campo) {
+      // Solo se informa el nombre del campo; no se muestran valores del registro.
+      throw Object.assign(bloqueo('La respuesta de retiro es incompatible con esta versión de KaabMap (campo '+campo+
+        '). La aprobación requiere revisar el contrato o los datos de esta solicitud con backend.', 'CONTRATO'), {campo});
     }
     return {registro:data.meliponario_id,estado:data.estado_operativo,privado:data.visibilidad==='privado',
       bloqueado:data.publicacion_bloqueada,solicitud:data.estado_solicitud,comentario:data.comentario_resolucion};

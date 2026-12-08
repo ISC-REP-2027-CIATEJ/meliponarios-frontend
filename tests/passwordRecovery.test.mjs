@@ -147,3 +147,19 @@ test('el cierre del controlador impide completar una verificación que todavía 
   const d = doble({ ruta: '/reset-password', query: '?token_hash=hash-cerrado-qa&type=recovery', evento: false });
   d.api.dispose(); await tick(); assert.equal(d.calls.length, 0);
 });
+test('un enlace vencido devuelto en la raíz del sitio muestra el aviso y no queda en la página de inicio', async () => {
+  const d = doble({ ruta: '/', evento: false, initError: { code: 'otp_expired' } });
+  d.browser.location.hash = '#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired';
+  const api = crearRecuperacion(d.client, d.browser);
+  await tick();
+  assert.equal(api.getSnapshot().fase, 'invalida');
+  assert.match(api.getSnapshot().error, /venció o ya se utilizó/);
+  assert.equal(d.browser.location.hash, '');
+  assert(!d.calls.some(c => c.update));
+  api.dispose(); d.api.dispose();
+});
+test('la confirmación de correo y la navegación normal no se confunden con recuperación', () => {
+  assert.equal(esRutaRecuperacion({ pathname: '/confirm-email', hash: '#error=access_denied&error_code=otp_expired&error_description=x', search: '' }), false);
+  assert.equal(esRutaRecuperacion({ pathname: '/', hash: '#explorar', search: '' }), false);
+  assert.equal(esRutaRecuperacion({ pathname: '/', hash: '', search: '?error_code=otp_expired' }), true);
+});

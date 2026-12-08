@@ -181,3 +181,73 @@ test('una asociación posiblemente guardada exige releer y no reintenta su escri
   const [actual] = await e.api.listar(adminLocal);
   assert(actual.audio_storage.endsWith('.mp3'));
 });
+
+function conMediosGenerales() {
+  const e = entorno(), subidas = [];
+  for (const row of e.estado.especies) Object.assign(row, { imagen_storage: null, audio_storage: null });
+  e.cliente.storage = { from(bucket) {
+    assert.equal(bucket, 'kaabmap-especies');
+    return { async upload(path, blob, opciones) { subidas.push({ path, tipo: blob.type, opciones }); return { data: { path } }; } };
+  } };
+  e.estado.resolver = (nombre, args) => {
+    if (nombre === 'admin_listar_especies') {
+      for (const row of e.estado.especies) if (!Object.hasOwn(row, 'imagen_storage')) Object.assign(row, { imagen_storage: null, audio_storage: null });
+      return undefined;
+    }
+    if (nombre !== 'admin_actualizar_multimedia_especie') return undefined;
+    const row = e.estado.especies.find(s => s.id === args.p_especie_id);
+    for (const tipo of ['imagen', 'audio']) {
+      if (args['p_quitar_' + tipo]) row[tipo + '_storage'] = null;
+      if (args['p_' + tipo + '_storage']) row[tipo + '_storage'] = args['p_' + tipo + '_storage'];
+    }
+    return { data: { especie_id: row.id, imagen_storage: row.imagen_storage, audio_storage: row.audio_storage } };
+  };
+  return { ...e, subidas };
+}
+const asociaciones = e => e.llamadas.filter(c => c.nombre === 'admin_actualizar_multimedia_especie');
+
+test('crear especie con foto sube el archivo bajo la nueva especie y lo asocia en la misma operación', async () => {
+  const e = conMediosGenerales(), imagen = new Blob(['foto'], { type: 'image/webp' });
+  const id = await e.api.guardar(adminLocal, null, { nombreCientifico: 'Scaptotrigona pectoralis' }, { imagen });
+  assert.equal(escrituras(e).length, 1);
+  assert.equal(e.subidas.length, 1);
+  assert(e.subidas[0].path.startsWith('especies/' + id + '/') && e.subidas[0].path.endsWith('.webp'));
+  assert.equal(asociaciones(e).length, 1);
+  assert.equal(e.estado.especies.find(s => s.id === id).imagen_storage, e.subidas[0].path);
+});
+
+test('cambiar solo la foto no reescribe los nombres; cambiar solo nombres conserva la foto', async () => {
+  const e = conMediosGenerales(); const [inicial] = await e.api.listar(adminLocal);
+  await e.api.guardar(adminLocal, inicial, { nombreCientifico: inicial.nombre_cientifico, nombreComun: inicial.nombre_comun || '' },
+    { imagen: new Blob(['foto'], { type: 'image/png' }) });
+  assert.equal(e.llamadas.filter(c => c.nombre === 'admin_actualizar_especie').length, 0);
+  const [conFoto] = await e.api.listar(adminLocal);
+  assert(conFoto.imagen_storage?.endsWith('.png'));
+  await e.api.guardar(adminLocal, conFoto, { nombreCientifico: conFoto.nombre_cientifico, nombreComun: 'Otro nombre común' });
+  const [final] = await e.api.listar(adminLocal);
+  assert.equal(final.imagen_storage, conFoto.imagen_storage);
+  assert.equal(asociaciones(e).length, 1);
+});
+
+test('un archivo inválido se rechaza antes de crear la especie', async () => {
+  const e = conMediosGenerales();
+  assert.throws(() => e.api.guardar(adminLocal, null, nombres, { audio: new Blob(['x'], { type: 'audio/webm' }) }), { code: 'ARCHIVO_INVALIDO' });
+  assert.equal(escrituras(e).length, 0); assert.equal(e.subidas.length, 0);
+});
+
+test('si la asociación falla después de crear, se bloquea el formulario y no se repite el alta', async () => {
+  const e = conMediosGenerales(), original = e.estado.resolver;
+  e.estado.resolver = (nombre, args, extra) => nombre === 'admin_actualizar_multimedia_especie'
+    ? { error: { code: 'XX000', message: 'fallo interno' } } : original(nombre, args, extra);
+  await assert.rejects(e.api.guardar(adminLocal, null, nombres, { audio: new Blob(['a'], { type: 'audio/mpeg' }) }),
+    error => error.code === 'MEDIOS_PENDIENTES' && error.bloqueante && error.message.startsWith('La especie se creó'));
+  assert.equal(escrituras(e).length, 1);
+});
+
+test('el tipo de archivo se deduce de la extensión solo cuando el sistema no informa tipo', async () => {
+  const { tipoArchivoEspecie } = await import('../src/features/adminSpecies/mediosEspecie.mjs');
+  assert.deepEqual(tipoArchivoEspecie('audio', new File(['a'], 'pronunciacion.m4a')), { mime: 'audio/mp4', extension: 'm4a' });
+  assert.deepEqual(tipoArchivoEspecie('audio', new File(['a'], 'nombre.mp3', { type: 'audio/mp3' })), { mime: 'audio/mpeg', extension: 'mp3' });
+  assert.equal(tipoArchivoEspecie('audio', new File(['a'], 'nombre.mp3', { type: 'text/plain' })), null);
+  assert.equal(tipoArchivoEspecie('imagen', new File(['a'], 'abeja.gif', { type: 'image/gif' })), null);
+});

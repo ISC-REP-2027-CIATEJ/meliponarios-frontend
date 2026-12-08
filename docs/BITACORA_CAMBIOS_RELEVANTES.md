@@ -2,6 +2,16 @@
 
 Continuación técnica de la bitácora académica. Se consultó `Bitacora de actividades.docx` como referencia histórica para ubicar el trabajo previo de revisión, reportes, MFA, catálogos y auditoría. Las entradas siguientes están preparadas para incorporarse al informe técnico.
 
+## 7 de diciembre de 2026 — Recuperación por correo, foto y audio en el editor de especies
+
+La pestaña Contraseña del directorio generaba un enlace que el administrador debía copiar y entregar, porque la acción `reset_password` de `admin-accounts` devuelve `resetLink` sin enviar correo. Ahora relee el correo de acceso de la cuenta, comprueba que coincida con el mostrado y solicita `resetPasswordForEmail` con retorno a `/reset-password` del origen actual. El titular define su contraseña desde el enlace del correo. La sesión administrativa no se abre, no se modifica y no recibe contraseñas. El aviso distingue aceptación del servicio y entrega en el buzón. No se implementó el cambio directo de contraseña de otra cuenta: el frontend no tiene un contrato desplegado verificado para esa operación.
+
+Crear especie y Editar especie incluyen la foto de la abeja y un audio de pronunciación con previsualización, sustitución, retirada y conservación del archivo actual. Los nombres y los medios se guardan en una sola operación. Primero se escriben los nombres y después se sube cada archivo a `kaabmap-especies/especies/<id>/` y se asocia con `admin_actualizar_multimedia_especie`. Si la asociación falla después de crear o editar, el formulario se bloquea, informa qué se guardó y no repite el alta. El contrato admite un audio por especie; ese archivo puede contener las pronunciaciones del nombre maya, común y científico.
+
+La ficha pública muestra cada especie con la foto circular, que se amplía en un diálogo, un botón de pronunciación con un solo reproductor activo y los conteos de cajas tecnificadas y jobones con iconos. Si Auth devuelve un enlace vencido o ya usado, la aplicación abre la pantalla de recuperación con el aviso correspondiente. El rechazo de una respuesta de retiro en Solicitudes de baja ahora nombra el campo incompatible para revisarlo con backend.
+
+Se agrupó como corrección visual el espaciado de los bloques de detalle en Solicitudes de baja, asignaciones técnicas, períodos de zona y el historial de Equipos. La verificación se hizo en Chromium con un servidor local de datos fabricados. Falta comprobar la recepción real del correo, la URL de retorno autorizada en Auth y la carga de archivos con un administrador AAL2 en el entorno de pruebas. [Editor de especies](../src/pages/AdminSpecies/AdminSpeciesPage.jsx), [servicio de especies](../src/features/adminSpecies/especiesApi.mjs), [recuperación de cuentas](../src/services/adminUsersService.js), [pruebas](../tests/adminSpecies.test.mjs).
+
 ## 7 de diciembre de 2026 — Aprobación básica con galería autorizada
 
 El formulario de revisión del trabajador bloqueaba solicitudes válidas porque comprobaba fotografías en un modelo de detalle que no incluía ese arreglo. La galería privada ya consultaba un servicio separado, limitado al trabajador que había tomado la solicitud.

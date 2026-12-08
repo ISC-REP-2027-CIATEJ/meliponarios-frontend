@@ -87,6 +87,9 @@ textarea.km-field { min-height: 110px; resize: vertical; }
 .km-empty p { margin: 9px auto 14px; max-width: 46ch; color: var(--km-muted); }
 .km-dialog { width: min(92vw, var(--km-dialog-width, 570px)); max-height: 90svh; border: 1px solid var(--km-line); border-radius: var(--km-radius); padding: clamp(16px, 4vw, 28px); overflow: auto; color: var(--km-ink); background: var(--km-surface); }
 .km-dialog::backdrop { background: #03271ed0; backdrop-filter: blur(3px); }
+/* Diálogos de detalle: separa título, datos, nota y acciones con un ritmo único. */
+.km-dialog--stack[open] { display: grid; gap: 16px; align-content: start; }
+.km-dialog--stack > * { min-width: 0; margin-block: 0; }
 .km-dialog-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
 .km-dialog-heading h2 { min-width: 0; overflow-wrap: anywhere; }
 .km-dialog--edge-to-edge { --km-dialog-width: 650px; padding: 0; }
@@ -192,6 +195,8 @@ html:has(.km-drawer) { scrollbar-gutter: stable; }
 .km-record-facts .km-record-featured { background: var(--km-brand); color: white; }
 .km-record-featured dt { color: #e5efe9; }
 .km-record-note { padding: .75rem 1rem; border-inline-start: 3px solid var(--km-accent); background: var(--km-soft); border-radius: var(--km-radius-small); }
+/* Bloques de detalle dentro de tarjetas que no usan gap. */
+.km-record-flow > :is(.km-record-facts, .km-record-note) { margin-block-start: .875rem; }
 .km-record-note p { margin: .25rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .km-record-state { display: inline-block; border: 1px solid var(--km-line); background: white; color: var(--km-brand); border-radius: 1rem; padding: .16rem .55rem; font-size: .83rem; }
 .km-record-state[data-tone="pending"] { background: #fff4dc; color: #684715; }

@@ -111,3 +111,13 @@ test('doble envío, sesión reemplazada, permisos perdidos y solicitud resuelta'
   f.fallo=null;f.despues=()=>{f.usuario=id(4);};
   await assert.rejects(aprobar(),e=>e.incierto && /sesión cambió/.test(e.message));
 });
+
+test('la respuesta de retiro incompatible indica solo el nombre del campo que no coincide', async () => {
+  const { campoRetiroIncompatible } = await import('../src/features/adminDeactivations/bajasApi.mjs');
+  const base = { version_contrato: 2, meliponario_id: '00000000-0000-4000-8000-000000000102', estado_operativo: 'activo',
+    publicacion_bloqueada: false, visibilidad: 'publico', estado_solicitud: 'pendiente', comentario_resolucion: null };
+  assert.equal(campoRetiroIncompatible(base), null);
+  assert.equal(campoRetiroIncompatible({ ...base, comentario_resolucion: '' }), 'comentario_resolucion');
+  assert.equal(campoRetiroIncompatible({ ...base, estado_operativo: 'baja_solicitada' }), 'estado_operativo');
+  assert.equal(campoRetiroIncompatible({ ...base, version_contrato: '2' }), 'version_contrato');
+});

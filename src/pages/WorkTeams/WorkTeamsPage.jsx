@@ -291,7 +291,7 @@ function Historial({ userId, id }) {
     {abierto && <>{!actual && <p role="status">Cargando historial…</p>}
       {actual?.error && <p role="alert">{actual.error}</p>}
       {actual?.datos && <>{!actual.datos.filas.length && <p>Sin movimientos en esta página.</p>}
-        <ol className="km-timeline">{actual.datos.filas.map(evento => <li className="km-record-inset grid gap-2 p-3" key={evento.evento_id}>
+        <ol className="km-timeline">{actual.datos.filas.map(evento => <li className="km-record-inset eq-event" key={evento.evento_id}>
           <strong>{evento.tipo_evento.replaceAll('_', ' ')}</strong>
           <RecordFacts items={[
             ['Registrado', instanteVisible(evento.fecha_evento), true],

@@ -365,7 +365,7 @@ function TarjetaPersona({ persona, estado, editando, pedirFinalizacion }) {
 }
 
 function PeriodoZona({ periodo, editando, alFinalizar }) {
-  return <div className={alFinalizar ? 'za-term za-term--active' : 'za-term'}>
+  return <div className={alFinalizar ? 'za-term za-term--active km-record-flow' : 'za-term km-record-flow'}>
     <div className="za-zone-name">
       <Icon name="pin" size={17}/><h4>{periodo.zona}</h4>
       {!periodo.zona_activa && <span className="za-status">Zona inactiva</span>}

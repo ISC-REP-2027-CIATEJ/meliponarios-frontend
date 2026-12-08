@@ -2,8 +2,11 @@ export const imagenDetalle = (nombre) =>
   `${import.meta.env.BASE_URL}images/detalle/${nombre}`;
 export const imagenSitio = (nombre) =>
   `${import.meta.env.BASE_URL}images/meliponarios/${nombre}`;
+// Las grabaciones del catálogo llegan como URL pública de Storage; las rutas
+// relativas siguen apuntando a los archivos propios del sitio.
 export const recursoAudio = (ruta) =>
-  ruta ? `${import.meta.env.BASE_URL}${ruta.replace(/^\/+/, "")}` : null;
+  !ruta ? null : /^https?:\/\//i.test(ruta) ? ruta
+    : `${import.meta.env.BASE_URL}${ruta.replace(/^\/+/, "")}`;
 
 export function enlacesContacto(persona) {
   const links = [];
