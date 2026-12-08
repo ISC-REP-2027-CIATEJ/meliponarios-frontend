@@ -47,10 +47,10 @@
 .detail-species-photo:focus-visible { outline: 3px solid var(--km-focus); outline-offset: 3px; }
 .detail-species-photo--empty { cursor: default; box-shadow: 0 0 0 1px var(--km-line); }
 .detail-species-expand { position: absolute; right: -2px; bottom: -2px; display: grid; place-items: center; width: 26px; height: 26px; border: 2px solid #fff; border-radius: 50%; background: var(--km-brand); color: #fff; }
-.detail-species-text { display: grid; gap: 4px; justify-items: start; min-width: 0; }
+.detail-species-text { display: grid; flex: 1; gap: 4px; justify-items: start; min-width: 0; }
 .detail-species-text h3, .detail-product-body h3 { font-size: 1.08rem; line-height: 1.35; margin: 0; color: var(--km-brand); font-weight: 800; overflow-wrap: anywhere; }
 .detail-species-text p { color: var(--km-muted); font-size: .88rem; overflow-wrap: anywhere; }
-.detail-audio-button { display: inline-flex; align-items: center; gap: 9px; min-height: 40px; margin-top: 6px; border: 1px solid #cfe0d2; border-radius: 999px; padding: 4px 14px 4px 4px; background: #fff; color: var(--km-brand); font: inherit; font-size: .88rem; font-weight: 700; line-height: 1.25; text-align: left; cursor: pointer; transition: background .15s, border-color .15s; }
+.detail-audio-button { display: inline-flex; max-width: 100%; align-items: center; gap: 9px; min-height: 40px; margin-top: 6px; border: 1px solid #cfe0d2; border-radius: 999px; padding: 4px 14px 4px 4px; background: #fff; color: var(--km-brand); font: inherit; font-size: .88rem; font-weight: 700; line-height: 1.25; text-align: left; cursor: pointer; transition: background .15s, border-color .15s; }
 .detail-audio-button:hover { background: var(--km-soft); border-color: #a9c8b2; }
 .detail-audio-button:focus-visible { outline: 3px solid var(--km-focus); outline-offset: 2px; }
 .detail-audio-button[aria-pressed="true"] { background: var(--km-brand); border-color: var(--km-brand); color: #fff; }
@@ -67,7 +67,7 @@
 .detail-species-counts > div[data-tono="jobon"] { background: #fbf3df; }
 .detail-count-icon { grid-row: span 2; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; background: #fff; color: var(--km-brand); }
 [data-tono="jobon"] .detail-count-icon { color: var(--km-honey); }
-.detail-species-counts dt { color: var(--km-muted); font-size: .8rem; line-height: 1.3; overflow-wrap: anywhere; }
+.detail-species-counts dt { color: var(--km-muted); font-size: .8rem; line-height: 1.3; overflow-wrap: break-word; hyphens: manual; }
 .detail-species-counts dd { margin: 0; font-size: 1.15rem; font-weight: 800; line-height: 1.2; color: var(--km-brand); }
 .detail-species-audio-error { margin-top: 10px; color: #944c32; font-size: .9rem; }
 .detail-species-zoom { --km-dialog-width: 760px; }
@@ -84,8 +84,16 @@
 .detail-empty { color: var(--km-muted); font-size: .91rem; padding-block: 6px; }
 @media (max-width: 460px) {
   .detail-product-card { grid-template-columns: 78px minmax(0, 1fr); padding: 12px; gap: 12px; }
-  .detail-species-counts > div { padding: 8px 9px; column-gap: 8px; }
-  .detail-count-icon { width: 32px; height: 32px; }
+  /* En pantallas angostas la etiqueta ocupa su propia fila para no partir palabras. */
+  .detail-species-counts > div { grid-template-areas: "etiqueta etiqueta" "icono valor"; grid-template-rows: auto auto; align-content: space-between; row-gap: 6px; padding: 9px 10px; column-gap: 8px; }
+  .detail-species-counts dt { grid-area: etiqueta; }
+  .detail-species-counts dd { grid-area: valor; align-self: center; }
+  .detail-count-icon { grid-area: icono; grid-row: auto; width: 32px; height: 32px; }
   .detail-species-photo { width: 68px; height: 68px; }
-  .detail-species-main { gap: 12px; }
+  /* El botón de pronunciación pasa a su propia fila para no salirse de la tarjeta con letra grande. */
+  .detail-species-main { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 12px; }
+  .detail-species-photo { grid-row: span 2; }
+  .detail-species-text { display: contents; }
+  .detail-species-text > :not(.detail-audio-button) { grid-column: 2; }
+  .detail-audio-button { grid-column: 1 / -1; justify-self: start; margin-top: 8px; }
 }

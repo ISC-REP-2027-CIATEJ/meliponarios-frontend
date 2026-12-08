@@ -3,7 +3,7 @@
 .km-home-hero .km-page-title { max-width: 20ch; font-size: clamp(1.85rem, 4.6vw, 3.75rem); }
 .km-home-hero .km-button { background: white; border-color: white; color: var(--km-brand); }
 .km-home-hero .km-button:hover { background: var(--km-soft); color: var(--km-brand); }
-.km-home-controls .km-filters > :focus-visible { outline-color: #f7e2a8; }
+.km-home-controls .km-filters > :is(:focus-visible, .km-filter-select:has(select:focus-visible)) { outline-color: #f7e2a8; }
 .km-home-greeting { margin-bottom: 8px; color: #ceead8; font-size: .98rem; font-weight: 650; }
 .km-home-content { position: relative; padding-block: 24px 42px; }
 .km-home-controls { margin-top: clamp(24px, 4vw, 38px); color: var(--km-ink); }

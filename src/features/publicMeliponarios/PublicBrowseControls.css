@@ -10,6 +10,9 @@
 .km-filters .km-button { white-space: nowrap; }
 .km-filter-select { position: relative; display: inline-flex; align-items: center; min-height: 44px; max-width: min(225px, 65vw); border: 1px solid var(--km-line); border-radius: var(--km-pill); padding-inline: 12px; background: white; color: var(--km-brand); box-shadow: 0 2px 7px #173c2d0d; }
 .km-filter-select:focus-within { border-color: var(--km-focus); }
+/* El foco se dibuja en la píldora completa y no en el select interno, más angosto que ella. */
+.km-filter-select select:focus-visible { outline: none; }
+.km-filter-select:has(select:focus-visible) { outline: 2px solid var(--km-focus); outline-offset: 2px; }
 .km-filter-select select { max-width: 100%; min-width: 0; min-height: 42px; appearance: none; border: 0; border-radius: var(--km-pill); padding: 0 16px 0 7px; background: transparent; color: var(--km-brand); font-size: .83rem; font-weight: 750; text-overflow: ellipsis; cursor: pointer; }
 .km-filter-chevron { position: absolute; display: inline-flex; right: 10px; pointer-events: none; }
 .km-extra-filters { display: flex; flex-wrap: wrap; gap: 10px 17px; align-items: center; margin: 8px 0 12px; padding: 14px 17px; }
