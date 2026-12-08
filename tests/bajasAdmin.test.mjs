@@ -4,7 +4,7 @@ import { crearBajasApi } from '../src/features/adminDeactivations/bajasApi.mjs';
 const id=n=>'10000000-0000-4000-8000-'+String(n).padStart(12,'0');
 function preparar() {
   const f={rol:1,activo:true,usuario:id(1),lecturas:0,escrituras:[],fallo:null,filas:[],version:2,
-    retiroError:null,estado:'pendiente',sesion:id(1),despues:null};
+    retiroError:null,estado:'pendiente',sesion:id(1),despues:null,jsonb:false,jsonbExtra:{},resolucionExtra:{}};
   const api=crearBajasApi({
     auth:{getUser:async()=>({data:{user:{id:f.usuario}}}),
       getSession:async()=>({data:{session:{user:{id:f.sesion},access_token:'token-de-prueba'}}})},
@@ -12,6 +12,10 @@ function preparar() {
     rpc(nombre,args){
       if(nombre==='admin_estado_retiro_baja')return {maybeSingle:async()=>f.retiroError
         ? f.retiroError
+        :f.jsonb?{data:{solicitud_id:args.p_solicitud_id,meliponario_id:id(3),nombre_meliponario:'Unidad',estado_solicitud:f.estado,
+          fecha_solicitud:'2026-12-07T21:21:00Z',fecha_resolucion:null,comentario_resolucion:f.estado==='pendiente'?null:'Comentario guardado',
+          estado_operativo:'activo',visibilidad:'publico',publicacion_bloqueada:false,publico:true,visitas_activas:0,
+          reservas_evidencia_pendientes:0,retiro_verificado:false,...f.jsonbExtra}}
         :{data:{meliponario_id:id(3),version_contrato:f.version,estado_operativo:'inactivo',visibilidad:'privado',
           publicacion_bloqueada:true,estado_solicitud:f.estado,comentario_resolucion:f.estado==='pendiente'?null:'Comentario guardado'}}};
 
@@ -23,7 +27,12 @@ function preparar() {
             f.escrituras.push(args);
             if(f.fallo==='red')throw Error('Sin conexión');
             f.despues?.();
-            return f.fallo?{error:{code:f.fallo}}:{data:args.p_solicitud_id};
+            if(f.fallo)return {error:{code:f.fallo}};
+            if(!f.jsonb)return {data:args.p_solicitud_id};
+            const aprobada=args.p_decision==='aprobar';
+            return {data:{solicitud_id:args.p_solicitud_id,estado:aprobada?'aprobada':'rechazada',fecha_resolucion:'2026-12-07T22:00:00Z',
+              meliponario_id:id(3),estado_operativo:aprobada?'fuera_de_operacion':'activo',visibilidad:aprobada?'privado':'publico',
+              publicacion_bloqueada:aprobada,publico:!aprobada,visitas_canceladas:0,reservas_evidencia_eliminadas:0,...f.resolucionExtra}};
           },
         };
       }
@@ -77,7 +86,7 @@ test('la comprobación de retiro consulta únicamente como administrador activo'
   const {f,api}=preparar();
   f.estado='aprobada';
   assert.deepEqual(await api.estadoRetiro(id(1),id(2)),{registro:id(3),estado:'inactivo',privado:true,bloqueado:true,
-    solicitud:'aprobada',comentario:'Comentario guardado'});
+    solicitud:'aprobada',comentario:'Comentario guardado',publico:null,verificado:null});
   f.rol=5;await assert.rejects(api.estadoRetiro(id(1),id(2)),/administrador/);
 });
 
@@ -120,4 +129,55 @@ test('la respuesta de retiro incompatible indica solo el nombre del campo que no
   assert.equal(campoRetiroIncompatible({ ...base, comentario_resolucion: '' }), 'comentario_resolucion');
   assert.equal(campoRetiroIncompatible({ ...base, estado_operativo: 'baja_solicitada' }), 'estado_operativo');
   assert.equal(campoRetiroIncompatible({ ...base, version_contrato: '2' }), 'version_contrato');
+});
+
+test('la versión de contrato recibida se describe sin exponer otros valores', async () => {
+  const { versionVisible } = await import('../src/features/adminDeactivations/bajasApi.mjs');
+  assert.equal(versionVisible(1), '1');
+  assert.equal(versionVisible(undefined), 'ningún valor');
+  assert.equal(versionVisible(null), 'null');
+  assert.equal(versionVisible('2'), '"2"');
+  assert.equal(versionVisible({ a: 1 }), 'un valor de tipo object');
+  assert.equal(versionVisible('x'.repeat(40)), 'un valor de tipo string');
+});
+
+test('el contrato jsonb desplegado permite aprobar y rechazar con sus comprobaciones', async () => {
+  for(const decision of ['aprobar','rechazar']){
+    const {f,api}=preparar();
+    f.jsonb=true;
+    assert.equal(await api.resolver(id(1),id(2),decision,'Comentario suficiente',id(3)),id(2));
+    assert.equal(f.escrituras.length,1);
+  }
+  const {f,api}=preparar();
+  f.jsonb=true;f.estado='aprobada';
+  f.jsonbExtra={estado_operativo:'fuera_de_operacion',visibilidad:'privado',publicacion_bloqueada:true,publico:false,retiro_verificado:true};
+  const retiro=await api.estadoRetiro(id(1),id(2));
+  assert.equal(retiro.verificado,true);assert.equal(retiro.publico,false);assert.equal(retiro.privado,true);
+});
+
+test('el contrato jsonb rechaza respuestas de otra solicitud o incompletas', async () => {
+  const { campoRetiroIncompatible, resolucionConfirmada } = await import('../src/features/adminDeactivations/bajasApi.mjs');
+  const base={solicitud_id:id(2),meliponario_id:id(3),estado_solicitud:'pendiente',comentario_resolucion:null,estado_operativo:'activo',
+    visibilidad:'publico',publicacion_bloqueada:false,publico:true,visitas_activas:1,retiro_verificado:false};
+  assert.equal(campoRetiroIncompatible(base,id(2)),null);
+  assert.equal(campoRetiroIncompatible(base,id(9)),'solicitud_id');
+  assert.equal(campoRetiroIncompatible({...base,publico:undefined},id(2)),'publico');
+  assert.equal(campoRetiroIncompatible({...base,visitas_activas:-1},id(2)),'visitas_activas');
+  assert.equal(campoRetiroIncompatible(null,id(2)),'respuesta');
+  const aprobada={solicitud_id:id(2),estado:'aprobada',visibilidad:'privado',publicacion_bloqueada:true,publico:false};
+  assert.equal(resolucionConfirmada(aprobada,id(2),'aprobar'),true);
+  assert.equal(resolucionConfirmada({...aprobada,publico:true},id(2),'aprobar'),false);
+  assert.equal(resolucionConfirmada({...aprobada,estado:'rechazada'},id(2),'aprobar'),false);
+  assert.equal(resolucionConfirmada({...aprobada,solicitud_id:id(9)},id(2),'aprobar'),false);
+  assert.equal(resolucionConfirmada(id(2),id(2),'rechazar'),true);
+});
+
+test('una baja que el servidor no pudo completar no queda como resultado incierto', async () => {
+  const {f,api}=preparar();
+  f.jsonb=true;f.fallo='P0001';
+  await assert.rejects(api.resolver(id(1),id(2),'aprobar','Comentario suficiente',id(3)),e=>e.code==='BAJA_INCOMPLETA' && !e.incierto);
+  f.fallo='P0002';
+  await assert.rejects(api.resolver(id(1),id(2),'aprobar','Comentario suficiente',id(3)),{code:'SOLICITUD_AUSENTE'});
+  f.fallo=null;f.retiroError={error:{code:'P0002'},status:400};
+  await assert.rejects(api.estadoRetiro(id(1),id(2)),{code:'SOLICITUD_AUSENTE'});
 });
