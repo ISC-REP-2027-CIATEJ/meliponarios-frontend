@@ -12,11 +12,12 @@ import { ADMIN_COVERAGE_ROUTE } from '../features/territory/territoryCoverageMod
 import { esInvestigador, esRutaInvestigacion } from '../features/research/inventarioModel.mjs';
 import { esRutaReportes, rutaReportes } from '../features/reports/reportRoutes.mjs';
 import Icon from '../pages/Explore/Icon';
+import logoKaabMap from '../assets/marca/kaabmap-logo.png';
 import ProfileAvatar from './ProfileAvatar';
 import { NavigationRoute } from './navigationRoute';
 
 export function KaabMapBrand({ link = true }) {
-  const mark = <><span className="km-brand-mark"><Icon name="bee" size={23}/></span><span>KaabMap</span></>;
+  const mark = <><span className="km-brand-mark"><img src={logoKaabMap} alt="" width="34" height="34" decoding="async"/></span><span>KaabMap</span></>;
   return link ? <a href="#explorar" className="km-brand" aria-label="KaabMap, inicio">{mark}</a> : <span className="km-brand">{mark}</span>;
 }
 
