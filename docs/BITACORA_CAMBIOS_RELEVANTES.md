@@ -2,6 +2,10 @@
 
 Continuación técnica de la bitácora académica. Se consultó `Bitacora de actividades.docx` como referencia histórica para ubicar el trabajo previo de revisión, reportes, MFA, catálogos y auditoría. Las entradas siguientes están preparadas para incorporarse al informe técnico.
 
+## 7 de diciembre de 2026 — Actualización del manual de usuario
+
+El manual conserva la versión 1.0 y se regeneró desde su fuente en Word. La portada y el encabezado usan el logo institucional. Se actualizaron la recuperación de contraseña, las especies de la ficha pública, el envío de recuperación desde el directorio de usuarios, la foto y el audio del catálogo de especies y la bandeja de bajas. La tabla de problemas frecuentes suma el enlace vencido, los medios de especie rechazados y la baja que no se completa. Las figuras 16, 91, 92, 93 y 94 se capturaron en el entorno local con datos de ejemplo. Word actualizó los índices y exportó el PDF de 77 páginas, publicado en la misma ruta. [Manual](../public/documentos/manual-usuario-kaabmap.pdf), [guía de publicación](MANUAL_USUARIO.md).
+
 ## 7 de diciembre de 2026 — Identidad visual de KaabMap
 
 La pestaña del navegador mostraba el nombre del paquete y el icono de Vite. El documento se titula KaabMap y usa el logo institucional como favicon, icono de acceso directo y manifiesto web. El logo sustituye al icono genérico en la marca de la cabecera y del acceso, y encabeza los informes PDF sobre una insignia blanca. Si el archivo no se puede leer, el informe se genera sin él. Las exportaciones a Excel no admiten imágenes con la biblioteca actual. [Marca](../src/components/ClientNavigation.jsx), [informes](../src/features/reports/reportPdf.mjs), [manifiesto](../public/manifest.webmanifest).
