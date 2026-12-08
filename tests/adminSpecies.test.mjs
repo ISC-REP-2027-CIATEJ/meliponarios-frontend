@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { crearCatalogoEspecies } from '../src/features/adminSpecies/especiesApi.mjs';
-import { filtrarEspecies, prepararNombresEspecie } from '../src/features/adminSpecies/especiesModel.mjs';
+import { filtrarEspecies, normalizarEspecie, prepararNombresEspecie } from '../src/features/adminSpecies/especiesModel.mjs';
 import { adminLocal, crearEntornoLocal, especiesLocales, idLocal } from './fixtures/especiesCercanos.mjs';
 
 function entorno() { const e = crearEntornoLocal(); return { ...e, api: crearCatalogoEspecies(e.cliente) }; }
@@ -110,4 +110,74 @@ test('la cancelación y los registros repetidos no entregan un catálogo parcial
   await assert.rejects(e.api.listar(adminLocal, { signal: abort.signal }), error => error.name === 'AbortError');
   const otro = entorno(); otro.estado.resolver = n => n === 'admin_listar_especies' ? { data: [especiesLocales()[0], especiesLocales()[0]], error: null } : undefined;
   await assert.rejects(otro.api.listar(adminLocal), error => error.code === 'RESPUESTA_INVALIDA');
+});
+
+function multimedia() {
+  const e = entorno();
+  const especie = Object.assign(e.estado.especies[0], { imagen_storage: null, audio_storage: null });
+  const subidas = [];
+  e.cliente.storage = { from(bucket) {
+    assert.equal(bucket, 'kaabmap-especies');
+    return { async upload(path, blob, opciones) {
+      subidas.push({ path, tipo: blob.type, opciones });
+      return { data: { path } };
+    } };
+  } };
+  e.estado.resolver = (nombre, args) => {
+    if (nombre !== 'admin_actualizar_multimedia_especie') return;
+    for (const tipo of ['imagen', 'audio']) {
+      if (args['p_quitar_' + tipo]) especie[tipo + '_storage'] = null;
+      if (args['p_' + tipo + '_storage']) especie[tipo + '_storage'] = args['p_' + tipo + '_storage'];
+    }
+    return { data: { especie_id: especie.id, imagen_storage: especie.imagen_storage, audio_storage: especie.audio_storage } };
+  };
+  return { ...e, especie, subidas };
+}
+
+test('asocia, reemplaza y retira medios por RPC sin borrar un objeto que otra operación pueda usar', async () => {
+  const e = multimedia(), imagen = new Blob(['imagen'], { type: 'image/png' });
+  const audio = new Blob(['audio'], { type: 'audio/ogg' });
+  const [inicio] = await e.api.listar(adminLocal);
+  await e.api.guardarMultimedia(adminLocal, inicio, { imagen, audio });
+  const [asociada] = await e.api.listar(adminLocal);
+  assert(asociada.imagen_storage?.endsWith('.png'));
+  assert(asociada.audio_storage?.endsWith('.ogg'));
+  assert(e.subidas.every(({ path, opciones }) =>
+    path.startsWith('especies/' + inicio.id + '/') && opciones.headers.Authorization === 'Bearer sesion-fabricada' && !opciones.upsert));
+  await e.api.guardarMultimedia(adminLocal, asociada, { imagen, audio: 'quitar' });
+  const [final] = await e.api.listar(adminLocal);
+  assert.notEqual(final.imagen_storage, asociada.imagen_storage);
+  assert.equal(final.audio_storage, null);
+  const cambios = e.llamadas.filter(c => c.nombre === 'admin_actualizar_multimedia_especie');
+  assert.equal(cambios.length, 2);
+  assert.equal(cambios[1].args.p_quitar_audio, true);
+  assert(cambios.every(c => c.headers.Authorization === 'Bearer sesion-fabricada' && c.reintentar === false));
+});
+
+test('medios rechazan formatos, tamaños, rutas ajenas e identidades sin AAL2', async () => {
+  const e = multimedia(), previa = structuredClone(e.especie);
+  await assert.rejects(e.api.guardarMultimedia(adminLocal, previa, { imagen: new Blob(['x'], { type: 'text/html' }) }), { code: 'ARCHIVO_INVALIDO' });
+  await assert.rejects(e.api.guardarMultimedia(adminLocal, previa, {
+    imagen: new Blob([new Uint8Array(5 * 1024 * 1024 + 1)], { type: 'image/png' }),
+  }), { code: 'ARCHIVO_INVALIDO' });
+  assert.throws(() => normalizarEspecie({ ...previa, imagen_storage: 'especies/' + idLocal(99) + '/archivo.png' }));
+  e.estado.aal = 'aal1';
+  await assert.rejects(e.api.guardarMultimedia(adminLocal, previa, { audio: 'quitar' }), { code: 'ACCESO_DENEGADO' });
+  assert.equal(e.subidas.length, 0);
+  assert.equal(e.llamadas.filter(c => c.nombre === 'admin_actualizar_multimedia_especie').length, 0);
+});
+
+test('una asociación posiblemente guardada exige releer y no reintenta su escritura', async () => {
+  const e = multimedia(), original = e.estado.resolver;
+  e.estado.resolver = (nombre, args) => {
+    const resultado = original(nombre, args);
+    if (nombre === 'admin_actualizar_multimedia_especie') throw new Error('Respuesta perdida');
+    return resultado;
+  };
+  await assert.rejects(e.api.guardarMultimedia(adminLocal, structuredClone(e.especie), {
+    audio: new Blob(['audio'], { type: 'audio/mpeg' }),
+  }), error => error.incierto && error.bloqueante);
+  assert.equal(e.llamadas.filter(c => c.nombre === 'admin_actualizar_multimedia_especie').length, 1);
+  const [actual] = await e.api.listar(adminLocal);
+  assert(actual.audio_storage.endsWith('.mp3'));
 });

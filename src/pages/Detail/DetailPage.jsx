@@ -68,6 +68,8 @@ export default function DetailPage({ id, onBack, onExplore, onLogin, user, sessi
                 </div>
                 {sitio.abejas.length ? <ul className="detail-species-list" role="list">{sitio.abejas.map((a, i) => <li className="detail-species-card" key={(a.cientifico || a.nombre) + i}>
                   <div className="detail-species-name"><Icon name="bee" size={22}/><div><h3>{a.nombre}</h3>{a.cientifico && a.cientifico !== a.nombre && <p><i>{a.cientifico}</i></p>}</div></div>
+                  {a.imagen && <img className="mt-2 max-h-32 max-w-full rounded object-contain" src={a.imagen} loading="lazy" alt={'Imagen de ' + a.nombre}/>}
+                  {a.audio && <audio className="mt-2 max-w-full" controls preload="none" aria-label={'Zumbido de ' + a.nombre} src={a.audio}/>}
                   <dl className="detail-species-counts"><div><dt>Cajas</dt><dd>{a.cajas === null ? 'Sin dato' : a.cajas}</dd></div><div><dt>Jobones</dt><dd>{a.jobones === null ? 'Sin dato' : a.jobones}</dd></div></dl>
                 </li>)}</ul> : <p className="detail-empty">{sitio.especiesDisponibles ? 'Sin especies en la ficha pública.' : 'No se pudo consultar el inventario de abejas.'}</p>}
               </section>

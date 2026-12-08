@@ -4,6 +4,7 @@ import { crearReportesTrabajadorApi } from '../../features/visits/reporteTrabaja
 import { crearReportesCoordinadorApi } from '../../features/visits/reporteCoordinadorApi.mjs';
 import { crearActividadApi } from '../../features/visits/reporteActividadApi.mjs';
 import { graficasTecnicas } from '../../features/visits/reporteActividadModel.mjs';
+import { singularPlural } from '../../features/reports/concordancia.mjs';
 import { ContextoActividad, FichasActividad } from './ActivityDetails';
 import { fechaVisible, instanteVisible } from '../../features/visits/fechasVisita.mjs';
 import {
@@ -164,7 +165,7 @@ function Reportes({ usuario, rol, version }) {
                 <label>Buscar visita<input type="search" placeholder={rol === 4 ? "Meliponario o localidad" : "Meliponario, localidad o trabajador"} value={filtros.busqueda} onChange={event => cambiarFiltro('busqueda', event.target.value)}/></label>
               </div>
             </section>
-            <div className="coordinator-result-line"><p><strong>{numero(filas.length)} visitas</strong> de {numero(datos.filas.length)} consultadas · {consulta.todoHistorial ? consulta.fuente === 'asignaciones' ? 'Todas las asignaciones vigentes' : 'Todo el historial' : fechaVisible(consulta.inicio) + ' al ' + fechaVisible(consulta.fin)}</p>
+            <div className="coordinator-result-line"><p><strong>{numero(filas.length)} {singularPlural(filas.length, 'visita')}</strong> de {numero(datos.filas.length)} {singularPlural(datos.filas.length, 'consultada')} · {consulta.todoHistorial ? consulta.fuente === 'asignaciones' ? 'Todas las asignaciones vigentes' : 'Todo el historial' : fechaVisible(consulta.inicio) + ' al ' + fechaVisible(consulta.fin)}</p>
               <span>Consulta: {instanteVisible(datos.fechaConsulta)}</span></div>
             <Indicadores resumen={resumen}/>
             {datos.contexto && <ContextoActividad contexto={datos.contexto} rol={rol}/>}
@@ -186,7 +187,7 @@ function Reportes({ usuario, rol, version }) {
                   <tbody>{visibles.map(fila => <tr key={fila.id} data-selected={ids.has(fila.id)}><td><input type="checkbox" checked={ids.has(fila.id)} aria-label={'Seleccionar visita a ' + fila.nombre + ' del ' + fechaVisible(fila.dia)} onChange={event => alternar(fila.id, event.target.checked)}/></td>
                     {valoresVisitaReporte(fila, consulta.fuente, rol).map((valor, i) => i === 0 ? <th scope="row" key={i}>{valor}</th> : <td key={i}>{valor}</td>)}</tr>)}</tbody>
                 </table></div>
-                <div className="coordinator-pagination"><span>{(actual - 1) * 10 + 1}–{Math.min(actual * 10, filas.length)} de {numero(filas.length)} visitas</span><div><button type="button" className={boton} disabled={actual === 1} onClick={() => cambiarPagina(actual - 1)}>Anterior</button><span>Página {actual} de {paginas}</span><button type="button" className={boton} disabled={actual === paginas} onClick={() => cambiarPagina(actual + 1)}>Siguiente</button></div></div>
+                <div className="coordinator-pagination"><span>{(actual - 1) * 10 + 1}–{Math.min(actual * 10, filas.length)} de {numero(filas.length)} {singularPlural(filas.length, 'visita')}</span><div><button type="button" className={boton} disabled={actual === 1} onClick={() => cambiarPagina(actual - 1)}>Anterior</button><span>Página {actual} de {paginas}</span><button type="button" className={boton} disabled={actual === paginas} onClick={() => cambiarPagina(actual + 1)}>Siguiente</button></div></div>
               </>}
             </section>
             {datos.contexto && <FichasActividad fichas={fichasVisibles} total={filas.length}/>}
@@ -237,7 +238,7 @@ function VistaPrevia({ contexto, cerrar }) {
       <label className="coordinator-checkbox"><input type="checkbox" checked={incluirGraficas} onChange={event => incluir(event.target.checked)}/> Incluir las gráficas con el diseño elegido</label>
     </fieldset>
     <Indicadores resumen={reporte.resumen}/>
-    {reporte.contexto && <p className="coordinator-state-note">La descarga incluye el contexto actual de la cuenta en una sección aparte y {reporte.fichas.length} fichas con detalle consultable de las {reporte.filas.length} visitas elegidas.</p>}
+    {reporte.contexto && <p className="coordinator-state-note">La descarga incluye el contexto actual de la cuenta en una sección aparte y {reporte.fichas.length} {singularPlural(reporte.fichas.length, 'ficha')} con detalle consultable de {reporte.filas.length} {singularPlural(reporte.filas.length, 'visita elegida', 'visitas elegidas')}.</p>}
     <dl className="coordinator-preview-criteria">{reporte.criterios.filter(([nombre]) => ['Tipo de consulta', 'Período', 'Meliponario', 'Trabajador', 'Ficha técnica'].includes(nombre)).map(([nombre, valor]) => <div key={nombre}><dt>{nombre}</dt><dd>{valor}</dd></div>)}</dl>
     <p className="coordinator-state-note">{reporte.nota}</p>
     <ReportDownloadButtons activo={formatoActivo} descargar={descargar}/>

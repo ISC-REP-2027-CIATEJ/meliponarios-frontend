@@ -9,7 +9,8 @@ function errorPerfil(error, escritura = false) {
       : escritura ? 'No se pudo confirmar el guardado. Vuelve a consultar tu perfil antes de repetirlo.'
         : 'No se pudo consultar tu perfil. Vuelve a intentar.';
   if (codigo) mensaje += ' Código: ' + codigo + '.';
-  return Object.assign(new Error(mensaje), { code: codigo || 'PROFILE_UNCONFIRMED' });
+  return Object.assign(new Error(mensaje), { code: codigo || 'PROFILE_UNCONFIRMED',
+    incierto: escritura && !['42501', '23514', '22023'].includes(codigo) });
 }
 export function crearPerfilApi(cliente, locks = globalThis.navigator?.locks) {
   const enCurso = new Map();
@@ -67,7 +68,9 @@ export function crearPerfilApi(cliente, locks = globalThis.navigator?.locks) {
           respuesta = await cliente.from('perfiles').update(cambios).eq('id', actor).select(CAMPOS_PERFIL).single().retry(false);
         } catch (error) { throw errorPerfil(error, true); }
         if (respuesta.error) throw errorPerfil(respuesta.error, true);
-        const perfil = normalizarPerfil(respuesta.data, actor);
+        let perfil;
+        try { perfil = normalizarPerfil(respuesta.data, actor); }
+        catch { throw errorPerfil(null, true); }
         await identidad(actor);
         return perfil;
       });
@@ -91,7 +94,8 @@ export function crearPerfilApi(cliente, locks = globalThis.navigator?.locks) {
             { get: false, head: false }).retry(false);
         } catch (error) { throw errorPerfil(error, true); }
         if (asociada.error || asociada.data !== ruta) throw errorPerfil(asociada.error, true);
-        return consultar(actor);
+        try { return await consultar(actor); }
+        catch { throw errorPerfil(null, true); }
       });
     },
     quitarFoto(actor) {
@@ -102,7 +106,9 @@ export function crearPerfilApi(cliente, locks = globalThis.navigator?.locks) {
           resultado = await cliente.rpc('quitar_mi_foto_perfil', {}, { get: false, head: false }).retry(false);
         } catch (error) { throw errorPerfil(error, true); }
         if (resultado.error) throw errorPerfil(resultado.error, true);
-        const perfil = await consultar(actor);
+        let perfil;
+        try { perfil = await consultar(actor); }
+        catch { throw errorPerfil(null, true); }
         if (perfil.foto !== null) throw errorPerfil(null, true);
         // La RPC desvincula la foto. No borrar un objeto que otra pestaña pueda estar usando.
         return perfil;

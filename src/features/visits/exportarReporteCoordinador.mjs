@@ -6,6 +6,7 @@ import { crearImagenesDeGraficas } from '../research/renderGraficas.mjs';
 import { filaCombinada, hojaGraficasExcel, tablaExcel, tituloExcel } from '../reports/reportExcel.mjs';
 import { crearDisenoPdf } from '../reports/reportPdf.mjs';
 import { coloresReporte as c } from '../reports/reportTheme.mjs';
+import { singularPlural } from '../reports/concordancia.mjs';
 
 const fuenteReporte = reporte => nombreConsultaVisitas(reporte.fuente);
 const areaReporte = reporte => reporte.rol === 4 ? 'TRABAJO DE CAMPO' : 'COORDINACIÓN DE CAMPO';
@@ -16,7 +17,7 @@ export function nombreReporteCoordinador(reporte, extension) {
   return `KaabMap_visitas_${reporte.rol === 4 ? 'trabajador' : 'coordinador'}_${reporte.fuente}_${reporte.alcance}_${reporte.filas.length}_${sello}.${extension}`;
 }
 
-const totalVisitas = reporte => `TOTAL DEL ALCANCE · ${reporte.filas.length} visitas · ${reporte.resumen.meliponarios} meliponarios`;
+const totalVisitas = reporte => `TOTAL DEL ALCANCE · ${reporte.filas.length} ${singularPlural(reporte.filas.length, 'visita')} · ${reporte.resumen.meliponarios} ${singularPlural(reporte.resumen.meliponarios, 'meliponario')}`;
 const notaFichas = 'Los indicadores de fichas representan su estado actual. No equivalen a visitas realizadas ni a aprobaciones ocurridas dentro del período.';
 const hojasActividad = {
   'Contexto actual de la cuenta': 'Contexto actual', 'Equipos actuales': 'Equipos',

@@ -67,7 +67,7 @@ function Dashboard({ user, route, reportes }) {
   const respuesta = lectura?.clave === clave ? lectura : null;
   const datos = respuesta?.datos || null;
   const cargando = !respuesta;
-  const expirada = datos && (consultaVencida === datos.snapshotId || Date.parse(datos.expiraEn) <= Date.now());
+  const expirada = datos && consultaVencida === clave;
   const registros = datos?.registros || SIN_REGISTROS;
   const opciones = useMemo(() => opcionesTerritoriales(registros, filtros), [registros, filtros]);
   const filtrados = useMemo(() => filtrarInventario(registros, filtros), [registros, filtros]);
@@ -89,9 +89,9 @@ function Dashboard({ user, route, reportes }) {
   }, [user.id, user.roleId, clave]);
   useEffect(() => {
     if (!datos) return;
-    const timer = setTimeout(() => marcarVencida(datos.snapshotId), Math.max(1, Date.parse(datos.expiraEn) - Date.now()));
+    const timer = setTimeout(() => marcarVencida(clave), Math.max(1, Date.parse(datos.expiraEn) - Date.now()));
     return () => clearTimeout(timer);
-  }, [datos]);
+  }, [clave, datos]);
   function refrescar() {
     if (ocupado.current) return;
     dialogo.current?.close(); setReporte(null); setError(''); setAviso('');

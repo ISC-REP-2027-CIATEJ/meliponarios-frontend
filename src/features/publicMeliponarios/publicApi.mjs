@@ -73,13 +73,14 @@ function normalizarImagenes(data, id) {
   }).sort((a, b) => a.posicion - b.posicion);
 }
 
-function urlFoto(value, origen) {
+function urlFoto(value, origen, ruta) {
   try {
     const base = new URL(origen);
     const url = new URL(value);
     const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-    return url.origin === base.origin && (url.protocol === 'https:' || (local && url.protocol === 'http:')) &&
-      url.pathname.startsWith('/storage/v1/object/sign/' + BUCKET + '/') ? url.href : null;
+    return url.origin === base.origin && !url.username && !url.password &&
+      (url.protocol === 'https:' || (local && url.protocol === 'http:')) &&
+      decodeURIComponent(url.pathname) === '/storage/v1/object/sign/' + BUCKET + '/' + ruta ? url.href : null;
   } catch { return null; }
 }
 
@@ -133,7 +134,7 @@ export function crearApiPublica(client, { origenAlmacenamiento = '' } = {}) {
       if (!Array.isArray(firmas)) throw invalido();
       const fotos = imagenes.flatMap(row => {
         const firma = firmas.find(item => item.path === row.ruta && !item.error);
-        const url = firma && urlFoto(firma.signedUrl, origenAlmacenamiento);
+        const url = firma && urlFoto(firma.signedUrl, origenAlmacenamiento, row.ruta);
         return url ? [{ id: row.id, posicion: row.posicion, descripcion: row.descripcion, url }] : [];
       });
       // Una reserva sin archivo subido no impide consultar la ficha ni las demás imágenes.

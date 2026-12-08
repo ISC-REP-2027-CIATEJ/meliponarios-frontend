@@ -3,6 +3,7 @@ import { crearImagenesGraficas } from './renderGraficas.mjs';
 import { celdaExcel, filaCombinada, hojaGraficasExcel, tablaExcel, tituloExcel } from '../reports/reportExcel.mjs';
 import { crearDisenoPdf } from '../reports/reportPdf.mjs';
 import { coloresReporte as c } from '../reports/reportTheme.mjs';
+import { singularPlural } from '../reports/concordancia.mjs';
 
 const areaReporte = reporte => reporte.rol === 1 ? 'ADMINISTRACIÓN' : 'INVESTIGACIÓN';
 
@@ -50,7 +51,7 @@ export function prepararHojasExcel(reporte, imagenes = []) {
       columns: anchos.map(width => ({ width })), data: [
         tituloExcel(ejemplo + 'Inventario · Una fila por meliponario', 10),
         ...tablaExcel(encabezados, filasReporte(reporte), anchos, { numeroFormato: '#,##0' }), [],
-        filaCombinada(`TOTAL DEL ALCANCE · ${r.meliponarios} meliponarios · ${numero(r.cajas.total)} cajas registradas · ${numero(r.jobones.total)} jobones registrados`,
+        filaCombinada(`TOTAL DEL ALCANCE · ${r.meliponarios} ${singularPlural(r.meliponarios, 'meliponario')} · ${numero(r.cajas.total)} cajas registradas · ${numero(r.jobones.total)} jobones registrados`,
           10, { fontWeight: 'bold', backgroundColor: c.suave, height: 32 }),
       ],
     },
@@ -79,7 +80,7 @@ export async function crearPDF(reporte, fuenteBase64, imagenes) {
     imagenes ? Promise.resolve(imagenes) : crearImagenesGraficas(reporte),
   ]);
   pdf.parrafo('Generado: ' + instanteVisible(reporte.generado) + '  |  Consulta de datos: ' + instanteVisible(reporte.fechaConsulta));
-  pdf.parrafo(reporte.alcance + ' · ' + reporte.registros.length + ' meliponarios');
+  pdf.parrafo(reporte.alcance + ' · ' + reporte.registros.length + ' ' + singularPlural(reporte.registros.length, 'meliponario'));
   const r = reporte.resumen;
   pdf.indicadores(indicadoresInventario(r).map(([nombre, valor]) => [nombre, numero(valor)]), 5);
   pdf.subtitulo('Filtros aplicados');
@@ -97,7 +98,7 @@ export async function crearPDF(reporte, fuenteBase64, imagenes) {
       nombre: 'Inventario por meliponario', numericas: [3, 4], vacio: 'No hay meliponarios en el alcance seleccionado.',
       nota: 'Una fila por meliponario. Las especies incluyen sus conteos; los totales suman solo los datos registrados. * indica un total parcial por datos faltantes.',
     });
-  pdf.parrafo(`TOTAL · ${r.meliponarios} meliponarios · ${r.especies} especies · ${numero(r.cajas.total)} cajas registradas · ${numero(r.jobones.total)} jobones registrados`, { size: 10, tono: c.bosque });
+  pdf.parrafo(`TOTAL · ${r.meliponarios} ${singularPlural(r.meliponarios, 'meliponario')} · ${r.especies} ${singularPlural(r.especies, 'especie')} · ${numero(r.cajas.total)} cajas registradas · ${numero(r.jobones.total)} jobones registrados`, { size: 10, tono: c.bosque });
   pdf.parrafo(`Datos faltantes: ${r.cajas.faltantes} filas de especie en cajas; ${r.jobones.faltantes} en jobones. No se convierten cajas o jobones en abejas individuales.`);
   pdf.graficas(figuras, 'Gráficas de la consulta');
   return pdf.finalizar();

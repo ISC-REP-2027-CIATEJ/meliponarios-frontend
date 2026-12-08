@@ -1,3 +1,5 @@
+import { urlMedioEspecie } from '../adminSpecies/mediosEspecie.mjs';
+
 // Se llama con el cliente anónimo y una ficha que acaba de devolver la consulta pública.
 export function rutaFotoProducto(ruta) {
   return typeof ruta === 'string' && /^catalogo\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\.(?:jpe?g|png|webp)$/i.test(ruta) ? ruta : null;
@@ -29,7 +31,9 @@ export async function completarInventario(cliente, ficha) {
     return typeof nombre === 'string' && nombre.trim() ? [{ nombre,
       cientifico: typeof row.nombre_cientifico === 'string' ? row.nombre_cientifico : '',
       cajas: Number.isInteger(row.cantidad_cajas) ? row.cantidad_cajas : null,
-      jobones: Number.isInteger(row.cantidad_jobones) ? row.cantidad_jobones : null }] : [];
+      jobones: Number.isInteger(row.cantidad_jobones) ? row.cantidad_jobones : null,
+      ...(row.imagen_storage ? { imagen: urlMedioEspecie(cliente, row.especie_id, 'imagen', row.imagen_storage) } : {}),
+      ...(row.audio_storage ? { audio: urlMedioEspecie(cliente, row.especie_id, 'audio', row.audio_storage) } : {}) }] : [];
   });
   const productosPublicos = (oferta.value || []).filter(row => row.producto_activo === true &&
     typeof row.nombre === 'string' && row.nombre.trim() && ['disponible', 'bajo_pedido'].includes(row.estado))

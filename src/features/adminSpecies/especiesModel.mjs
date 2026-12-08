@@ -1,5 +1,6 @@
 import { validId } from '../territory/territoryApi.mjs';
 import { normalizar } from '../adminUsers/adminUsersModel.mjs';
+import { rutaMedioEspecie } from './mediosEspecie.mjs';
 
 export const ADMIN_ESPECIES_ROUTE = 'administracion/especies';
 export const ESPECIES_POR_PAGINA = 12;
@@ -35,8 +36,16 @@ export function normalizarEspecie(row) {
       ![row.fecha_creacion, row.fecha_actualizacion].every(d => typeof d === 'string' && Number.isFinite(Date.parse(d)))) {
     throw respuestaCatalogoInvalida();
   }
-  return Object.freeze({ id: row.id, nombre_cientifico: row.nombre_cientifico, nombre_comun: row.nombre_comun,
-    activo: row.activo, fecha_creacion: row.fecha_creacion, fecha_actualizacion: row.fecha_actualizacion });
+  const datos = { id: row.id, nombre_cientifico: row.nombre_cientifico, nombre_comun: row.nombre_comun,
+    activo: row.activo, fecha_creacion: row.fecha_creacion, fecha_actualizacion: row.fecha_actualizacion };
+  if (Object.hasOwn(row, 'imagen_storage') || Object.hasOwn(row, 'audio_storage')) {
+    for (const tipo of ['imagen', 'audio']) {
+      const campo = tipo + '_storage', ruta = row[campo];
+      if (ruta !== null && !rutaMedioEspecie(row.id, tipo, ruta)) throw respuestaCatalogoInvalida();
+      datos[campo] = ruta;
+    }
+  }
+  return Object.freeze(datos);
 }
 
 export function filtrarEspecies(rows, busqueda = '', estado = 'todas') {

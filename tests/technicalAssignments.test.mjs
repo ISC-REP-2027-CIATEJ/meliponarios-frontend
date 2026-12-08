@@ -32,7 +32,7 @@ function fixture({ role = 3, active = true, sessionId = actor, rows = [], assign
         const filtered = rows.filter(row => args.p_estado === 'pendientes' ? ['enviada', 'en_revision'].includes(row.estado) : row.estado === args.p_estado);
         return { data: { solicitudes: filtered.slice(args.p_offset, args.p_offset + args.p_limite), total: filtered.length, rol_id: 3, zonas: [{ id: zone, nombre: 'Zona' }] }, error: null };
       }
-      if (['coord_asignar_visita_tecnica', 'coord_cancelar_visita_tecnica'].includes(name)) return { data: assignment, error: null };
+      if (name === 'coord_cancelar_visita_tecnica') return { data: assignment, error: null };
       throw new Error(`RPC inesperada: ${name}`);
     },
   };
@@ -61,16 +61,15 @@ test('visitante sin sesión no consulta bandejas', async () => {
   assert.equal(f.calls.length, 0);
 });
 
-test('perfil inactivo no consulta ni asigna', async () => {
+test('perfil inactivo no consulta ni cancela', async () => {
   const f = fixture({ active: false });
   await assert.rejects(f.api.coordinator(actor), { code: 'ACCESS_DENIED' });
-  await assert.rejects(f.api.assign(actor, { meliponarioId: meliponario, trabajadorId: worker, motivo: reason }), { code: 'ACCESS_DENIED' });
+  await assert.rejects(f.api.cancel(actor, { asignacionId: assignment, motivo: reason }), { code: 'ACCESS_DENIED' });
   assert.equal(f.calls.length, 0);
 });
 
 test('trabajador no puede utilizar operaciones exclusivas del coordinador', async () => {
   const f = fixture({ role: 4 });
-  await assert.rejects(f.api.assign(actor, { meliponarioId: meliponario, trabajadorId: worker, motivo: reason }), { code: 'ACCESS_DENIED' });
   await assert.rejects(f.api.cancel(actor, { asignacionId: assignment, motivo: reason }), { code: 'ACCESS_DENIED' });
   assert.equal(f.calls.length, 0);
 });
@@ -136,23 +135,22 @@ test('estado técnico que el contrato no define se rechaza', async () => {
   await assert.rejects(f.api.coordinator(actor), { code: 'INVALID_RESPONSE' });
 });
 
-test('asigna con nombres de parámetros reales y motivo recortado', async () => {
+test('el adaptador carece del atajo de asignación retirado', () => {
   const f = fixture();
-  assert.equal(await f.api.assign(actor, { meliponarioId: meliponario, trabajadorId: worker, motivo: `  ${reason}  ` }), assignment);
-  assert.deepEqual(f.calls, [{ name: 'coord_asignar_visita_tecnica', args: { p_meliponario_id: meliponario, p_trabajador_id: worker, p_motivo: reason } }]);
+  assert.equal(f.api.assign, undefined);
 });
 
 test('identificadores o motivos inválidos no generan escrituras', async () => {
   const f = fixture();
-  for (const change of [{ trabajadorId: 'nombre' }, { meliponarioId: 'demo' }, { motivo: 'corto' }, { motivo: 'a'.repeat(1001) }]) {
-    await assert.rejects(f.api.assign(actor, { meliponarioId: meliponario, trabajadorId: worker, motivo: reason, ...change }), { code: 'INVALID_INPUT' });
+  for (const change of [{ asignacionId: 'demo' }, { motivo: 'corto' }, { motivo: 'a'.repeat(1001) }]) {
+    await assert.rejects(f.api.cancel(actor, { asignacionId: assignment, motivo: reason, ...change }), { code: 'INVALID_INPUT' });
   }
   assert.equal(f.calls.length, 0);
 });
 
 test('la denegación territorial del servidor se respeta', async () => {
   const f = fixture({ handler: () => ({ data: null, error: { code: '42501', message: 'Fuera de zona' } }) });
-  await assert.rejects(f.api.assign(actor, { meliponarioId: meliponario, trabajadorId: worker, motivo: reason }), { code: 'ACCESS_DENIED' });
+  await assert.rejects(f.api.cancel(actor, { asignacionId: assignment, motivo: reason }), { code: 'ACCESS_DENIED' });
   assert.equal(f.calls.length, 1);
 });
 
@@ -163,18 +161,18 @@ test('servicio ausente produce un error explícito', async () => {
 
 test('pérdida de conexión durante escritura exige verificar sin reintento automático', async () => {
   const f = fixture({ handler: () => { throw new TypeError('Failed to fetch'); } });
-  await assert.rejects(f.api.assign(actor, { meliponarioId: meliponario, trabajadorId: worker, motivo: reason }), { code: 'RESULT_UNKNOWN', uncertain: true });
+  await assert.rejects(f.api.cancel(actor, { asignacionId: assignment, motivo: reason }), { code: 'RESULT_UNKNOWN', uncertain: true });
   assert.equal(f.calls.length, 1);
 });
 
 test('UUID ausente en una escritura no se interpreta como confirmación', async () => {
   const f = fixture({ handler: () => ({ data: null, error: null }) });
-  await assert.rejects(f.api.assign(actor, { meliponarioId: meliponario, trabajadorId: worker, motivo: reason }), { code: 'RESULT_UNKNOWN', uncertain: true });
+  await assert.rejects(f.api.cancel(actor, { asignacionId: assignment, motivo: reason }), { code: 'RESULT_UNKNOWN', uncertain: true });
 });
 
 test('cancelación utiliza el identificador de asignación y verifica su respuesta', async () => {
   const f = fixture();
-  await f.api.cancel(actor, { asignacionId: assignment, motivo: reason });
+  await f.api.cancel(actor, { asignacionId: assignment, motivo: `  ${reason}  ` });
   assert.deepEqual(f.calls, [{ name: 'coord_cancelar_visita_tecnica', args: { p_asignacion_id: assignment, p_motivo: reason } }]);
   const other = fixture({ handler: () => ({ data: id(90), error: null }) });
   await assert.rejects(other.api.cancel(actor, { asignacionId: assignment, motivo: reason }), { code: 'RESULT_UNKNOWN', uncertain: true });
