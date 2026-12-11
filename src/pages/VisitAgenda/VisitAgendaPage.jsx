@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { OwnerHeader } from '../../components/ClientNavigation';
 import { supabase, comprobarConfiguracion } from '../../lib/supabase';
-import { crearVisitasApi } from '../../features/visits/visitasApi.mjs';
-import { avanzar, fechaVisible, instanteVisible, horaVisible, hoyMexico, ordenarAcontecimientos, rangoVisible, sumarDias, tiposVisita } from '../../features/visits/fechasVisita.mjs';
+import { crearVisitasApi } from '../../features/visits/visitsApi.mjs';
+import { avanzar, fechaVisible, instanteVisible, horaVisible, hoyMexico, ordenarAcontecimientos, rangoVisible, sumarDias, tiposVisita } from '../../features/visits/visitDates.mjs';
 import AccessState from '../../components/AccessState';
 import WorkspaceHeader from '../../components/WorkspaceHeader';
 import { RecordFacts, RecordNote, RecordState } from '../../components/RecordDetails';

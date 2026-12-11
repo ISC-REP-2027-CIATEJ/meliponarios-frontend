@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createClient } from '@supabase/supabase-js';
 import { crearMfaApi } from '../src/features/auth/mfaApi.mjs';
-import { crearSesionSegura } from '../src/features/auth/sesionSegura.mjs';
+import { crearSesionSegura } from '../src/features/auth/secureSession.mjs';
 
 test('contrato con el SDK instalado: alta, QR, reto, verificación, renovación y perfil', async () => {
   // Proveedor HTTP completamente simulado. Ninguna petición sale de este adaptador.

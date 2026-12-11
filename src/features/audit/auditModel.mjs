@@ -1,5 +1,5 @@
 import { validId } from '../territory/territoryApi.mjs';
-import { fechaValida, hoyMexico, sumarDias } from '../visits/fechasVisita.mjs';
+import { fechaValida, hoyMexico, sumarDias } from '../visits/visitDates.mjs';
 
 export const TAMANO_PAGINA = 50;
 export const MAXIMO_EXPORTACION = 10000;

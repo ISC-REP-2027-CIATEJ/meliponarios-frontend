@@ -1,5 +1,5 @@
 import { isCliente } from './model.js';
-import { presentacionProducto } from './productos.js';
+import { presentacionProducto } from './products.js';
 
 function puntoValido(value) {
   return Array.isArray(value) && value.length === 2 && value.every(n => typeof n === 'number' && Number.isFinite(n)) && Math.abs(value[0]) <= 90 && Math.abs(value[1]) <= 180;
@@ -18,7 +18,7 @@ export function crearPuntosPropios(registros, user, catalogo) {
     nombre: record.nombre || 'Borrador sin nombre',
     municipio: catalogo.municipios.find(item => item.id === record.municipioId)?.nombre || 'Municipio por completar',
     descripcion: record.descripcion || 'Este registro pertenece a tu cuenta y todavía no está aprobado para consulta pública.',
-    imagen: 'sendero.png', // Ilustración ya existente, no fotografía del registro del cliente.
+    imagen: 'trail.png', // Ilustración ya existente, no fotografía del registro del cliente.
     coordenadas: [...record.coordenadas],
     especies: record.abejas.map(bee => catalogo.abejas.find(item => item.id === bee.tipoId)?.nombre).filter(Boolean),
     productos: [...new Set((record.productos ?? []).map(producto => [producto.nombre, presentacionProducto(producto)].filter(Boolean).join(' · ')))],

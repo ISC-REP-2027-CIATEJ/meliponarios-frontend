@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { abrirRegistroPropio } from '../../features/ownerMeliponarios/privateMap';
-import { ofertasPublicas } from '../../features/publicMeliponarios/PublicBrowseControls';
+import { ofertasPublicas } from '../../features/publicMeliponarios/publicBrowseFilters.mjs';
 import Icon from '../Explore/Icon';
 import { dentroDelArea } from '../Explore/exploreResults.mjs';
 import MapCanvas from './MapCanvas';

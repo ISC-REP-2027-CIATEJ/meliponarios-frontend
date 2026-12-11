@@ -1,12 +1,12 @@
 import { useImperativeHandle, useRef, useState } from 'react';
 import Icon from '../Explore/Icon';
-import { categoriasProducto, crearProducto, imagenesProducto, normalizarProducto, presentacionProducto, tiposProducto, unidadesProducto, validarProducto } from '../../features/ownerMeliponarios/productos';
+import { categoriasProducto, crearProducto, imagenesProducto, normalizarProducto, presentacionProducto, tiposProducto, unidadesProducto, validarProducto } from '../../features/ownerMeliponarios/products';
 
 const button = 'km-button';
 
 export function ProductImage({ imageId, name = '', small = false }) {
   const file = imagenesProducto[imageId];
-  return file ? <img src={`${import.meta.env.BASE_URL}images/detalle/${file}`} alt={`Imagen ilustrativa de catálogo para ${name}`} className={`block w-full rounded-2xl object-cover ${small ? 'aspect-square' : 'aspect-[4/3]'}`}/> : <div role="img" aria-label="Ilustración de producto de catálogo" className={`grid w-full place-items-center rounded-2xl bg-[#edf2e4] text-[#9d7b2c] ${small ? 'aspect-square' : 'aspect-[4/3]'}`}><Icon name="bag" size={small ? 30 : 58}/></div>;
+  return file ? <img src={`${import.meta.env.BASE_URL}images/details/${file}`} alt={`Imagen ilustrativa de catálogo para ${name}`} className={`block w-full rounded-2xl object-cover ${small ? 'aspect-square' : 'aspect-[4/3]'}`}/> : <div role="img" aria-label="Ilustración de producto de catálogo" className={`grid w-full place-items-center rounded-2xl bg-[#edf2e4] text-[#9d7b2c] ${small ? 'aspect-square' : 'aspect-[4/3]'}`}><Icon name="bag" size={small ? 30 : 58}/></div>;
 }
 
 export default function OwnerProducts({ value = [], onChange, onDirty, readOnly, editorRef }) {

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { crearCatalogoEspecies } from '../src/features/adminSpecies/especiesApi.mjs';
-import { filtrarEspecies, normalizarEspecie, prepararNombresEspecie } from '../src/features/adminSpecies/especiesModel.mjs';
-import { adminLocal, crearEntornoLocal, especiesLocales, idLocal } from './fixtures/especiesCercanos.mjs';
+import { crearCatalogoEspecies } from '../src/features/adminSpecies/speciesApi.mjs';
+import { filtrarEspecies, normalizarEspecie, prepararNombresEspecie } from '../src/features/adminSpecies/speciesModel.mjs';
+import { adminLocal, crearEntornoLocal, especiesLocales, idLocal } from './fixtures/nearbySpecies.mjs';
 
 function entorno() { const e = crearEntornoLocal(); return { ...e, api: crearCatalogoEspecies(e.cliente) }; }
 const nombres = { nombreCientifico: '  Nombre científico local  ', nombreComun: '  ' };
@@ -245,7 +245,7 @@ test('si la asociación falla después de crear, se bloquea el formulario y no s
 });
 
 test('el tipo de archivo se deduce de la extensión solo cuando el sistema no informa tipo', async () => {
-  const { tipoArchivoEspecie } = await import('../src/features/adminSpecies/mediosEspecie.mjs');
+  const { tipoArchivoEspecie } = await import('../src/features/adminSpecies/speciesMedia.mjs');
   assert.deepEqual(tipoArchivoEspecie('audio', new File(['a'], 'pronunciacion.m4a')), { mime: 'audio/mp4', extension: 'm4a' });
   assert.deepEqual(tipoArchivoEspecie('audio', new File(['a'], 'nombre.mp3', { type: 'audio/mp3' })), { mime: 'audio/mpeg', extension: 'mp3' });
   assert.equal(tipoArchivoEspecie('audio', new File(['a'], 'nombre.mp3', { type: 'text/plain' })), null);

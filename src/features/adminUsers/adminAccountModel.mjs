@@ -1,4 +1,4 @@
-import { versionesRegistro } from '../auth/registroCuenta.mjs';
+import { versionesRegistro } from '../auth/accountRegistration.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const nuevaCuentaAdmin = () => ({ nombre: '', apellidos: '', telefono: '', email: '', roleId: '', active: true,

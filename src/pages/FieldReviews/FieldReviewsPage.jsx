@@ -10,7 +10,7 @@ import { useReviewPhotos } from './useReviewPhotos';
 import WorkspaceHeader from '../../components/WorkspaceHeader';
 import AccessState from '../../components/AccessState';
 import { RecordFacts, RecordNote } from '../../components/RecordDetails';
-import { instanteVisible } from '../../features/visits/fechasVisita.mjs';
+import { instanteVisible } from '../../features/visits/visitDates.mjs';
 import './FieldReviewsPage.css';
 
 const button = 'km-button';

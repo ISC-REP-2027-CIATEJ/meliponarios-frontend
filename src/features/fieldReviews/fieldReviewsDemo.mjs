@@ -6,8 +6,8 @@ const BEECHEII = '33333333-3333-4333-8333-333333333333';
 const NANNOTRIGONA = '44444444-4444-4444-8444-444444444444';
 const photos = [
   { id: 'foto-a', src: '/images/meliponarios/palapa.png', descripcion: 'Ejemplo de vista general' },
-  { id: 'foto-b', src: '/images/meliponarios/cajas.png', descripcion: 'Ejemplo de cajas tecnificadas' },
-  { id: 'foto-c', src: '/images/meliponarios/sendero.png', descripcion: 'Ejemplo del entorno' },
+  { id: 'foto-b', src: '/images/meliponarios/boxes.png', descripcion: 'Ejemplo de cajas tecnificadas' },
+  { id: 'foto-c', src: '/images/meliponarios/trail.png', descripcion: 'Ejemplo del entorno' },
 ];
 
 export function createReviewDemo() {

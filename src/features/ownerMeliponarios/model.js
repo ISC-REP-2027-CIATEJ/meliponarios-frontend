@@ -1,7 +1,7 @@
 // Modelo LOCAL de la interfaz. No es un contrato de base de datos.
 // El almacenamiento del navegador permite ensayar borradores y solicitudes;
 // enviado_demo no envía datos al centro ni constituye una aprobación pública.
-import { normalizarProducto, validarProducto } from './productos.js';
+import { normalizarProducto, validarProducto } from './products.js';
 const PREFIJO = 'kaabmap:meliponarios-propios:demo:v1:';
 const texto = value => typeof value === 'string' ? value.trim() : '';
 

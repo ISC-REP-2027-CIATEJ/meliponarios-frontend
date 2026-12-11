@@ -7,7 +7,7 @@ import { supabase, comprobarConfiguracion } from '../../lib/supabase';
 import { crearAuditoriaApi } from '../../features/audit/auditApi.mjs';
 import { ACCIONES_AUDITORIA, cambiosEvento, nombreAccion, nombreEntidad, nombreLegible, nombreRol,
   periodoAuditoria, validarFiltrosAuditoria, valorCambio } from '../../features/audit/auditModel.mjs';
-import { fechaValida, fechaVisible, hoyMexico, instanteVisible } from '../../features/visits/fechasVisita.mjs';
+import { fechaValida, fechaVisible, hoyMexico, instanteVisible } from '../../features/visits/visitDates.mjs';
 import './AuditPage.css';
 
 const apiReal = crearAuditoriaApi(supabase);
@@ -127,7 +127,7 @@ export function AuditPanel({ usuario, api = apiReal }) {
     irPagina(antes => antes + (siguiente ? 1 : -1));
   }
   async function guardarArchivo(datosReporte, control) {
-    const { descargarAuditoria } = await import('../../features/audit/exportarAuditoria.mjs');
+    const { descargarAuditoria } = await import('../../features/audit/auditExport.mjs');
     await descargarAuditoria(datosReporte, () => api.autorizar(usuario), control.signal);
     if (!control.signal.aborted) informar('Archivo listo. Revisa las descargas de tu navegador.');
   }

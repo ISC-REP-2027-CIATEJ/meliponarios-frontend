@@ -1,4 +1,4 @@
-import { estadosOperativos } from '../ownerMeliponarios/estadoOperativo.mjs';
+import { estadosOperativos } from '../ownerMeliponarios/operationalStatus.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const texto = value => typeof value === 'string' ? value : '';

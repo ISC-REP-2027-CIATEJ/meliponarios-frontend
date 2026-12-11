@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
-import { leerFotosRevision } from '../../features/fieldReviews/fotosRevision.mjs';
+import { leerFotosRevision } from '../../features/fieldReviews/reviewPhotos.mjs';
 
 export function useReviewPhotos(record, habilitada) {
   const [lectura, guardar] = useState(null);

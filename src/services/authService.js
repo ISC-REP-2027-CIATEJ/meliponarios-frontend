@@ -1,7 +1,7 @@
 import { supabase, comprobarConfiguracion, supabaseConfigurado } from '../lib/supabase';
-import { registrarCuenta } from '../features/auth/registroCuenta.mjs';
+import { registrarCuenta } from '../features/auth/accountRegistration.mjs';
 import { crearMfaApi } from '../features/auth/mfaApi.mjs';
-import { crearSesionSegura } from '../features/auth/sesionSegura.mjs';
+import { crearSesionSegura } from '../features/auth/secureSession.mjs';
 
 export const hasBackend = supabaseConfigurado;
 export const mfaApi = supabase ? crearMfaApi(supabase) : null;
