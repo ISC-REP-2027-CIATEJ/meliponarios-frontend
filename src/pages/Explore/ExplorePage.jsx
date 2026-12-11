@@ -2,7 +2,8 @@ import EstadoOperativoTag from '../../features/publicMeliponarios/OperationalSta
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ClientRegistrationButton, OwnerHeader } from '../../components/ClientNavigation';
 import { filtrosIniciales } from '../../data/filters';
-import { OfertaTag, PublicFilters, PublicSearch, filtrarVistaPublica, ofertasPublicas } from '../../features/publicMeliponarios/PublicBrowseControls';
+import { OfertaTag, PublicFilters, PublicSearch } from '../../features/publicMeliponarios/PublicBrowseControls';
+import { filtrarVistaPublica, ofertasPublicas } from '../../features/publicMeliponarios/publicBrowseFilters.mjs';
 import { usePublicMeliponarios } from '../../features/publicMeliponarios/usePublicMeliponarios';
 import PublicPhoto from '../../features/publicMeliponarios/PublicPhoto';
 import ExploreMap from '../Map/MapPage';
