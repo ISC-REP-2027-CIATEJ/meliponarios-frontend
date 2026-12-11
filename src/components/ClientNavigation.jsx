@@ -1,18 +1,18 @@
 import { useContext, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ADMIN_CREATE_ACCOUNT_ROUTE, ADMIN_USERS_ROUTE, isAdminUser } from '../features/adminUsers/adminUsersModel.mjs';
-import { ADMIN_ESPECIES_ROUTE } from '../features/adminSpecies/especiesModel.mjs';
-import { ADMIN_MANUAL_ROUTE } from '../features/adminManual/manualUsuario.mjs';
+import { ADMIN_ESPECIES_ROUTE } from '../features/adminSpecies/speciesModel.mjs';
+import { ADMIN_MANUAL_ROUTE } from '../features/adminManual/userManual.mjs';
 import { SEGURIDAD_ROUTE } from '../features/auth/mfaModel.mjs';
 import { FIELD_REVIEWS_ROUTE } from '../features/fieldReviews/fieldReviewsModel.mjs';
 import { isCliente } from '../features/ownerMeliponarios/model';
 import { esRutaCliente } from '../features/ownerMeliponarios/routes';
 import { PERFIL_ROUTE } from '../features/profile/profileModel.mjs';
 import { ADMIN_COVERAGE_ROUTE } from '../features/territory/territoryCoverageModel.mjs';
-import { esInvestigador, esRutaInvestigacion } from '../features/research/inventarioModel.mjs';
+import { esInvestigador, esRutaInvestigacion } from '../features/research/inventoryModel.mjs';
 import { esRutaReportes, rutaReportes } from '../features/reports/reportRoutes.mjs';
 import Icon from '../pages/Explore/Icon';
-import logoKaabMap from '../assets/marca/kaabmap-logo.png';
+import logoKaabMap from '../assets/brand/kaabmap-logo.png';
 import ProfileAvatar from './ProfileAvatar';
 import { NavigationRoute } from './navigationRoute';
 

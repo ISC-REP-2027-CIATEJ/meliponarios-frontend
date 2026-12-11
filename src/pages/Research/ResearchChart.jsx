@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { colorCategoria, TIPOS_GRAFICA } from '../../features/research/researchCharts.mjs';
-import { numero } from '../../features/research/inventarioModel.mjs';
+import { numero } from '../../features/research/inventoryModel.mjs';
 
 function rutaPastel(inicio, proporcion) {
   if (proporcion >= 1 - 1e-9) return 'M 100 20 A 80 80 0 1 1 100 180 A 80 80 0 1 1 100 20 Z';

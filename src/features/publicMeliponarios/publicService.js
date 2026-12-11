@@ -1,9 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
 import { comprobarConfiguracion } from '../../lib/supabase';
 import { crearApiPublica, crearClienteLecturaPublica } from './publicApi.mjs';
-import { crearApiCercanos } from './cercanosApi.mjs';
+import { crearApiCercanos } from './nearbyApi.mjs';
 
-import { completarInventario, completarListado, rutaFotoProducto } from './inventarioPublico.mjs';
+import { completarInventario, completarListado, rutaFotoProducto } from './publicInventory.mjs';
 
 let cliente;
 let api;

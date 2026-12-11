@@ -1,14 +1,14 @@
-import EstadoOperativoTag from '../../features/publicMeliponarios/EstadoOperativoTag';
+import EstadoOperativoTag from '../../features/publicMeliponarios/OperationalStatusTag';
 import { useEffect, useRef, useState } from 'react';
 import { OwnerHeader } from '../../components/ClientNavigation';
 import { OfertaTag } from '../../features/publicMeliponarios/PublicBrowseControls';
 import { enlaceTelefono } from '../../features/publicMeliponarios/publicApi.mjs';
 import { usePublicFicha } from '../../features/publicMeliponarios/usePublicMeliponarios';
-import FotoProductoPublico from '../../features/publicMeliponarios/FotoProductoPublico';
+import FotoProductoPublico from '../../features/publicMeliponarios/PublicProductPhoto';
 import PublicGallery from '../../features/publicMeliponarios/PublicGallery';
 import Icon from '../Explore/Icon';
 import LocationMap from './LocationMap';
-import EspeciesPublicas from './EspeciesPublicas';
+import EspeciesPublicas from './PublicSpecies';
 import './DetailPage.css';
 
 const panel = 'km-panel km-inset';

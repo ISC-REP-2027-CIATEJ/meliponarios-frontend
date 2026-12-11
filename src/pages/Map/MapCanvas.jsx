@@ -1,7 +1,7 @@
 import { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { limitesPeninsula } from '../../data/ubicacionesDemo';
+import { limitesPeninsula } from '../../data/demoLocations';
 import { mismaArea } from '../Explore/exploreResults.mjs';
 import { mapConfig } from './mapConfig';
 import './MapPage.css';

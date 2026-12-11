@@ -1,5 +1,5 @@
-import { fechaVisible } from '../../features/visits/fechasVisita.mjs';
-import { etiquetaVisita } from '../../features/visits/reporteCoordinadorModel.mjs';
+import { fechaVisible } from '../../features/visits/visitDates.mjs';
+import { etiquetaVisita } from '../../features/visits/coordinatorReportModel.mjs';
 
 const numero = n => n === null ? 'Sin dato' : new Intl.NumberFormat('es-MX').format(n);
 const etapas = { primera_visita_pendiente: 'Primera visita pendiente', captura_tecnica: 'Captura técnica', revision_tecnica: 'Revisión técnica', correccion_solicitada: 'Corrección solicitada', verificado: 'Verificado técnicamente' };

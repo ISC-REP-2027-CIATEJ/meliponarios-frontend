@@ -1,12 +1,12 @@
-import { panelCoordinacion } from '../../features/technicalAssignments/bandejaCoordinacion.mjs';
+import { panelCoordinacion } from '../../features/technicalAssignments/coordinationInbox.mjs';
 import VisitWorkflow, { Asignar, Revision, Publicacion } from './VisitWorkflow';
-import SeguimientosPanel from './SeguimientosPanel';
+import SeguimientosPanel from './FollowUpsPanel';
 import { useEffect, useRef, useState } from 'react';
 import { OwnerHeader } from '../../components/ClientNavigation';
 import WorkspaceHeader from '../../components/WorkspaceHeader';
 import AccessState from '../../components/AccessState';
 import { RecordFacts, RecordNote, RecordState } from '../../components/RecordDetails';
-import { instanteVisible, ordenarAcontecimientos } from '../../features/visits/fechasVisita.mjs';
+import { instanteVisible, ordenarAcontecimientos } from '../../features/visits/visitDates.mjs';
 import { supabase } from '../../lib/supabase';
 import { crearFlujoVisitas } from '../../features/technicalAssignments/visitWorkflow.mjs';
 import {

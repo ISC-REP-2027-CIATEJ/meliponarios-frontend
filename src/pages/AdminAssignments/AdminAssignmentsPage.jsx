@@ -1,6 +1,6 @@
 import WorkspaceHeader from '../../components/WorkspaceHeader';
 import { RecordFacts, RecordNote } from '../../components/RecordDetails';
-import { ordenarAcontecimientos } from '../../features/visits/fechasVisita.mjs';
+import { ordenarAcontecimientos } from '../../features/visits/visitDates.mjs';
 import AccessState from '../../components/AccessState';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { OwnerHeader } from '../../components/ClientNavigation';

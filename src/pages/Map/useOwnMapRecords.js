@@ -12,7 +12,7 @@ export function useOwnMapRecords(user, sessionReady) {
     let request = 0;
     function refresh() {
       const current = ++request;
-      import('../../features/ownerMeliponarios/catalogos').then(module => module.obtenerCatalogosRegistro()).then(catalog => {
+      import('../../features/ownerMeliponarios/catalogs').then(module => module.obtenerCatalogosRegistro()).then(catalog => {
         const records = leerRegistros(userId);
         if (active && current === request) setState({ownerId:userId, records, catalog, error:''});
       }).catch(error => { if (active && current === request) setState({ownerId:userId,records:EMPTY,catalog:null,error:error.message || 'No pudimos recuperar tus registros locales.'}); });

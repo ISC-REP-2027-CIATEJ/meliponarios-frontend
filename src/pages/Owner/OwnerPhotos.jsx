@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Icon from '../Explore/Icon';
-import { MAX_FOTOS } from '../../features/ownerMeliponarios/fotosSupabase.mjs';
-import { prepararFoto } from '../../features/ownerMeliponarios/prepararFoto.mjs';
-import { eliminarFotoPropia, obtenerFotosPropias, subirFotoPropia } from '../../features/ownerMeliponarios/fotosRemotas';
+import { MAX_FOTOS } from '../../features/ownerMeliponarios/supabasePhotos.mjs';
+import { prepararFoto } from '../../features/ownerMeliponarios/preparePhoto.mjs';
+import { eliminarFotoPropia, obtenerFotosPropias, subirFotoPropia } from '../../features/ownerMeliponarios/remotePhotos';
 
 const button = 'km-button';
 const primary = 'km-button km-button--primary';

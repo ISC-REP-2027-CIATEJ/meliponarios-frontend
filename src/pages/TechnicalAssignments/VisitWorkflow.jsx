@@ -1,13 +1,13 @@
-import ConsultaVisitaTecnica from './ConsultaVisitaTecnica';
+import ConsultaVisitaTecnica from './TechnicalVisitView';
 import WorkspaceHeader from '../../components/WorkspaceHeader';
 import { RecordFacts, RecordNote, RecordState } from '../../components/RecordDetails';
-import { fechaVisible } from '../../features/visits/fechasVisita.mjs';
+import { fechaVisible } from '../../features/visits/visitDates.mjs';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { comprobarConfiguracion, supabase } from '../../lib/supabase';
 import { servicioEquipos } from '../../features/territory/territoryService';
 import { crearFlujoVisitas } from '../../features/technicalAssignments/visitWorkflow.mjs';
 import { obtenerFichaPublica } from '../../features/publicMeliponarios/publicService';
-import { TIPOS_VISITA, tiposPermitidos } from '../../features/technicalAssignments/complementosVisitaModel.mjs';
+import { TIPOS_VISITA, tiposPermitidos } from '../../features/technicalAssignments/visitSupplementsModel.mjs';
 import { etiquetasPersonal } from '../../features/territory/workTeamModel.mjs';
 
 const flujo = crearFlujoVisitas(supabase);

@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase, comprobarConfiguracion } from '../../lib/supabase';
-import { crearReportesTrabajadorApi } from '../../features/visits/reporteTrabajadorApi.mjs';
-import { crearReportesCoordinadorApi } from '../../features/visits/reporteCoordinadorApi.mjs';
-import { crearActividadApi } from '../../features/visits/reporteActividadApi.mjs';
-import { graficasTecnicas } from '../../features/visits/reporteActividadModel.mjs';
-import { singularPlural } from '../../features/reports/concordancia.mjs';
+import { crearReportesTrabajadorApi } from '../../features/visits/workerReportApi.mjs';
+import { crearReportesCoordinadorApi } from '../../features/visits/coordinatorReportApi.mjs';
+import { crearActividadApi } from '../../features/visits/activityReportApi.mjs';
+import { graficasTecnicas } from '../../features/visits/activityReportModel.mjs';
+import { singularPlural } from '../../features/reports/concordance.mjs';
 import { ContextoActividad, FichasActividad } from './ActivityDetails';
-import { fechaVisible, instanteVisible } from '../../features/visits/fechasVisita.mjs';
+import { fechaVisible, instanteVisible } from '../../features/visits/visitDates.mjs';
 import {
   columnasReporteVisitas, crearReporteCoordinador, FILTROS_REPORTE_VISITAS,
   filtrarVisitasReporte, GRAFICAS_REPORTE_VISITAS, GRAFICAS_REPORTE_TRABAJADOR, graficasVisitas, opcionesFiltrosVisitas,
   periodoVisitas, resumenVisitas, validarConsultaVisitas, valoresVisitaReporte, indicadoresVisitas,
-} from '../../features/visits/reporteCoordinadorModel.mjs';
+} from '../../features/visits/coordinatorReportModel.mjs';
 import ResearchChart from '../Research/ResearchChart';
 import '../Research/ResearchDashboardPage.css';
 import '../VisitAgenda/CoordinatorVisitReport.css';
@@ -223,7 +223,7 @@ function VistaPrevia({ contexto, cerrar }) {
     if (ocupado.current) return;
     ocupado.current = true; trabajando(formato); avisar(''); informar('');
     try {
-      const { exportarReporteCoordinador } = await import('../../features/visits/exportarReporteCoordinador.mjs');
+      const { exportarReporteCoordinador } = await import('../../features/visits/coordinatorReportExport.mjs');
       await exportarReporteCoordinador(reporte, formato, () => apis[reporte.rol].autorizar(reporte.actor));
       informar('El archivo está listo. Revisa las descargas de tu navegador.');
     } catch (fallo) { avisar(fallo.message || 'No se pudo preparar el archivo. Vuelve a intentar.'); }

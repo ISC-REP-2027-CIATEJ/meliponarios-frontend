@@ -1,14 +1,14 @@
-import EstadoOperativoTag from '../../features/publicMeliponarios/EstadoOperativoTag';
+import EstadoOperativoTag from '../../features/publicMeliponarios/OperationalStatusTag';
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ClientRegistrationButton, OwnerHeader } from '../../components/ClientNavigation';
-import { filtrosIniciales } from '../../data/filtros';
+import { filtrosIniciales } from '../../data/filters';
 import { OfertaTag, PublicFilters, PublicSearch, filtrarVistaPublica, ofertasPublicas } from '../../features/publicMeliponarios/PublicBrowseControls';
 import { usePublicMeliponarios } from '../../features/publicMeliponarios/usePublicMeliponarios';
 import PublicPhoto from '../../features/publicMeliponarios/PublicPhoto';
 import ExploreMap from '../Map/MapPage';
 import { dentroDelArea, paginasNumeradas, TARJETAS_POR_PAGINA } from './exploreResults.mjs';
 import Icon from './Icon';
-import CercanosPanel from './CercanosPanel';
+import CercanosPanel from './NearbyPanel';
 import './ExplorePage.css';
 
 const formato = new Intl.NumberFormat('es-MX');

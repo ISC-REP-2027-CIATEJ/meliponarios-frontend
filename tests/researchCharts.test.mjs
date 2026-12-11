@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { crearInventarioEjemplo } from './fixtures/inventarioEjemplo.mjs';
-import { FILTROS_INICIALES, crearReporte, nombreArchivoReporte, resumirInventario } from '../src/features/research/inventarioModel.mjs';
+import { crearInventarioEjemplo } from './fixtures/sampleInventory.mjs';
+import { FILTROS_INICIALES, crearReporte, nombreArchivoReporte, resumirInventario } from '../src/features/research/inventoryModel.mjs';
 import { alcanceInicial, definirGraficas, graficasParaExportar, validarGraficas, GRAFICAS_INICIALES, TIPOS_GRAFICA } from '../src/features/research/researchCharts.mjs';
-import { filasReporte, prepararHojasExcel } from '../src/features/research/exportarInventario.mjs';
+import { filasReporte, prepararHojasExcel } from '../src/features/research/inventoryExport.mjs';
 const datos = () => crearInventarioEjemplo('2026-11-27T18:00:00Z');
 const filtros = { ...FILTROS_INICIALES };
 

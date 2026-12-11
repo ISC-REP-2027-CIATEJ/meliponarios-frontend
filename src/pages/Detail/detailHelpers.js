@@ -1,5 +1,5 @@
 export const imagenDetalle = (nombre) =>
-  `${import.meta.env.BASE_URL}images/detalle/${nombre}`;
+  `${import.meta.env.BASE_URL}images/details/${nombre}`;
 export const imagenSitio = (nombre) =>
   `${import.meta.env.BASE_URL}images/meliponarios/${nombre}`;
 // Las grabaciones del catálogo llegan como URL pública de Storage; las rutas

@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { codigoTotpValido, errorMfa, qrLocal, validarEstadoMfa } from '../src/features/auth/mfaModel.mjs';
 import { crearMfaApi } from '../src/features/auth/mfaApi.mjs';
-import { crearSesionSegura } from '../src/features/auth/sesionSegura.mjs';
-import { observarSesion } from '../src/features/auth/observarSesion.mjs';
-import { clienteMfa, factorTotp, DEMO_SECRET } from './fixtures/mfaCliente.mjs';
+import { crearSesionSegura } from '../src/features/auth/secureSession.mjs';
+import { observarSesion } from '../src/features/auth/sessionObserver.mjs';
+import { clienteMfa, factorTotp, DEMO_SECRET } from './fixtures/mfaClient.mjs';
 import { setTimeout as pausa } from 'node:timers/promises';
 
 function entorno(options) {

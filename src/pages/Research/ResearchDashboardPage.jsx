@@ -5,14 +5,14 @@ import { OwnerHeader } from '../../components/ClientNavigation';
 import ReportDownloadButtons from '../../components/ReportDownloadButtons';
 import Icon from '../Explore/Icon';
 import { supabase, comprobarConfiguracion } from '../../lib/supabase';
-import { crearInventarioApi } from '../../features/research/inventarioApi.mjs';
-import { singularPlural } from '../../features/reports/concordancia.mjs';
+import { crearInventarioApi } from '../../features/research/inventoryApi.mjs';
+import { singularPlural } from '../../features/reports/concordance.mjs';
 import ResearchChart from './ResearchChart';
 import {
   FILTROS_INICIALES, NOTA_METODOLOGICA, RUTA_INVENTARIO, ESTADOS,
   cambiarFiltro, crearReporte, esInvestigador, fechaVisible, filtrarInventario,
   instanteVisible, numero, opcionesTerritoriales, resumirInventario, sumarMedida, textoEstado,
-} from '../../features/research/inventarioModel.mjs';
+} from '../../features/research/inventoryModel.mjs';
 import { alcanceInicial, definirGraficas, GRAFICAS_INICIALES, TIPOS_GRAFICA } from '../../features/research/researchCharts.mjs';
 import './ResearchDashboardPage.css';
 
@@ -131,7 +131,7 @@ function Dashboard({ user, route, reportes }) {
     ocupado.current = true;
     setExportando(formato); setError('');
     try {
-      const { exportarReporte } = await import('../../features/research/exportarInventario.mjs');
+      const { exportarReporte } = await import('../../features/research/inventoryExport.mjs');
       await exportarReporte(reporte, formato, () => api.autorizarExportacion(reporte));
       setAviso('Se generó el reporte de ' + reporte.registros.length + ' ' + singularPlural(reporte.registros.length, 'meliponario') + '. Revisa las descargas de tu navegador.');
     } catch (error) { setError(error.message || 'No se pudo generar el archivo. Conservamos tu selección para que vuelvas a intentarlo.'); }

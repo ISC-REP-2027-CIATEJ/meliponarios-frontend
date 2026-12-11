@@ -1,5 +1,5 @@
 import { crearRecuperacion } from "../features/auth/passwordRecovery.mjs";
-import { crearConfirmacionCorreo, esRutaConfirmacion } from "../features/auth/confirmacionCorreo.mjs";
+import { crearConfirmacionCorreo, esRutaConfirmacion } from "../features/auth/emailConfirmation.mjs";
 import { createClient } from "@supabase/supabase-js";
 
 // Estas variables son públicas. Nunca poner una clave service_role aquí.

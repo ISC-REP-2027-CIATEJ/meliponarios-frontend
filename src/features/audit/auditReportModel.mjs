@@ -1,5 +1,5 @@
 import { cambiosEvento, nombreAccion, nombreEntidad, nombreLegible, nombreRol, valorCambio } from './auditModel.mjs';
-import { fechaVisible, instanteVisible } from '../visits/fechasVisita.mjs';
+import { fechaVisible, instanteVisible } from '../visits/visitDates.mjs';
 
 export const COLUMNAS_AUDITORIA = Object.freeze([
   'Fecha y hora', 'Responsable', 'Acción', 'Registro', 'Origen', 'Detalle',

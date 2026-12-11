@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { tieneGPS } from '../../features/research/inventarioModel.mjs';
+import { tieneGPS } from '../../features/research/inventoryModel.mjs';
 
 export default function ResearchMap({ registros }) {
   const contenedor = useRef(null);

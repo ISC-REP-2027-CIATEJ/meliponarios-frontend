@@ -3,9 +3,9 @@ import AccessState from '../../components/AccessState';
 import { OwnerHeader } from '../../components/ClientNavigation';
 import WorkspaceHeader from '../../components/WorkspaceHeader';
 import { isAdminUser } from '../../features/adminUsers/adminUsersModel.mjs';
-import { ADMIN_MANUAL_ROUTE, MANUAL_ARCHIVO, manualPublicado } from '../../features/adminManual/manualUsuario.mjs';
+import { ADMIN_MANUAL_ROUTE, MANUAL_ARCHIVO, manualPublicado } from '../../features/adminManual/userManual.mjs';
 
-const url = import.meta.env.BASE_URL + 'documentos/' + MANUAL_ARCHIVO;
+const url = import.meta.env.BASE_URL + 'documents/' + MANUAL_ARCHIVO;
 
 function Manual() {
   const [publicado, setPublicado] = useState(null);

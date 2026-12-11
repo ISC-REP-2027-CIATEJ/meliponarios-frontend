@@ -3,9 +3,9 @@ import AccessState from '../../components/AccessState';
 import { useEffect, useRef, useState } from 'react';
 import { OwnerHeader } from '../../components/ClientNavigation';
 import { isAdminUser } from '../../features/adminUsers/adminUsersModel.mjs';
-import { catalogoEspecies } from '../../features/adminSpecies/especiesService';
-import { ESPECIES_POR_PAGINA, filtrarEspecies, prepararNombresEspecie } from '../../features/adminSpecies/especiesModel.mjs';
-import { errorArchivoEspecie, mediosEspecie } from '../../features/adminSpecies/mediosEspecie.mjs';
+import { catalogoEspecies } from '../../features/adminSpecies/speciesService';
+import { ESPECIES_POR_PAGINA, filtrarEspecies, prepararNombresEspecie } from '../../features/adminSpecies/speciesModel.mjs';
+import { errorArchivoEspecie, mediosEspecie } from '../../features/adminSpecies/speciesMedia.mjs';
 import Icon from '../Explore/Icon';
 import './AdminSpeciesPage.css';
 
