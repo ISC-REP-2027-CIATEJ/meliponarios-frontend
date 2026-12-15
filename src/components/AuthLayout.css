@@ -32,3 +32,5 @@
   .km-auth-main { margin-top: -18px; align-content: start; padding-top: 0; }
 }
 .km-auth-brand .km-brand-mark { width: 52px; height: 52px; }
+.km-terms-link { color: var(--km-brand); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.km-terms-link:hover { color: var(--km-brand-hover); }

@@ -17,6 +17,7 @@ import { ADMIN_COVERAGE_ROUTE } from './features/territory/territoryCoverageMode
 import { esRutaCliente } from './features/ownerMeliponarios/routes';
 import { esInvestigador, esRutaInvestigacion } from './features/research/inventoryModel.mjs';
 import { esRutaReportes } from './features/reports/reportRoutes.mjs';
+import { TERMINOS_ROUTE } from './features/legal/termsRoute.mjs';
 import { useEffect, useRef, useState, useSyncExternalStore, lazy, Suspense } from 'react';
 import LoginPage from "./pages/Login/LoginPage";
 import RegisterPage from "./pages/Register/RegisterPage";
@@ -40,11 +41,12 @@ const OwnerMeliponariosPage = lazy(() => import('./pages/Owner/OwnerMeliponarios
 const ResearchDashboardPage = lazy(() => import('./pages/Research/ResearchDashboardPage'));
 const ReportsPage = lazy(() => import('./pages/Reports/ReportsPage'));
 const ProfilePage = lazy(() => import('./pages/Profile/ProfilePage'));
+const TermsPage = lazy(() => import('./pages/Legal/TermsPage'));
 
 function paginaActual() {
   const pagina = window.location.hash.slice(1);
   if (pagina === ADMIN_CREATE_ACCOUNT_ROUTE || pagina === ADMIN_MANUAL_ROUTE) return pagina;
-  return pagina === PERFIL_ROUTE || pagina === SEGURIDAD_ROUTE || pagina === ADMIN_ESPECIES_ROUTE || esRutaReportes(pagina) || esRutaInvestigacion(pagina) || pagina === 'administracion/bajas' || pagina === 'agenda-visitas' || pagina === 'administracion/productos' || pagina === 'territorio/equipos' || pagina === ADMIN_COVERAGE_ROUTE || pagina === 'campo/asignaciones-tecnicas' || pagina === 'administracion/asignaciones' || pagina === FIELD_REVIEWS_ROUTE || pagina === ADMIN_USERS_ROUTE || esRutaCliente(pagina) || ["explorar", "mapa", "register", "login"].includes(pagina) ||
+  return pagina === PERFIL_ROUTE || pagina === SEGURIDAD_ROUTE || pagina === ADMIN_ESPECIES_ROUTE || esRutaReportes(pagina) || esRutaInvestigacion(pagina) || pagina === 'administracion/bajas' || pagina === 'agenda-visitas' || pagina === 'administracion/productos' || pagina === 'territorio/equipos' || pagina === ADMIN_COVERAGE_ROUTE || pagina === 'campo/asignaciones-tecnicas' || pagina === 'administracion/asignaciones' || pagina === FIELD_REVIEWS_ROUTE || pagina === ADMIN_USERS_ROUTE || esRutaCliente(pagina) || ["explorar", "mapa", "register", "login", TERMINOS_ROUTE].includes(pagina) ||
     pagina.startsWith("meliponario/")
     ? pagina
     : "explorar";
@@ -138,6 +140,10 @@ function Paginas({ page, setPage }) {
     origen.current = desde;
     ir(`meliponario/${encodeURIComponent(id)}`);
   }
+
+  // Página pública de solo lectura: no consulta datos ni espera la sesión.
+  if (page === TERMINOS_ROUTE)
+    return <Suspense fallback={<main role="status" className="p-10">Cargando términos y condiciones…</main>}><TermsPage/></Suspense>;
 
   // Este bloqueo se evalúa antes de montar páginas que consulten datos.
   // Confirmación de correo y recuperación conservan su prioridad en App.

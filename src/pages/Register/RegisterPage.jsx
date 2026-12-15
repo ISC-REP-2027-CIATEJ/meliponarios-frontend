@@ -3,6 +3,7 @@ import AuthLayout from '../../components/AuthLayout';
 import { register } from '../../services/authService';
 import Icon from '../Explore/Icon';
 import { datosIniciales, validarCuenta, prepararCuenta } from './accountRegistration';
+import { TERMINOS_ROUTE } from '../../features/legal/termsRoute.mjs';
 
 export default function RegisterPage({ onLogin }) {
   const [datos, setDatos] = useState({ ...datosIniciales });
@@ -111,7 +112,7 @@ export default function RegisterPage({ onLogin }) {
                 className="mt-0.5 size-5 shrink-0 accent-bosque" checked={datos.consentimientoAceptado}
                 onChange={cambiarCampo} aria-invalid={Boolean(errores.consentimientoAceptado)}
                 aria-describedby={errores.consentimientoAceptado ? 'consentimientoAceptado-error' : undefined}/>
-              <span>Acepto los <strong>términos y condiciones</strong> y el <strong>aviso de privacidad</strong>.</span>
+              <span>Acepto los <a href={'#' + TERMINOS_ROUTE} target="_blank" rel="noopener noreferrer" className="km-terms-link">términos y condiciones<span className="sr-only"> (se abren en una pestaña nueva)</span></a> y el <strong>aviso de privacidad</strong>.</span>
             </label>
             {errores.consentimientoAceptado && <p id="consentimientoAceptado-error" role="alert" className="km-auth-error mt-2">{errores.consentimientoAceptado}</p>}
           </div>
